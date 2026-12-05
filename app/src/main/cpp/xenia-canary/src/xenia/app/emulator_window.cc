@@ -9,6 +9,11 @@
 
 #include "xenia/app/emulator_window.h"
 
+#include "xenia/kernel/xthread.h"
+
+#include <filesystem>
+#include <system_error>
+
 #include "third_party/imgui/imgui.h"
 #include "third_party/stb/stb_image_write.h"
 #if defined(__clang__)
@@ -19,6 +24,9 @@
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif
+
+#include "xenia/app/console_settings_dialog.h"
+#include "xenia/app/content_list_dialog.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/clock.h"
 #include "xenia/base/cvar.h"
@@ -36,6 +44,7 @@
 #include "xenia/kernel/xam/profile_manager.h"
 #include "xenia/kernel/xam/xam_module.h"
 #include "xenia/kernel/xam/xam_state.h"
+#include "xenia/kernel/xconfig.h"
 #include "xenia/ui/file_picker.h"
 #include "xenia/ui/graphics_provider.h"
 #include "xenia/ui/imgui_dialog.h"
@@ -151,6 +160,41 @@ DEFINE_bool(disable_doubleclick_fullscreen, false,
             "causes Xenia to enter fullscreen mode.",
             "General");
 
+// Auto savestate test: after N seconds, SaveToFile under
+// <storage root>/savestate/test.sav, 15s later RestoreFromFile. Lets
+// savestate be exercised without GUI input. Always compiled in (not
+// DEBUG-only) so release builds can run the test.
+DEFINE_uint64(ss_test, 0,
+              "Auto save-state to savestate/test.sav after N seconds, restore "
+              "15s later.",
+              "Debug");
+
+// Guest memory dump for offline analysis (disassembly etc.): log
+// [dump_guest_va, +dump_guest_len) as hex, dump_guest_
+// after N seconds of runtime (code/data fully loaded by then).
+DEFINE_uint64(dump_guest_va, 0,
+              "Guest virtual address to hex-dump to the log (0 = off).",
+              "Debug");
+DEFINE_uint64(dump_guest_len, 0, "Length of the guest dump.", "Debug");
+DEFINE_uint64(dump_guest_after, 30,
+              "Seconds of runtime before the dump fires.", "Debug");
+DEFINE_uint64(dump_guest_va2, 0,
+              "Second guest VA to dump in the same snapshot (0 = off).",
+              "Debug");
+DEFINE_uint64(dump_guest_len2, 0, "Length of the second guest dump.",
+              "Debug");
+
+// Boot from savestate ("从存档启动"): restore the given savestate
+// file N seconds after the game launches (the delay lets the title boot; the
+// restore terminates and replaces whatever booted).
+DEFINE_path(ss_boot_restore, "",
+            "Savestate file to restore shortly after launch.", "Debug");
+DEFINE_uint64(ss_boot_restore_delay, 90,
+              "Max seconds after LAUNCH to keep retrying the boot restore "
+              "(waits for the real title - launcher xex first, restore "
+              "refuses until the title id matches the savestate).",
+              "Debug");
+
 namespace xe {
 namespace app {
 
@@ -164,6 +208,8 @@ using namespace xe::gpu;
 
 constexpr std::string_view kRecentlyPlayedTitlesFilename = "recent.toml";
 constexpr std::string_view kBaseTitle = "Xenia-canary";
+// 菜单即时存档的槽位数(与 Android 端 SAVESTATE_SLOTS 一致)。
+constexpr int kSavestateSlotCount = 5;
 
 EmulatorWindow::EmulatorWindow(Emulator* emulator,
                                ui::WindowedAppContext& app_context,
@@ -280,6 +326,153 @@ void EmulatorWindow::OnEmulatorInitialized() {
     Gamepad_HotKeys_Listener =
         threading::Thread::Create({}, [&] { GamepadHotKeys(); });
     Gamepad_HotKeys_Listener->set_name("Gamepad HotKeys Listener");
+  }
+
+  if (cvars::ss_test) {
+    EmulatorWindow* self = this;
+    // The auto-test savestate goes to <storage root>/savestate so it
+    // is writable on Android too (a plain relative path would resolve to the
+    // read-only process CWD "/"); on Android the storage root is the app data
+    // dir, matching the savestate dir the menu uses.
+    const std::filesystem::path ss_dir =
+        emulator()->storage_root() / "savestate";
+    const std::filesystem::path ss_file = ss_dir / "test.sav";
+    std::error_code ec;
+    std::filesystem::create_directories(ss_dir, ec);
+    XELOGI("ss_test: armed, saving {} in {}s", ss_file.string(),
+           uint32_t(cvars::ss_test));
+    auto ss_thread = threading::Thread::Create({}, [self, ss_file] {
+      std::this_thread::sleep_for(
+          std::chrono::seconds(cvars::ss_test));
+      XELOGI("ss_test: SaveToFile begin");
+      const auto save_result = self->emulator()->SaveToFile(ss_file);
+      XELOGI("ss_test: SaveToFile -> {}",
+             xe::SavestateResultName(save_result));
+      if (save_result != xe::SavestateResult::kSuccess) {
+        return;
+      }
+      std::this_thread::sleep_for(std::chrono::seconds(15));
+      XELOGI("ss_test: RestoreFromFile begin");
+      const auto restore_result = self->emulator()->RestoreFromFile(ss_file);
+      XELOGI("ss_test: RestoreFromFile -> {}",
+             xe::SavestateResultName(restore_result));
+    });
+    if (ss_thread) {
+      ss_thread->set_name("ax360e ss_test");
+      ss_test_thread_ = std::move(ss_thread);
+    }
+  }
+
+  // Guest memory hex-dump for offline disassembly/analysis. The
+  // second region (va2) fires in the same delayed thread so two related
+  // areas (e.g. a global pointer + its target) land in one log snapshot.
+  if (cvars::dump_guest_va && cvars::dump_guest_len) {
+    EmulatorWindow* self = this;
+    auto dump_thread = threading::Thread::Create({}, [self] {
+      std::this_thread::sleep_for(
+          std::chrono::seconds(cvars::dump_guest_after));
+      const uint32_t regions[2][2] = {
+          {uint32_t(cvars::dump_guest_va),
+           uint32_t(cvars::dump_guest_len)},
+          {uint32_t(cvars::dump_guest_va2),
+           uint32_t(cvars::dump_guest_len2)}};
+      for (const auto& region : regions) {
+        const uint32_t va = region[0];
+        const uint32_t len = region[1];
+        if (!va || !len) {
+          continue;
+        }
+        XELOGI("ax360e memdump: begin {:08X}+{:X}", va, len);
+        const auto* bytes =
+            self->emulator()->memory()->TranslateVirtual<const uint8_t*>(va);
+        if (!bytes) {
+          XELOGE("ax360e memdump: VA {:08X} unmapped", va);
+          continue;
+        }
+        for (uint32_t off = 0; off < len; off += 16) {
+          XELOGI("ax360e memdump {:08X}: {:02X}{:02X}{:02X}{:02X} {:02X}{:02X}"
+                 "{:02X}{:02X} {:02X}{:02X}{:02X}{:02X} {:02X}{:02X}{:02X}{:02X}",
+                 va + off, bytes[off + 0], bytes[off + 1], bytes[off + 2],
+                 bytes[off + 3], bytes[off + 4], bytes[off + 5], bytes[off + 6],
+                 bytes[off + 7], bytes[off + 8], bytes[off + 9], bytes[off + 10],
+                 bytes[off + 11], bytes[off + 12], bytes[off + 13],
+                 bytes[off + 14], bytes[off + 15]);
+        }
+        XELOGI("ax360e memdump: end");
+      }
+    });
+    if (dump_thread) {
+      dump_thread->set_name("ax360e memdump");
+    }
+  }
+
+  // Boot from savestate: restore the configured file once the game
+  // has had a moment to boot (see EmulatorActivity's 从存档启动 launcher).
+  if (!cvars::ss_boot_restore.empty()) {
+    EmulatorWindow* self = this;
+    const std::filesystem::path boot_file =
+        std::filesystem::path(cvars::ss_boot_restore);
+    const uint32_t boot_delay =
+        uint32_t(cvars::ss_boot_restore_delay);
+    XELOGI("ss_boot_restore: will restore {} once the game is up (cap {}s)",
+           boot_file.string(), boot_delay);
+    const auto boot_start = std::chrono::steady_clock::now();
+  auto boot_thread = threading::Thread::Create({}, [self, boot_file,
+                                                      boot_delay, boot_start] {
+      // Restore as soon as the title is actually running instead of
+      // a fixed delay: wait for the game's main thread to start, then settle
+      // for 5s so early init (module loads, heap setup) completes; the cap
+      // keeps very slow boots moving.
+      std::chrono::steady_clock::time_point main_up_at{};
+      while (true) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        const auto now = std::chrono::steady_clock::now();
+        const bool capped =
+            std::chrono::duration_cast<std::chrono::seconds>(now - boot_start)
+                .count() >= int64_t(boot_delay);
+        bool main_up = false;
+        auto* ks = self->emulator()->kernel_state();
+        if (ks) {
+          auto threads = ks->object_table()->GetObjectsByType<kernel::XThread>(
+              kernel::XObject::Type::Thread);
+          for (auto& t : threads) {
+            if (t->main_thread() && t->is_running()) {
+              main_up = true;
+              break;
+            }
+          }
+        }
+        if (main_up && main_up_at == std::chrono::steady_clock::time_point{}) {
+          main_up_at = now;
+          XELOGI("ss_boot_restore: main thread up; settling 5s");
+        }
+        if ((main_up_at != std::chrono::steady_clock::time_point{} &&
+             now - main_up_at >= std::chrono::seconds(5)) ||
+            capped) {
+          break;
+        }
+      }
+      // Retry: the game may boot through a launcher xex whose title
+      // id differs from the savestate's; the restore refuses (harmlessly)
+      // until the real title is up.
+      bool ok = false;
+      const auto retry_deadline =
+          boot_start + std::chrono::seconds(boot_delay);
+      for (int attempt = 1;; ++attempt) {
+        XELOGI("ss_boot_restore: RestoreFromFile begin (attempt {})", attempt);
+        ok = self->emulator()->RestoreFromFile(boot_file) ==
+             xe::SavestateResult::kSuccess;
+        XELOGI("ss_boot_restore: RestoreFromFile -> {}", ok);
+        if (ok || std::chrono::steady_clock::now() >= retry_deadline) {
+          break;
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(5));
+      }
+    });
+    if (boot_thread) {
+      boot_thread->set_name("ax360e ss_boot_restore");
+      ss_test_thread_ = std::move(boot_thread);
+    }
   }
 }
 
@@ -648,8 +841,9 @@ void EmulatorWindow::ContentInstallDialog::OnDraw(ImGuiIO& io) {
       ImGui::ProgressBar(static_cast<float>(entry.currently_installed_size_) /
                          entry.content_size_);
 
-      if (entry.currently_installed_size_ != entry.content_size_ &&
-          entry.installation_result_ == X_ERROR_SUCCESS) {
+      if (entry.installation_state_ == Emulator::InstallState::installing ||
+          entry.installation_state_ == Emulator::InstallState::pending ||
+          entry.installation_state_ == Emulator::InstallState::preparing) {
         is_everything_installed = false;
       }
     } else {
@@ -725,7 +919,8 @@ void EmulatorWindow::XMPConfigDialog::OnDraw(ImGuiIO& io) {
     volume_ =
         emulator_window_.emulator_->audio_media_player()->GetVolume()->load();
 
-    if (ImGui::SliderFloat("Audio player volume", &volume_, 0.0f, 1.0f)) {
+    if (ImGui::SliderFloat("Audio player volume", &volume_, 0.0f, 1.0f,
+                           "%.2f")) {
       audio_player->SetVolume(volume_);
     }
   }
@@ -756,9 +951,6 @@ bool EmulatorWindow::Initialize() {
                          std::bind(&EmulatorWindow::FileOpen, this)));
     file_menu->AddChild(std::move(recent_menu));
     file_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-    file_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "Install Content...",
-                         std::bind(&EmulatorWindow::InstallContent, this)));
     zar_menu->AddChild(
         MenuItem::Create(MenuItem::Type::kString, "Create",
                          std::bind(&EmulatorWindow::CreateZarchive, this)));
@@ -783,6 +975,25 @@ bool EmulatorWindow::Initialize() {
   }
   main_menu->AddChild(std::move(file_menu));
 
+  // Savestate menu: 5 slots per game (same slot count as the
+  // Android UI), files slot<N>_<title id>.sav under <storage root>/savestate
+  // (the same directory the Android slots and ss_test use).
+  auto savestate_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Savestate");
+  for (int slot = 0; slot < kSavestateSlotCount; ++slot) {
+    savestate_menu->AddChild(MenuItem::Create(
+        MenuItem::Type::kString,
+        fmt::format("&Save State - Slot {}", slot + 1),
+        std::bind(&EmulatorWindow::SavestateSlot, this, true, slot)));
+  }
+  savestate_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
+  for (int slot = 0; slot < kSavestateSlotCount; ++slot) {
+    savestate_menu->AddChild(MenuItem::Create(
+        MenuItem::Type::kString,
+        fmt::format("&Load State - Slot {}", slot + 1),
+        std::bind(&EmulatorWindow::SavestateSlot, this, false, slot)));
+  }
+  main_menu->AddChild(std::move(savestate_menu));
+
   // Profile Menu
   auto profile_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Profile");
   {
@@ -791,6 +1002,21 @@ bool EmulatorWindow::Initialize() {
         std::bind(&EmulatorWindow::ToggleProfilesConfigDialog, this)));
   }
   main_menu->AddChild(std::move(profile_menu));
+
+  // Content Menu
+  auto content_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Content");
+  {
+    content_menu->AddChild(
+        MenuItem::Create(MenuItem::Type::kString, "Install Content",
+                         std::bind(&EmulatorWindow::InstallContent, this)));
+    content_menu->AddChild(
+        MenuItem::Create(MenuItem::Type::kString, "Extract Content",
+                         std::bind(&EmulatorWindow::ExtractContent, this, "")));
+    content_menu->AddChild(MenuItem::Create(
+        MenuItem::Type::kString, "Show Installed Content",
+        std::bind(&EmulatorWindow::ToggleContentListDialog, this)));
+  }
+  main_menu->AddChild(std::move(content_menu));
 
   // CPU menu.
   auto cpu_menu = MenuItem::Create(MenuItem::Type::kPopup, "&CPU");
@@ -805,6 +1031,7 @@ bool EmulatorWindow::Initialize() {
         MenuItem::Type::kString, "Time Scalar *= 2", "Numpad +",
         std::bind(&EmulatorWindow::CpuTimeScalarSetDouble, this)));
   }
+#if XE_OPTION_PROFILING
   cpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
   {
     cpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kString,
@@ -814,6 +1041,7 @@ bool EmulatorWindow::Initialize() {
                                         "&Pause/Resume Profiler", "`",
                                         []() { Profiler::TogglePause(); }));
   }
+#endif
   cpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
   {
     cpu_menu->AddChild(MenuItem::Create(
@@ -879,6 +1107,15 @@ bool EmulatorWindow::Initialize() {
         std::bind(&EmulatorWindow::ToggleXMPConfigDialog, this)));
   }
   main_menu->AddChild(std::move(xmp_menu));
+
+  // Console menu
+  auto console_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Console");
+  {
+    console_menu->AddChild(MenuItem::Create(
+        MenuItem::Type::kString, "&Open console settings", "",
+        std::bind(&EmulatorWindow::ToggleConsoleSettingsDialog, this)));
+  }
+  main_menu->AddChild(std::move(console_menu));
 
   // Help menu.
   auto help_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Help");
@@ -1299,6 +1536,68 @@ void EmulatorWindow::InstallContent() {
                            content_installation_status);
 }
 
+void EmulatorWindow::ExtractContent(const std::filesystem::path file) {
+  std::vector<std::filesystem::path> package_files;
+  std::filesystem::path extract_dir;
+
+  if (!file.empty()) {
+    package_files.push_back(file);
+  } else {
+    auto file_picker = xe::ui::FilePicker::Create();
+    file_picker->set_mode(ui::FilePicker::Mode::kOpen);
+    file_picker->set_type(ui::FilePicker::Type::kFile);
+    file_picker->set_multi_selection(true);
+    file_picker->set_title("Select Content Package");
+    file_picker->set_extensions({
+        {"All Files (*.*)", "*.*"},
+    });
+
+    if (file_picker->Show(window_.get())) {
+      package_files = file_picker->selected_files();
+    }
+
+    if (package_files.empty()) {
+      return;
+    }
+  }
+  auto save_file_picker = xe::ui::FilePicker::Create();
+  save_file_picker->set_mode(ui::FilePicker::Mode::kOpen);
+  save_file_picker->set_type(ui::FilePicker::Type::kDirectory);
+  save_file_picker->set_title("Select Directory to Extract");
+
+  if (save_file_picker->Show(window_.get())) {
+    extract_dir = save_file_picker->selected_files().front();
+  }
+
+  if (extract_dir.empty()) {
+    return;
+  }
+
+  std::shared_ptr<std::vector<Emulator::ContentInstallEntry>>
+      content_installation_status =
+          std::make_shared<std::vector<Emulator::ContentInstallEntry>>();
+
+  for (const auto& path : package_files) {
+    content_installation_status->push_back({path});
+  }
+
+  for (auto& entry : *content_installation_status) {
+    emulator_->ProcessContentPackageHeader(entry.path_, entry);
+    entry.data_installation_path_ = extract_dir;
+    entry.header_installation_path_ = "";
+  }
+
+  auto installationThread = std::thread([this, content_installation_status] {
+    for (auto& entry : *content_installation_status) {
+      emulator_->ExtractContentPackage(entry.path_, entry);
+    }
+  });
+  installationThread.detach();
+
+  new ContentInstallDialog(imgui_drawer_.get(), *this,
+                           content_installation_status);
+}
+
 void EmulatorWindow::ExtractZarchive() {
   std::vector<std::filesystem::path> zarchive_files;
   std::filesystem::path extract_dir;
@@ -1408,7 +1707,7 @@ void EmulatorWindow::CreateZarchive() {
     file_picker->set_mode(ui::FilePicker::Mode::kSave);
     file_picker->set_type(ui::FilePicker::Type::kFile);
     file_picker->set_multi_selection(false);
-    file_picker->set_file_name(content_dirs.front().stem().string());
+    file_picker->set_file_name(content_dirs.front().filename().string());
     file_picker->set_default_extension("zar");
     file_picker->set_title("Zarchive File");
     file_picker->set_extensions({
@@ -1437,7 +1736,7 @@ void EmulatorWindow::CreateZarchive() {
 
     if (content_dirs.size() > 1) {
       abs_zarchive_file = std::filesystem::absolute(
-          (zarchive_dir / abs_content_dir.stem()).replace_extension("zar"));
+          (zarchive_dir / abs_content_dir.filename().concat(".zar")));
     } else {
       abs_zarchive_file = std::filesystem::absolute(zarchive_dir);
     }
@@ -1496,6 +1795,65 @@ void EmulatorWindow::ShowContentDirectory() {
   LaunchFileExplorer(content_root);
 }
 
+// 菜单即时存档槽位文件:<storage root>/savestate/slot<N>_<title
+// id>.sav,与 Android 端槽位、ss_test 所用目录一致。
+std::filesystem::path EmulatorWindow::GetSavestateSlotPath(int slot) const {
+  return emulator()->storage_root() / "savestate" /
+         fmt::format("slot{}_{:08X}.sav", slot, emulator()->title_id());
+}
+
+// 菜单存档/读档:SaveToFile/RestoreFromFile 会暂停子系统、冻结
+// guest 线程再序列化,耗时数秒,不能在 UI 线程(菜单回调所在线程)执行,
+// 放到工作线程,完成后经 HostNotificationWindow 告知结果。
+void EmulatorWindow::SavestateSlot(bool save, int slot) {
+  if (!emulator()->is_title_open()) {
+    XELOGE("Savestate menu: no title running");
+    return;
+  }
+  // 与 Android 端一致:读档前先确认槽位文件存在,给出明确的错误提示。
+  if (!save && !std::filesystem::exists(GetSavestateSlotPath(slot))) {
+    XELOGE("Savestate menu: slot {} file not found", slot);
+    const std::string text =
+        fmt::format("Slot {} is empty", slot + 1);
+    app_context_.CallInUIThread([this, text] {
+      new xe::ui::HostNotificationWindow(imgui_drawer(), "Savestate", text, 0);
+    });
+    return;
+  }
+  // 已有菜单触发的存/读档在跑时直接拒绝(模拟器侧另有 kBusy 兜底)。
+  bool expected = false;
+  if (!menu_ss_in_flight_.compare_exchange_strong(expected, true)) {
+    XELOGE("Savestate menu: another save/load is already running");
+    return;
+  }
+  EmulatorWindow* self = this;
+  const std::filesystem::path path = GetSavestateSlotPath(slot);
+  auto ss_thread = threading::Thread::Create({}, [self, save, path] {
+    std::error_code ec;
+    std::filesystem::create_directories(path.parent_path(), ec);
+    // 注意:占位符必须与实参数量一致 —— 日志函数是 noexcept +
+    // fmt::runtime,格式串不匹配会抛 format_error 直接 std::terminate。
+    XELOGI("Savestate menu: {} {}", save ? "save to" : "load from",
+           path.string());
+    const auto result = save ? self->emulator()->SaveToFile(path)
+                             : self->emulator()->RestoreFromFile(path);
+    const bool ok = result == xe::SavestateResult::kSuccess;
+    XELOGI("Savestate menu: {} -> {}", save ? "save" : "load",
+           xe::SavestateResultName(result));
+    const std::string text =
+        fmt::format("{}: {}", path.filename().string(),
+                    xe::SavestateResultName(result));
+    self->app_context_.CallInUIThread([self, ok, text] {
+      new xe::ui::HostNotificationWindow(
+          self->imgui_drawer(), ok ? "Savestate" : "Savestate failed", text, 0);
+    });
+    self->menu_ss_in_flight_ = false;
+  });
+  if (ss_thread) {
+    ss_thread->set_name("ax360e savestate menu");
+  }
+}
+
 void EmulatorWindow::CpuTimeScalarReset() {
   Clock::set_guest_time_scalar(1.0);
   UpdateTitle();
@@ -1539,12 +1897,15 @@ void EmulatorWindow::GpuClearCaches() {
   emulator()->graphics_system()->ClearCaches();
 }
 
-void EmulatorWindow::SetFullscreen(bool fullscreen) {
-  if (window_->IsFullscreen() == fullscreen) {
+void EmulatorWindow::SetFullscreen(bool fullscreen_) {
+  if (window_->IsFullscreen() == fullscreen_) {
     return;
   }
-  window_->SetFullscreen(fullscreen);
-  window_->SetCursorVisibility(fullscreen
+
+  OVERRIDE_bool(fullscreen, fullscreen_);
+
+  window_->SetFullscreen(fullscreen_);
+  window_->SetCursorVisibility(fullscreen_
                                    ? ui::Window::CursorVisibility::kAutoHidden
                                    : ui::Window::CursorVisibility::kVisible);
 }
@@ -1569,19 +1930,27 @@ void EmulatorWindow::ToggleDisplayConfigDialog() {
 void EmulatorWindow::ToggleProfilesConfigDialog() {
   if (!profile_config_dialog_) {
     disable_hotkeys_ = true;
-    emulator_->kernel_state()->BroadcastNotification(kXNotificationSystemUI, 1);
+
+    if (emulator_->kernel_state()->xam_state()->IsUIActive()) {
+      return;
+    }
+
+    emulator_->kernel_state()->BroadcastNotification(kXNotificationSystemUI,
+                                                     true);
+    emulator_->kernel_state()->xam_state()->is_xam_dialog_present_.store(true);
+
     profile_config_dialog_ =
         std::make_unique<ProfileConfigDialog>(imgui_drawer_.get(), this);
-    emulator_->kernel_state()->xam_state()->xam_dialogs_shown_++;
   } else {
     disable_hotkeys_ = false;
-    emulator_->kernel_state()->BroadcastNotification(kXNotificationSystemUI, 0);
+    emulator_->kernel_state()->BroadcastNotification(kXNotificationSystemUI,
+                                                     false);
     if (profile_config_dialog_->IsClosing()) {
       profile_config_dialog_.release();
     } else {
       profile_config_dialog_.reset();
     }
-    emulator_->kernel_state()->xam_state()->xam_dialogs_shown_--;
+    emulator_->kernel_state()->xam_state()->is_xam_dialog_present_.store(false);
   }
 }
 
@@ -1591,6 +1960,34 @@ void EmulatorWindow::ToggleXMPConfigDialog() {
         new XMPConfigDialog(imgui_drawer_.get(), *this));
   } else {
     xmp_config_dialog_.reset();
+  }
+}
+
+void EmulatorWindow::ToggleConsoleSettingsDialog() {
+  if (!console_settings_dialog_) {
+    console_settings_dialog_ =
+        std::unique_ptr<ConsoleSettingsDialog>(new ConsoleSettingsDialog(
+            imgui_drawer_.get(), *this, emulator_->kernel_state()->xconfig()));
+  } else {
+    if (console_settings_dialog_->IsClosing()) {
+      console_settings_dialog_.release();
+    } else {
+      console_settings_dialog_.reset();
+    }
+  }
+}
+
+void EmulatorWindow::ToggleContentListDialog() {
+  if (!content_list_dialog_) {
+    content_list_dialog_ = std::unique_ptr<ContentListDialog>(
+        new ContentListDialog(imgui_drawer_.get(), *this,
+                              emulator_->kernel_state()->content_manager()));
+  } else {
+    if (content_list_dialog_->IsClosing()) {
+      content_list_dialog_.release();
+    } else {
+      content_list_dialog_.reset();
+    }
   }
 }
 
@@ -2193,15 +2590,6 @@ xe::X_STATUS EmulatorWindow::RunTitle(
 
   disable_hotkeys_ = false;
 
-  if (profile_config_dialog_) {
-    profile_config_dialog_.reset();
-    emulator_->kernel_state()->xam_state()->xam_dialogs_shown_--;
-  }
-
-  if (display_config_dialog_) {
-    display_config_dialog_.reset();
-  }
-
   ClearDialogs();
 
   if (result) {
@@ -2281,7 +2669,17 @@ void EmulatorWindow::LoadRecentlyLaunchedTitles() {
         continue;
       }
 
-      recently_launched_titles_.push_back({title_name, path, last_run_time});
+      // (Windows 修复) 路径含无法转换的字符(如乱码/非本地代码页的中文)时,
+      // std::filesystem::path 的窄→宽转换会抛 system_error,启动直接弹
+      // "Unhandled Exception"框(recent.toml 被污染的中文路径实测触发)。
+      // 坏条目跳过即可,不能让整个启动挂掉。
+      try {
+        recently_launched_titles_.push_back(
+            {title_name, std::filesystem::path(path), last_run_time});
+      } catch (const std::system_error& e) {
+        XELOGW("recent.toml: skipping entry with unconvertible path: {} ({})",
+               path, e.what());
+      }
     }
   }
 }
@@ -2293,11 +2691,11 @@ void EmulatorWindow::AddRecentlyLaunchedTitle(
   }
 
   // Check if game is already on list and pop it to front
-  auto entry_index = std::find_if(recently_launched_titles_.cbegin(),
-                                  recently_launched_titles_.cend(),
-                                  [&title_name](const RecentTitleEntry& entry) {
-                                    return entry.title_name == title_name;
-                                  });
+  auto entry_index =
+      std::ranges::find_if(std::as_const(recently_launched_titles_),
+                           [&title_name](const RecentTitleEntry& entry) {
+                             return entry.title_name == title_name;
+                           });
   if (entry_index != recently_launched_titles_.cend()) {
     recently_launched_titles_.erase(entry_index);
   }
@@ -2339,8 +2737,20 @@ void EmulatorWindow::ClearDialogs() {
     display_config_dialog_.reset();
   }
 
+  if (console_settings_dialog_) {
+    console_settings_dialog_.reset();
+  }
+
+  if (content_list_dialog_) {
+    content_list_dialog_.reset();
+  }
+
+  if (xmp_config_dialog_) {
+    xmp_config_dialog_.reset();
+  }
+
   imgui_drawer_.get()->ClearDialogs();
-  emulator_->kernel_state()->xam_state()->xam_dialogs_shown_ = 0;
+  emulator_->kernel_state()->xam_state()->is_xam_dialog_present_.store(false);
 }
 
 }  // namespace app

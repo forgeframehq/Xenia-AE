@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">การสั่นของโทรศัพท์</string>
+
+    <string name="save_state">บันทึกสถานะ</string>
+    <string name="load_state">โหลดสถานะ</string>
+    <string name="delete_state">ลบสถานะ</string>
+    <string name="slot">ช่อง</string>
+    <string name="empty">ว่าง</string>
+    <string name="saving">กำลังบันทึก...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">กำลังหยุดชั่วคราว...</string>
+    <string name="resuming">กำลังเล่นต่อ...</string>
+    <string name="frozen">ค้าง</string>
+    <string name="failed">ล้มเหลว</string>
+
+    <string name="console_settings">การตั้งค่าคอนโซล</string>
+    <string name="xbox_settings">การตั้งค่า Xbox</string>
+    <string name="xbox_settings_profiles_hint">Gamertag: สร้าง เปลี่ยนชื่อ ลบ และลงชื่อเข้าใช้เมื่อเปิดเครื่อง</string>
+    <string name="xbox_settings_console_hint">การตั้งค่าภาษา ภูมิภาค และเสียง/วิดีโอ (ทั้งคอนโซล)</string>
+    <string name="profiles">โปรไฟล์</string>
+    <string name="profile_create">สร้างโปรไฟล์</string>
+    <string name="profile_rename">เปลี่ยนชื่อ</string>
+    <string name="profile_delete">ลบ</string>
+    <string name="profile_delete_confirm">ลบโปรไฟล์ \"%s\" หรือไม่ ข้อมูลเซฟและข้อมูลอื่น ๆ จะหายไป</string>
+    <string name="profile_auto_login">ลงชื่อเข้าใช้เมื่อเปิดเครื่อง</string>
+    <string name="profile_none">ไม่มี</string>
+    <string name="profile_empty_list">ไม่มีโปรไฟล์</string>
+    <string name="profile_invalid_gamertag">Gamertag ไม่ถูกต้อง: ต้องขึ้นต้นด้วยตัวอักษร และใช้ได้เฉพาะตัวอักษร ตัวเลข และเว้นวรรคเดี่ยว (สูงสุด 15 ตัวอักษร)</string>
+    <string name="profile_op_failed">การดำเนินการล้มเหลว</string>
+    <string name="profile_unreadable">(อ่านไม่ได้)</string>
+
+    <string name="xcs_cat_user">ผู้ใช้</string>
+    <string name="xcs_cat_video">วิดีโอ</string>
+    <string name="xcs_cat_audio">เสียง</string>
+    <string name="xcs_cat_network">เครือข่าย</string>
+    <string name="xcs_language">ภาษา</string>
+    <string name="xcs_country">ประเทศ</string>
+    <string name="xcs_av_region">ภูมิภาค AV</string>
+    <string name="xcs_resolution">ความละเอียด (HDMI)</string>
+    <string name="xcs_widescreen">จอกว้าง</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">ความหน่วงต่ำ (ไม่รองรับ)</string>
+    <string name="xcs_music_volume">ระดับเสียงเพลง</string>
+    <string name="xcs_mac_address">ที่อยู่ MAC</string>
+    <string name="xcs_mac_format">รูปแบบ: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>อังกฤษ</item>
+        <item>ญี่ปุ่น</item>
+        <item>เยอรมัน</item>
+        <item>ฝรั่งเศส</item>
+        <item>สเปน</item>
+        <item>อิตาลี</item>
+        <item>เกาหลี</item>
+        <item>จีนตัวเต็ม</item>
+        <item>โปรตุเกส</item>
+        <item>โปแลนด์</item>
+        <item>รัสเซีย</item>
+        <item>สวีเดน</item>
+        <item>ตุรกี</item>
+        <item>นอร์เวย์</item>
+        <item>ดัตช์</item>
+        <item>จีนตัวย่อ</item>
+    </string-array>
+
+    <string name="es_config">การตั้งค่า</string>
+    <string name="es_config_defaults_date">วันที่ค่าเริ่มต้น</string>
+    <string name="es_gpu_anisotropic_override">การแทนที่แอนไอโซทรอปิก</string>
+    <string name="es_gpu_async_shader_compilation">การคอมไพล์เชเดอร์แบบอะซิงโครนัส</string>
+    <string name="es_gpu_depth_bias_shader_offset">ออฟเซตเชเดอร์ไบแอสความลึก</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">เกณฑ์สเกลความละเอียดการวาด</string>
+    <string name="es_gpu_force_depth_clamp">บังคับแคลมป์ความลึก</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">การรีโซลฟ์ถอดรหัสแกมมา Pwl</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">แกมมาเรนเดอร์ทาร์เก็ตเป็น Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU เท็กซ์เจอร์ 3d เป็น 2d</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">ไม่ทิ้งสเตนซิลในไปป์ไลน์การถ่ายโอน</string>
+    <string name="es_gpu_occlusion_query">การสอบถามการบดบัง</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">เกณฑ์ล่างปลอมของการสอบถามการบดบัง</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">เกณฑ์บนปลอมของการสอบถามการบดบัง</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">ช่วง Querybatch ปลอมของการสอบถามการบดบัง</string>
+    <string name="es_gpu_occlusion_query_saturation">ความอิ่มตัวของการสอบถามการบดบัง</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">ออฟเซตครึ่งพิกเซลรีโซลฟ์ Readback</string>
+    <string name="es_gpu_resolve_check_number_format">ตรวจสอบรูปแบบตัวเลขรีโซลฟ์</string>
+    <string name="es_gpu_tiled_shared_memory">หน่วยความจำร่วมแบบกระเบื้อง</string>
+    <string name="es_general_priority_class">คลาสลำดับความสำคัญ</string>
+    <string name="es_general_recent_titles_entry_amount">จำนวนรายการเกมล่าสุด</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">การแก้ไขพื้นดิน AC6</string>
+    <string name="es_kernel_console_type">ประเภทคอนโซล</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">บันทึกการเรียกเคอร์เนลความถี่สูง</string>
+    <string name="es_memory_scribble_heap_value">ค่า Scribble Heap</string>
+    <string name="es_ui_font_size">ขนาดฟอนต์</string>
+    <string name="es_ui_fps_overlay_position">ตำแหน่งโอเวอร์เลย์ FPS</string>
+    <string name="es_ui_show_fps_overlay">แสดงโอเวอร์เลย์ FPS</string>
+    <string name="es_ui_window_size_x">ขนาดหน้าต่าง X</string>
+    <string name="es_ui_window_size_y">ขนาดหน้าต่าง Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">ความละเอียดจอแสดงผลภายในแบบกำหนดเอง X</string>
+    <string name="es_video_custom_internal_display_resolution_y">ความละเอียดจอแสดงผลภายในแบบกำหนดเอง Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">เธรดการสร้างไปป์ไลน์ Vulkan</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">วิธีแก้ไขการใช้เซมาฟอร์ซ้ำของ Vulkan</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 เปิดใช้งานการซิงโครไนซ์สแต็กโฮสต์เกสต์</string>
+    <string name="es_a64_a64_max_stackpoints">A64 สแต็กพอยต์สูงสุด</string>
+
+    <string name="es_hint_apu_xma_decoder">เวอร์ชันตัวถอดรหัสที่ใช้ประมวลผลเสียง XMA.\nใช้: [fake, master, old, new]\nfake:\nเสียงจะไม่ถูกถอดรหัส.\nmaster:\nเวอร์ชันตัวถอดรหัสเหมือนกับเวอร์ชันพื้นฐานของ Xenia ทุกประการ.\nold:\nตัวถอดรหัสที่อิงจากเวอร์ชัน master ของตัวถอดรหัสพร้อมการปรับปรุงเล็กน้อย.\nnew:\nตัวถอดรหัสเวอร์ชันใหม่ ให้ความเสถียรสูงสุด แต่ยังไม่เสร็จสมบูรณ์.</string>
+    <string name="es_hint_cpu_disable_context_promotion">ปิดการเพิ่มประสิทธิภาพ Context Promotion อาจจำเป็นสำหรับเกมกีฬาบางเกม แต่จะลดประสิทธิภาพลง.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">ปิดการแคชบันทึกของคำสั่งที่ถูกเรียก/การเข้าถึง mmio.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">ปิดการแปลคำสั่ง ppc prefetch/flush cache เป็นคำสั่ง prefetch/cacheflush ของโฮสต์ สิ่งนี้อาจปรับปรุงประสิทธิภาพเนื่องจากคำสั่งเหล่านี้ถูกเขียนขึ้นโดยคำนึงถึงแคชของ Xbox 360 และโปรเซสเซอร์สมัยใหม่ทำการ prefetch อัตโนมัติเอง.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">ดัมพ์ hir ที่แปลแล้ว</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">สร้างการตรวจสอบช่วง MMIO แบบอินไลน์สำหรับโหลด/สโตร์ I32 ทั้งหมดแทนการพึ่งพาการตรวจจับ MMIO ที่อิงจากข้อยกเว้น.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">ใช้ข้อมูลที่รวบรวมผ่าน record_mmio_access_exceptions เพื่อสร้างสโตร์พิเศษที่เร็วกว่าการดักจับข้อยกเว้น</string>
+    <string name="es_hint_cpu_enable_early_precompilation">เปิดใช้งานการคอมไพล์ล่วงหน้าของฟังก์ชันเกสต์ที่เรารู้ว่าเคยเรียก/ที่เรารู้จักว่าเป็นฟังก์ชันผ่านฮิวริสติกง่ายๆ เหมาะสำหรับการค้นหาข้อผิดพลาด/การทดสอบความเครียดด้วย JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">สำหรับการใช้งานของนักพัฒนาเพื่อวิเคราะห์คุณภาพของโค้ดที่สร้างขึ้น ไม่ได้มีไว้สำหรับการดีบักโค้ดจริง</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">ไม่สร้างโค้ดสำหรับคำสั่ง trap powerpc อาจส่งผลให้ประสิทธิภาพดีขึ้นในเกมที่ตรวจสอบอย่างเข้มงวดด้วย trap.</string>
+    <string name="es_hint_cpu_no_reserved_ops">สำหรับทดสอบว่าเกมอาจมีเรซกับอิมพลีเมนต์ load/store ที่สงวนไว้ซึ่งเสียหายหรือไม่</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">อนุญาตการประเมินค่าคงที่ float อาจให้ผลลัพธ์ที่ไม่ถูกต้องและทำลายคณิตศาสตร์ของเกม</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">สำหรับที่อยู่เกสต์ บันทึกว่าเราตรวจพบการเข้าถึง mmio ใดๆ สำหรับที่อยู่นั้นหรือไม่ ข้อมูลนี้สามารถใช้ในการรันครั้งถัดไปเพื่อสั่งให้รีคอมไพเลอร์สร้างการตรวจสอบ</string>
+    <string name="es_hint_cpu_writable_code_segments">เปิดใช้งานให้โปรแกรมเขียนลงในเซกเมนต์โค้ดของตัวเองในหน่วยความจำ.</string>
+    <string name="es_hint_config_defaults_date">อย่าแก้ไข - เวอร์ชันภายในของค่าเริ่มต้นในการตั้งค่า สำหรับการอัปเดตที่ราบรื่นหากค่าเริ่มต้นของตัวเลือกใดๆ ถูกเปลี่ยน.</string>
+    <string name="es_hint_gpu_anisotropic_override">บังคับการกรองแอนไอโซทรอปิก (AF) สำหรับเท็กซ์เจอร์ที่เข้าเงื่อนไข.\nค่าที่สูงขึ้นทำให้เท็กซ์เจอร์คมชัดขึ้นในมุมเฉียงโดยแลกกับแบนด์วิธ GPU แม้ว่า GPU ส่วนใหญ่จะรองรับถึง 16x ได้ดี.\nในบางกรณี การบังคับ AF อาจทำให้เกิดอาร์ติแฟกต์ทางภาพ.\n-1 = ไม่มีการแทนที่\n0 = ปิดการกรองแอนไอโซทรอปิก\n1 = บังคับการกรองแอนไอโซทรอปิก 1x\n2 = บังคับการกรองแอนไอโซทรอปิก 2x\n3 = บังคับการกรองแอนไอโซทรอปิก 4x\n4 = บังคับการกรองแอนไอโซทรอปิก 8x\n5 = บังคับการกรองแอนไอโซทรอปิก 16x</string>
+    <string name="es_hint_gpu_async_shader_compilation">คอมไพล์เชเดอร์และสร้างไปป์ไลน์แบบอะซิงโครนัสในเธรดพื้นหลัง กำจัดการกระตุกจากการคอมไพล์เชเดอร์ แต่อาจทำให้เกิดอาร์ติแฟกต์การเรนเดอร์ชั่วคราวระหว่างการสร้างไปป์ไลน์ เมื่อปิดใช้งาน ไปป์ไลน์จะถูกสร้างแบบซิงโครนัสซึ่งทำให้เกิดการกระตุก แต่ไม่มีอาร์ติแฟกต์ทางภาพ.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">กำหนดเส้นทางการวาด decal เป้าหมายการเรนเดอร์โฮสต์ด้วยออฟเซตรูปหลายเหลี่ยมผ่านความลึกของเชเดอร์ สิ่งนี้หลีกเลี่ยง Z-fighting ในเกมที่พึ่งพาค่าไบแอสความลึกเล็กน้อยที่ไบแอสความลึกแบบฟังก์ชันคงที่ของโฮสต์ไม่สามารถสร้างซ้ำได้อย่างน่าเชื่อถือ สิ่งนี้อาจทำให้ประสิทธิภาพลดลงเล็กน้อย แต่ต้นทุนควรน้อยที่สุดหากมีเพียงส่วนเล็กๆ ของฉากที่ได้รับผลกระทบ.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">พิทช์พื้นผิวเป็นพิกเซลที่เท่ากับหรือต่ำกว่าเป้าหมายการเรนเดอร์จะข้ามการขยายขนาดโดย draw_resolution_scale_x/y ค่า 0 ปิดใช้งาน.\nพื้นผิวออฟสกรีนขนาดเล็กเช่นบัฟเฟอร์ bloom หรือ depth of field มักพังเมื่อถูกขยายขนาด และการคงไว้แบบดั้งเดิมจะหลีกเลี่ยงสิ่งนั้น พิทช์จะถูกเปรียบเทียบหลังจากการจัดแนวกับไทล์ EDRAM 80 พิกเซล ดังนั้นควรใช้ค่าที่อนุรักษ์นิยม เท่าที่เอฟเฟกต์ที่พังต้องการเท่านั้น.\nเฉพาะเป้าหมายการเรนเดอร์โฮสต์.</string>
+    <string name="es_hint_gpu_force_depth_clamp">ใช้แคลมป์ความลึกของโฮสต์แทนการตัดระนาบใกล้และไกลเมื่อการตัดของเกสต์เปิดใช้งาน การตัด X/Y/W ไม่ได้รับผลกระทบ บน Vulkan สิ่งนี้ต้องรองรับ depthClamp.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">ระหว่างการรีโซลฟ์สี MSAA 8_8_8_8_GAMMA ให้เฉลี่ยตัวอย่างในพื้นที่เชิงเส้นแทนการเฉลี่ยค่าแกมมา PWL ที่เข้ารหัสโดยตรง.\nสิ่งนี้แยกจาก gamma_render_target_as_unorm16 ใช้เฉพาะเมื่อรีโซลฟ์เชเดอร์แบบเต็มอ่านแหล่งสี EDRAM 8_8_8_8_GAMMA ปลายทาง 8_8_8_8 ที่เข้ากันได้จะถูกเขียนกลับเป็นแกมมา PWL.\nปล่อยเปิดไว้สำหรับเกมที่ดูเหมือนสว่างเกินไปหลังจากการรีโซลฟ์แกมมา MSAA ปิดเฉพาะเมื่อทำให้เกิดการถดถอยเฉพาะเกม.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">เมื่อโฮสต์ไม่สามารถเขียนพิกเซล 8 บิตต่อคอมโพเนนต์ด้วยการเข้ารหัสแกมมาเชิงเส้นแบบเป็นส่วนๆ โดยตรงด้วยการผสมที่ถูกต้อง ให้ใช้รูปแบบ normalized แบบไม่มีเครื่องหมาย 16 บิต หากรองรับ สำหรับการผสมรูปแบบเป้าหมายการเรนเดอร์ 8_8_8_8_GAMMA ที่ถูกต้องตามแนวคิดในพื้นที่สีเชิงเส้น เพิ่มความแม่นยำสำหรับรูปแบบนี้อย่างมาก แต่อาจส่งผลให้มีต้นทุนการคัดลอกเป้าหมายการเรนเดอร์หากเกมสลับระหว่างมุมมอง 8_8_8_8_GAMMA และ 8_8_8_8 สำหรับเป้าหมายการเรนเดอร์ EDRAM เดียวกัน.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">จัดการเชเดอร์ที่สุ่มตัวอย่างเท็กซ์เจอร์ 3D เป็น 2D โดยสร้างเท็กซ์เจอร์ 2D จากสไลซ์ 0 ของหน่วยความจำเกสต์.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">อนุญาตให้เกมอ่านข้อมูลจากเพจที่ทำเครื่องหมายว่าไม่มีการเข้าถึง.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">ข้ามการทิ้งบิตสเตนซิลในไปป์ไลน์การถ่ายโอนเป้าหมายการเรนเดอร์ อาจปรับปรุงประสิทธิภาพบน GPU บางรุ่น.</string>
+    <string name="es_hint_gpu_occlusion_query">ควบคุมพฤติกรรมการสอบถามการบดบังฮาร์ดแวร์สำหรับ EVENT_WRITE_ZPD.\nใช้สำหรับเอฟเฟกต์เช่นเลนส์แฟลร์ การคัดวัตถุ และการรับแสงอัตโนมัติ.\nfake: เขียนผลลัพธ์ปลอมโดยไม่ถาม GPU ปลอดภัยสำหรับเกมส่วนใหญ่\nแม้ว่าบางเอฟเฟกต์อาจดูผิดเล็กน้อย.\nfast: ถาม GPU แต่ไม่รอคำตอบ เขียนผลลัพธ์ที่แคช\nทันทีและอัปเดตเมื่อ GPU ตามทัน.\nผลลัพธ์ที่แคชเอนเอียงไปทางการมองเห็นเมื่อคาดเดา (ค่าเริ่มต้น)\nfast-alt: รูปแบบของโหมด fast ที่เก็บผลลัพธ์ศูนย์ที่แคชสำหรับ\nรายงานที่ยังไม่ได้รับการแก้ไข อาจปรับปรุงเอฟเฟกต์ที่พึ่งพาความแม่นยำ\nของการมองเห็น แต่อาจเสถียรน้อยกว่าสำหรับการคัดการบดบัง.\nstrict: ถาม GPU และรอผลลัพธ์จริงก่อนดำเนินการต่อ\nแม่นยำที่สุด แต่อาจมีประสิทธิภาพน้อยกว่าเล็กน้อย.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">ปลายล่างของค่าจำนวนตัวอย่างปลอมที่เขียนบน EVENT_WRITE_ZPD เมื่อการสอบถามการบดบังจริงถูกปิดใช้งาน.\n-1 ไม่เขียนอะไรเลย ส่งผลให้บางเกมค้างและหยุด.\n0 หมายความว่าผลลัพธ์ปลอมยังคงถูกบดบังโดยสมบูรณ์.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">ปลายบนของค่าจำนวนตัวอย่างปลอมที่เขียนบน EVENT_WRITE_ZPD เมื่อการสอบถามการบดบังจริงถูกปิดใช้งาน.\nให้สูงกว่า occlusion_query_fake_lower_threshold.\nจะถูกละเว้นหาก occlusion_query_fake_lower_threshold เป็น -1.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">ช่วงของค่าจำนวนตัวอย่างปลอมเพื่อสำรวจสำหรับเกมที่ใช้มาตรฐาน D3D QueryBatch ก่อนกลับไปที่ occlusion_query_fake_lower_threshold.\nไม่ควรเปลี่ยนจากค่าเริ่มต้น 0 (ปิดใช้งาน) เว้นแต่จำเป็นสำหรับเกมเฉพาะ.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">บีบอัดจำนวนตัวอย่างการสอบถามการบดบังที่สูงขึ้นก่อนการเขียนกลับเกสต์.\nมีประโยชน์หากเอฟเฟกต์เช่นเลนส์แฟลร์ดูเข้มเกินไป.\n1.0 = พฤติกรรมค่าเริ่มต้น\n0.0 = ยุบจำนวนตัวอย่างที่ไม่เป็นศูนย์ทั้งหมดเป็น 1\nค่าประมาณ 0.90 เป็นจุดเริ่มต้นที่ดีสำหรับการปรับแต่งเล็กน้อย.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">เมื่อการปรับสเกลความละเอียดและการรีโซลฟ์ readback เปิดใช้งาน การลดสเกลรีโซลฟ์จะเก็บหนึ่งซูเปอร์แซมเปิลจากแต่ละบล็อกพิกเซลที่ปรับสเกล.\nสิ่งนี้เลือกศูนย์กลางของบล็อกแทนมุมซ้ายบน ซึ่งอาจใกล้กับตำแหน่งที่ GPU จะสุ่มตัวอย่างพิกเซลดั้งเดิม และช่วยกับคุณสมบัติบางและความครอบคลุมขอบ.\nทั้งสองตัวเลือกให้ค่าที่เรนเดอร์จริง แต่อาจแตกต่างกันตรงที่ขอบของเรขาคณิตตกอยู่ภายในบล็อกพิกเซล.\nสิ่งนี้สำคัญเมื่อ CPU อ่านรีโซลฟ์เป็นข้อมูลแทนรูปภาพ เช่น สำหรับ readback การแก้ไขแกมมา การตรวจสอบการบดบัง และบัฟเฟอร์ GPU ที่นำกลับมาใช้ใหม่ในเฟรมถัดไป.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">กำหนดให้รูปแบบตัวเลขปลายทางตรงกันก่อนใช้การรีโซลฟ์สีแบบเร็ว.\nรีโซลฟ์แบบเร็วคัดลอกบิต EDRAM ที่แน่นอน หากเกมรีโซลฟ์ข้อมูลสีแบบไม่มีเครื่องหมายไปยังปลายทางแบบมีเครื่องหมายหรือจำนวนเต็ม การเปิดใช้งานนี้จะบังคับรีโซลฟ์แบบเต็มในเชเดอร์เพื่อให้ปลายทางถูกบรรจุใหม่แทน.</string>
+    <string name="es_hint_gpu_target_trace_file">ระบุไฟล์เทรซที่จะโหลด.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">เปิดใช้งานทรัพยากรแบบกระเบื้อง/sparse เพื่อรองรับพื้นที่ที่อยู่ขนาดใหญ่อย่างมีประสิทธิภาพ ปิดเพื่อความเข้ากันได้กับดีบักเกอร์กราฟิก.</string>
+    <string name="es_hint_gpu_trace_dump_path">เส้นทางเอาต์พุตสำหรับไฟล์ที่ดัมพ์.</string>
+    <string name="es_hint_general_allow_game_relative_writes">ไม่มีประโยชน์สำหรับผู้ที่ไม่ใช่นักพัฒนา อนุญาตให้โค้ดเขียนไปยังเส้นทางที่สัมพันธ์กับ game:// ใช้สำหรับสร้างข้อมูลทดสอบเพื่อเปรียบเทียบกับฮาร์ดแวร์ดั้งเดิม.</string>
+    <string name="es_hint_general_controller_hotkeys">ปุ่มลัดสำหรับคอนโทรลเลอร์ Xbox และ PS.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">อนุญาตให้ผู้ใช้ปิดพฤติกรรมที่การดับเบิลคลิกอย่างรวดเร็วทำให้ Xenia เข้าสู่โหมดเต็มหน้าจอ.</string>
+    <string name="es_hint_general_priority_class">บังคับให้ Xenia ใช้ลำดับความสำคัญของกระบวนการที่แตกต่างจากค่าเริ่มต้น อาจส่งผลต่อประสิทธิภาพและทำให้เกิดบั๊กที่ไม่คาดคิด ค่าที่เป็นไปได้: 0 - ปกติ, 1 - สูงกว่าปกติ, 2 - สูง</string>
+    <string name="es_hint_general_recent_titles_entry_amount">อนุญาตให้ผู้ใช้กำหนดจำนวนเกมที่บันทึกในรายการเกมที่เล่นล่าสุด.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">สิ่งนี้แก้ไข(ซ่อน)ปัญหาพื้นดินสีดำใน AC6 ใช้เฉพาะใน AC6 อาจทำให้เกิดปัญหาในเกมอื่น.</string>
+    <string name="es_hint_hid_guide_button">ส่งต่อการกดปุ่ม guide ไปยังเกสต์.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">เปิดใช้งานการเริ่มต้น Avatar\nตั้งค่า true เฉพาะเมื่อทดสอบเกม Avatar เกมบางเกมอาจขัดข้องเนื่องจากข้อกำหนดของการใช้งาน avatar ที่สมบูรณ์.</string>
+    <string name="es_hint_kernel_console_type">ตัวระบุประเภทคอนโซล: -1 - รีเทล, 0 - Development Kit, 1 - Test Kit</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">บันทึกการเรียกเคอร์เนลด้วยแท็ก kHighFrequency.</string>
+    <string name="es_hint_memory_scribble_heap_value">ค่าที่ใช้เติมหน่วยความจำฮีปที่จัดสรรทั้งหมด 0 - ค่าสุ่ม ช่วงที่ถูกต้อง: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">บังคับเมานต์ devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">เปิดใช้งานการเมานต์หน่วยความจำ (MU)</string>
+    <string name="es_hint_ui_custom_font_path">อนุญาตให้ผู้ใช้โหลดฟอนต์แบบกำหนดเองและใช้แทนฟอนต์เริ่มต้น.</string>
+    <string name="es_hint_ui_font_size">อนุญาตให้ผู้ใช้ตั้งขนาดฟอนต์แบบกำหนดเอง.</string>
+    <string name="es_hint_ui_fps_overlay_position">ตำแหน่งโอเวอร์เลย์ FPS: 0 = มุมซ้ายบน, 1 = มุมขวาบน, 2 = มุมซ้ายล่าง, 3 = มุมขวาล่าง.</string>
+    <string name="es_hint_ui_show_fps_overlay">แสดงโอเวอร์เลย์อัตราเฟรมที่วาดด้วย ImGui.</string>
+    <string name="es_hint_ui_window_size_x">ความกว้างหน้าต่าง Xenia</string>
+    <string name="es_hint_ui_window_size_y">ความสูงหน้าต่าง Xenia</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">ความกว้างแบบกำหนดเอง ดู internal_display_resolution ช่วง 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">ความสูงแบบกำหนดเอง ดู internal_display_resolution ช่วง 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">ไดรเวอร์แบบกำหนดเอง บังคับความถี่สูงสุด</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">เส้นทางไลบรารีไดรเวอร์แบบกำหนดเอง</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">จำนวนเธรดที่ใช้สำหรับการสร้างไปป์ไลน์กราฟิก -1 เพื่อคำนวณอัตโนมัติ (75% ของคอร์ CPU แบบลอจิคัล) ตัวเลขบวกเพื่อระบุจำนวนเธรดอย่างชัดเจน (สูงสุดจำนวนคอร์ CPU แบบลอจิคัล) 0 เพื่อปิดการสร้างไปป์ไลน์แบบมัลติเธรด.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">รอให้คิวการนำเสนอว่างก่อนแต่ละเฟรมเพื่อป้องกันการใช้เซมาฟอร์ซ้ำ อาจแก้ไขปัญหาการเรนเดอร์ แต่ทำให้ประสิทธิภาพลดลงอย่างมาก.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">บันทึกรายการสำหรับการแมปสแต็กเกสต์/โฮสต์ที่จุดเริ่มต้นของฟังก์ชันและตรวจสอบการเข้าซ้ำที่จุดส่งคืน มีผลกระทบต่อประสิทธิภาพเล็กน้อย แต่แก้ไขการขัดข้องในเกมที่ใช้ setjmp/longjmp.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">จำนวนสูงสุดของการแมปสแต็กโฮสต์-&gt;เกสต์ที่เราสามารถบันทึกได้.</string>
+
+    <string name="edit_custom_config">แก้ไขการกำหนดค่าเอง</string>
+    <string name="game_patches">แพตช์เกม</string>
+    <string name="patches_no_match">ไม่พบแพตช์สำหรับเกมนี้</string>
+    <string name="apply">ใช้</string>
+    <string name="game_info">ข้อมูลเกม</string>
+    <string name="patch_settings_saved">บันทึกการตั้งค่าแพตช์แล้ว</string>
+
+    <string name="es_apu_xma_decoder">ตัวถอดรหัส Xma</string>
+    <string name="es_cpu_disable_context_promotion">ปิดการโปรโมตคอนเท็กซ์</string>
+    <string name="es_cpu_disable_instruction_infocache">ปิดอินโฟแคชคำสั่ง</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">ปิดการดึงล่วงหน้าและการควบคุมแคช</string>
+    <string name="es_cpu_dump_translated_hir_functions">ดัมพ์ฟังก์ชัน HIR ที่แปลแล้ว</string>
+    <string name="es_cpu_emit_inline_mmio_checks">ออกการตรวจสอบ MMIO แบบอินไลน์</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">ออกการจัดเก็บที่รับรู้ MMIO สำหรับที่อยู่ข้อยกเว้นที่บันทึกไว้</string>
+    <string name="es_cpu_enable_early_precompilation">เปิดการคอมไพล์ล่วงหน้าก่อนกำหนด</string>
+    <string name="es_cpu_full_optimization_even_with_debug">การปรับให้เหมาะสมเต็มรูปแบบแม้ขณะดีบัก</string>
+    <string name="es_cpu_ignore_trap_instructions">ละเว้นคำสั่งดักจับ</string>
+    <string name="es_cpu_no_reserved_ops">ไม่มีการดำเนินการที่สำรองไว้</string>
+    <string name="es_cpu_permit_float_constant_evaluation">อนุญาตการประเมินค่าคงที่ทศนิยม</string>
+    <string name="es_cpu_record_mmio_access_exceptions">บันทึกข้อยกเว้นการเข้าถึง MMIO</string>
+    <string name="es_cpu_writable_code_segments">เซกเมนต์โค้ดที่เขียนได้</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU อนุญาตช่วงอัปโหลดที่ไม่ถูกต้อง</string>
+    <string name="es_gpu_target_trace_file">ไฟล์ติดตามเป้าหมาย</string>
+    <string name="es_gpu_trace_dump_path">เส้นทางดัมพ์การติดตาม</string>
+    <string name="es_general_allow_game_relative_writes">อนุญาตการเขียนสัมพัทธ์ของเกม</string>
+    <string name="es_general_controller_hotkeys">ปุ่มลัดคอนโทรลเลอร์</string>
+    <string name="es_general_disable_doubleclick_fullscreen">ปิดเต็มหน้าจอด้วยการดับเบิลคลิก</string>
+    <string name="es_hid_guide_button">ปุ่มแนะนำ</string>
+    <string name="es_kernel_allow_avatar_initialization">อนุญาตการเริ่มต้นอวาตาร์</string>
+    <string name="es_storage_force_mount_devkit">บังคับเมานต์ Devkit</string>
+    <string name="es_storage_mount_memory_unit">เมานต์หน่วยความจำ</string>
+    <string name="es_ui_custom_font_path">เส้นทางแบบอักษรกำหนดเอง</string>
+
     <string name="_default">ค่าเริ่มต้น</string>
     <string name="driver_library_path_dialog_add_hint">เพิ่มไดรเวอร์แบบกำหนดเอง (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">เส้นทางไลบรารีไดรเวอร์แบบกำหนดเอง</string>

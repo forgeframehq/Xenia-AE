@@ -24,6 +24,7 @@
         android:theme="@style/AppTheme"
         android:requestLegacyExternalStorage="true"
         android:allowNativeHeapPointerTagging="false"
+        android:enableOnBackInvokedCallback="false"
         tools:targetApi="31" >
 
 
@@ -64,6 +65,15 @@
         <activity android:name="org.xeniaae.EmulatorSettings"
             android:exported="false"
             android:label="@string/settings"/>
+        <activity android:name="org.xeniaae.XboxSettings"
+            android:exported="false"
+            android:label="@string/xbox_settings"/>
+        <activity android:name="org.xeniaae.ProfileSettings"
+            android:exported="false"
+            android:label="@string/profiles"/>
+        <activity android:name="org.xeniaae.XConfigSettings"
+            android:exported="false"
+            android:label="@string/console_settings"/>
         <activity android:name="org.xeniaae.KeyMapActivity"
             android:exported="false"
             android:label="@string/key_mappers"/>

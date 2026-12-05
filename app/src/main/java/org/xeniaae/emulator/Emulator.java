@@ -31,6 +31,11 @@ public class Emulator {
         private native void native_save_config_entry(long n_handle,String tag,String val);
 
         private native void native_save_config_entry_ty_arr(long n_handle,String tag,String[] val);
+
+        private native int native_load_config_tab_arr_size(long n_handle, String tag);
+        private native String native_load_config_tab_arr_entry(long n_handle, String tag, int index);
+        private native void native_save_config_tab_arr_entry(long n_handle, String tag, int index, String val);
+
         private native void native_close_config_file(long n_handle,String config_path);
         public static Emulator.Config open_config_file(String config_path) throws Emulator.ConfigFileException
         {
@@ -68,6 +73,21 @@ public class Emulator {
         {
             native_save_config_entry_ty_arr(n_handle,tag,val);
         }
+
+        public int load_config_tab_arr_size(String tag)
+        {
+            return native_load_config_tab_arr_size(n_handle, tag);
+        }
+
+        public String load_config_tab_arr_entry(String tag, int index)
+        {
+            return native_load_config_tab_arr_entry(n_handle, tag, index);
+        }
+
+        public void save_config_tab_arr_entry(String tag, int index, String val)
+        {
+            native_save_config_tab_arr_entry(n_handle, tag, index, val);
+        }
         public void close_config_file()
         {
             if(config_path==null)
@@ -95,6 +115,16 @@ public class Emulator {
     }
     public boolean support_custom_driver(){
         try {
+            // kgsl-3d0: Adreno; mali0: Mali(kbase内核驱动,panvk自定义驱动使用)
+            return new File("/dev/kgsl-3d0").exists() || new File("/dev/mali0").exists();
+        }catch(Exception e){
+            return false;
+        }
+    }
+
+    //adrenotools的功能(如自定义驱动强制最大频率)只在Adreno设备上有效
+    public boolean is_adreno_device(){
+        try {
             return new File("/dev/kgsl-3d0").exists();
         }catch(Exception e){
             return false;
@@ -108,6 +138,10 @@ public class Emulator {
 
     public native void key_event(int key_code,boolean pressed,int value);
 
+    // Forward text from the Android soft keyboard to the emulator UI
+    // (KeyboardInputDialog). done=true commits the text (acts like OK).
+    public native void ime_input(String text,boolean done);
+
     public native void quit();
 
     public native boolean is_running();
@@ -118,5 +152,17 @@ public class Emulator {
     public native void resume();
 
     public native void change_surface(int w,int h);
+
+    public native void surface_changed();
+
+    // savestate: serialize/restore the whole emulator state to/from
+    // the given file path. Blocking; call from a background thread.
+    public native boolean save_state(String path);
+
+    public native boolean load_state(String path);
+
+    // savestate lifecycle phase: 0 idle, 1 pausing, 2 frozen,
+    // 3 saving, 4 restoring, 5 resuming
+    public native int state_phase();
 
 }

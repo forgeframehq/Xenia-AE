@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">Rung điện thoại</string>
+
+    <string name="save_state">Lưu trạng thái</string>
+    <string name="load_state">Tải trạng thái</string>
+    <string name="delete_state">Xóa trạng thái</string>
+    <string name="slot">Slot</string>
+    <string name="empty">Trống</string>
+    <string name="saving">Đang lưu...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Đang tạm dừng...</string>
+    <string name="resuming">Đang tiếp tục...</string>
+    <string name="frozen">Đóng băng</string>
+    <string name="failed">Thất bại</string>
+
+    <string name="console_settings">Cài đặt máy chơi game</string>
+    <string name="xbox_settings">Cài đặt Xbox</string>
+    <string name="xbox_settings_profiles_hint">Gamertag: tạo, đổi tên, xóa và đăng nhập khi khởi động</string>
+    <string name="xbox_settings_console_hint">Cài đặt ngôn ngữ, khu vực và âm thanh/hình ảnh (toàn máy)</string>
+    <string name="profiles">Hồ sơ</string>
+    <string name="profile_create">Tạo hồ sơ</string>
+    <string name="profile_rename">Đổi tên</string>
+    <string name="profile_delete">Xóa</string>
+    <string name="profile_delete_confirm">Xóa hồ sơ \"%s\"? Bản lưu và dữ liệu của hồ sơ này sẽ bị mất.</string>
+    <string name="profile_auto_login">Đăng nhập khi khởi động</string>
+    <string name="profile_none">Không</string>
+    <string name="profile_empty_list">Không có hồ sơ</string>
+    <string name="profile_invalid_gamertag">Gamertag không hợp lệ: phải bắt đầu bằng chữ cái và chỉ chứa chữ cái, chữ số và khoảng trắng đơn (tối đa 15 ký tự)</string>
+    <string name="profile_op_failed">Thao tác thất bại</string>
+    <string name="profile_unreadable">(không đọc được)</string>
+
+    <string name="xcs_cat_user">Người dùng</string>
+    <string name="xcs_cat_video">Hình ảnh</string>
+    <string name="xcs_cat_audio">Âm thanh</string>
+    <string name="xcs_cat_network">Mạng</string>
+    <string name="xcs_language">Ngôn ngữ</string>
+    <string name="xcs_country">Quốc gia</string>
+    <string name="xcs_av_region">Khu vực AV</string>
+    <string name="xcs_resolution">Độ phân giải (HDMI)</string>
+    <string name="xcs_widescreen">Màn hình rộng</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Độ trễ thấp (không được hỗ trợ)</string>
+    <string name="xcs_music_volume">Âm lượng nhạc</string>
+    <string name="xcs_mac_address">Địa chỉ MAC</string>
+    <string name="xcs_mac_format">Định dạng: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>Tiếng Anh</item>
+        <item>Tiếng Nhật</item>
+        <item>Tiếng Đức</item>
+        <item>Tiếng Pháp</item>
+        <item>Tiếng Tây Ban Nha</item>
+        <item>Tiếng Ý</item>
+        <item>Tiếng Hàn</item>
+        <item>Tiếng Trung phồn thể</item>
+        <item>Tiếng Bồ Đào Nha</item>
+        <item>Tiếng Ba Lan</item>
+        <item>Tiếng Nga</item>
+        <item>Tiếng Thụy Điển</item>
+        <item>Tiếng Thổ Nhĩ Kỳ</item>
+        <item>Tiếng Na Uy</item>
+        <item>Tiếng Hà Lan</item>
+        <item>Tiếng Trung giản thể</item>
+    </string-array>
+
+    <string name="es_config">Cấu hình</string>
+    <string name="es_config_defaults_date">Ngày mặc định</string>
+    <string name="es_gpu_anisotropic_override">Ghi đè Anisotropic</string>
+    <string name="es_gpu_async_shader_compilation">Biên dịch Shader không đồng bộ</string>
+    <string name="es_gpu_depth_bias_shader_offset">Độ lệch Shader theo bias độ sâu</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Ngưỡng tỷ lệ độ phân giải Vẽ</string>
+    <string name="es_gpu_force_depth_clamp">Buộc clamp độ sâu</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Giải mã Gamma Pwl Resolve</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Gamma Render Target dạng Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU Texture 3d thành 2d</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">Không loại bỏ Stencil trong Pipeline chuyển</string>
+    <string name="es_gpu_occlusion_query">Truy vấn độ che khuất</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Ngưỡng dưới giả của Truy vấn độ che khuất</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Ngưỡng trên giả của Truy vấn độ che khuất</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Phạm vi Querybatch của Truy vấn độ che khuất</string>
+    <string name="es_gpu_occlusion_query_saturation">Độ bão hòa Truy vấn độ che khuất</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Độ lệch nửa pixel Resolve Readback</string>
+    <string name="es_gpu_resolve_check_number_format">Kiểm tra định dạng số Resolve</string>
+    <string name="es_gpu_tiled_shared_memory">Bộ nhớ dùng chung dạng lát gạch</string>
+    <string name="es_general_priority_class">Lớp ưu tiên</string>
+    <string name="es_general_recent_titles_entry_amount">Số mục trò chơi gần đây</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">Sửa mặt đất AC6</string>
+    <string name="es_kernel_console_type">Loại Console</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Ghi nhật ký lệnh gọi kernel tần suất cao</string>
+    <string name="es_memory_scribble_heap_value">Giá trị Scribble Heap</string>
+    <string name="es_ui_font_size">Cỡ chữ</string>
+    <string name="es_ui_fps_overlay_position">Vị trí Overlay FPS</string>
+    <string name="es_ui_show_fps_overlay">Hiển thị Overlay FPS</string>
+    <string name="es_ui_window_size_x">Kích thước cửa sổ X</string>
+    <string name="es_ui_window_size_y">Kích thước cửa sổ Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Độ phân giải hiển thị nội bộ tùy chỉnh X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Độ phân giải hiển thị nội bộ tùy chỉnh Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Luồng tạo Pipeline Vulkan</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Giải pháp tái sử dụng Semaphore Vulkan</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 Bật đồng bộ hóa Stack Host Guest</string>
+    <string name="es_a64_a64_max_stackpoints">A64 Số Stackpoints tối đa</string>
+
+    <string name="es_hint_apu_xma_decoder">Phiên bản bộ giải mã dùng để xử lý âm thanh XMA.\nSử dụng: [fake, master, old, new]\nfake:\nSẽ không có âm thanh nào được giải mã.\nmaster:\nPhiên bản bộ giải mã giống hệt phiên bản cơ sở của Xenia.\nold:\nBộ giải mã dựa trên phiên bản master của bộ giải mã với một vài cải tiến.\nnew:\nPhiên bản bộ giải mã mới. Mang lại độ ổn định cao nhất, nhưng chưa hoàn thiện.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Vô hiệu hóa các tối ưu hóa Thúc đẩy Ngữ cảnh, có thể cần thiết cho một số game thể thao, nhưng sẽ làm giảm hiệu suất.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Vô hiệu hóa việc lưu bộ đệm các bản ghi của lệnh đã gọi/truy cập mmio.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">Vô hiệu hóa việc dịch các lệnh prefetch/cache flush của ppc sang các lệnh prefetch/cacheflush của host. Điều này có thể cải thiện hiệu suất vì các lệnh này được viết với bộ đệm của Xbox 360, còn bộ xử lý hiện đại tự động prefetch.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">xuất hir đã dịch</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">Phát sinh các kiểm tra phạm vi MMIO nội tuyến cho mọi load/store I32 thay vì dựa vào phát hiện MMIO dựa trên ngoại lệ.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Sử dụng thông tin thu thập qua record_mmio_access_exceptions để phát sinh các store đặc biệt nhanh hơn việc bẫy ngoại lệ</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Bật biên dịch trước các hàm guest mà chúng ta biết đã gọi/đã nhận diện là hàm qua các phép heuristic đơn giản, tốt cho việc tìm lỗi/kiểm tra căng thẳng với JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">Dành cho nhà phát triển để phân tích chất lượng mã được tạo ra, không nhằm mục đích gỡ lỗi thực tế</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">Không tạo mã cho các lệnh trap powerpc, có thể mang lại hiệu suất tốt hơn trong các game kiểm tra mạnh bằng trap.</string>
+    <string name="es_hint_cpu_no_reserved_ops">Để kiểm tra xem game có thể có tranh chấp với việc triển khai load/store dành riêng bị hỏng hay không</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Cho phép đánh giá hằng số float, có thể tạo ra kết quả không chính xác và làm hỏng phép toán của game</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">Với các địa chỉ guest, ghi lại xem chúng ta có bắt được truy cập mmio nào cho chúng không. Thông tin này có thể được dùng trong lần chạy sau để yêu cầu trình biên dịch lại phát sinh các kiểm tra</string>
+    <string name="es_hint_cpu_writable_code_segments">Cho phép chương trình ghi vào các phân đoạn mã của chính nó trong bộ nhớ.</string>
+    <string name="es_hint_config_defaults_date">Không sửa đổi - phiên bản nội bộ của các giá trị mặc định trong cấu hình, để cập nhật liền mạch nếu giá trị mặc định của bất kỳ tùy chọn nào bị thay đổi.</string>
+    <string name="es_hint_gpu_anisotropic_override">Ép lọc Anisotropic (AF) cho các texture đủ điều kiện.\nGiá trị cao hơn giữ texture sắc nét hơn ở góc xiên với chi phí băng thông GPU, mặc dù hầu hết GPU xử lý tới 16x tốt.\nTrong một số trường hợp hiếm, ép AF có thể gây ra artifact hình ảnh.\n-1 = Không ghi đè\n0 = Tắt lọc anisotropic\n1 = Ép lọc anisotropic 1x\n2 = Ép lọc anisotropic 2x\n3 = Ép lọc anisotropic 4x\n4 = Ép lọc anisotropic 8x\n5 = Ép lọc anisotropic 16x</string>
+    <string name="es_hint_gpu_async_shader_compilation">Biên dịch shader và tạo pipeline không đồng bộ trong các luồng nền. Loại bỏ giật khi biên dịch shader nhưng có thể gây ra artifact kết xuất tạm thời trong khi pipeline đang được tạo. Khi tắt, pipeline được tạo đồng bộ gây giật nhưng không có artifact hình ảnh.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Chuyển hướng các lượt vẽ decal lên render target của host có offset đa giác qua độ sâu shader. Điều này tránh Z-fighting trong các game dựa vào giá trị depth bias nhỏ mà depth bias hàm cố định của host không thể tái tạo đáng tin cậy. Điều này có thể gây ra một chút phạt hiệu suất, nhưng chi phí sẽ tối thiểu nếu chỉ một phần nhỏ của cảnh bị ảnh hưởng.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Pitch bề mặt tính bằng pixel ở mức hoặc dưới render target sẽ bỏ qua việc tăng tỷ lệ bởi draw_resolution_scale_x/y. 0 tắt nó.\nCác bề mặt offscreen nhỏ như buffer bloom hoặc depth of field thường hỏng khi tăng tỷ lệ và giữ chúng ở độ phân giải gốc tránh điều đó. Pitch được so sánh sau khi căn chỉnh với tile EDRAM 80 pixel, vì vậy hãy ưu tiên giá trị thận trọng, chỉ cao đến mức các hiệu ứng hỏng cần.\nChỉ áp dụng cho render target của host.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Sử dụng clamp độ sâu của host thay vì cắt mặt phẳng gần và xa khi việc cắt của guest được bật. Cắt X/Y/W không bị ảnh hưởng. Trên Vulkan, điều này yêu cầu hỗ trợ depthClamp.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">Trong các resolve màu MSAA 8_8_8_8_GAMMA, lấy trung bình các mẫu trong không gian tuyến tính thay vì lấy trung bình trực tiếp các giá trị gamma PWL đã mã hóa.\nĐiều này tách biệt với gamma_render_target_as_unorm16. Nó chỉ áp dụng khi một resolve shader đầy đủ đọc nguồn màu EDRAM 8_8_8_8_GAMMA. Các đích 8_8_8_8 tương thích được ghi lại dưới dạng gamma PWL.\nGiữ bật cho các game nếu không sẽ trông quá sáng sau các resolve gamma MSAA. Chỉ tắt nếu nó gây hồi quy riêng cho một tựa game.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">Khi host không thể ghi pixel 8 bit mỗi thành phần với mã hóa gamma tuyến tính từng phần trực tiếp với hòa trộn chính xác, hãy dùng định dạng chuẩn hóa không dấu 16 bit nếu được hỗ trợ, để hòa trộn định dạng render target 8_8_8_8_GAMMA đúng về mặt khái niệm trong không gian màu tuyến tính. Tăng đáng kể độ chính xác cho định dạng này, nhưng có thể gây chi phí sao chép render target nếu game chuyển đổi giữa các chế độ xem 8_8_8_8_GAMMA và 8_8_8_8 cho cùng một render target EDRAM.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Xử lý các shader lấy mẫu texture 3D như 2D bằng cách tạo texture 2D từ slice 0 của bộ nhớ guest.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Cho phép game đọc dữ liệu từ các trang được đánh dấu là không truy cập.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Bỏ qua việc loại bỏ bit stencil trong các pipeline chuyển render target. Có thể cải thiện hiệu suất trên một số GPU.</string>
+    <string name="es_hint_gpu_occlusion_query">Kiểm soát hành vi truy vấn độ che khuất phần cứng cho EVENT_WRITE_ZPD.\nĐược dùng cho các hiệu ứng như lens flare, loại bỏ đối tượng khỏi tầm nhìn và tự phơi sáng.\nfake: Ghi kết quả giả mà không hỏi GPU. An toàn cho hầu hết game,\nmặc dù một số hiệu ứng có thể trông hơi sai.\nfast: Hỏi GPU nhưng không chờ câu trả lời. Ghi kết quả đã lưu\nngay lập tức và cập nhật khi GPU bắt kịp.\nKết quả lưu có xu hướng nghiêng về hiển thị khi đoán. (mặc định)\nfast-alt: Biến thể của chế độ fast giữ kết quả 0 đã lưu cho\ncác báo cáo chưa giải quyết. Có thể cải thiện các hiệu ứng dựa vào\nđộ chính xác hiển thị, nhưng có thể kém ổn định hơn cho việc loại bỏ độ che khuất.\nstrict: Hỏi GPU và chờ kết quả thực trước khi tiếp tục.\nChính xác nhất, nhưng có thể kém hiệu suất hơn một chút.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Đầu dưới của giá trị số mẫu giả được ghi trên EVENT_WRITE_ZPD khi các truy vấn độ che khuất thực bị tắt.\n-1 không ghi gì, dẫn đến một số game treo.\n0 nghĩa là kết quả giả vẫn bị che khuất hoàn toàn.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Đầu trên của giá trị số mẫu giả được ghi trên EVENT_WRITE_ZPD khi các truy vấn độ che khuất thực bị tắt.\nGiữ giá trị này cao hơn occlusion_query_fake_lower_threshold.\nBị bỏ qua nếu occlusion_query_fake_lower_threshold là -1.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">Phạm vi giá trị số mẫu giả để duyệt cho các tựa game dùng chuẩn D3D QueryBatch trước khi quay về occlusion_query_fake_lower_threshold.\nKhông nên thay đổi khỏi giá trị mặc định 0 (tắt) trừ khi cần thiết cho một tựa game cụ thể.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Nén các số mẫu truy vấn độ che khuất cao hơn trước khi ghi lại cho guest.\nĐiều này có thể hữu ích nếu các hiệu ứng như lens flare trông quá mạnh.\n1.0 = hành vi mặc định\n0.0 = thu gọn mọi số mẫu khác 0 thành 1\nGiá trị khoảng 0.90 là điểm khởi đầu tốt để tinh chỉnh.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">Khi tỷ lệ độ phân giải và resolve readback được bật, việc giảm tỷ lệ resolve giữ lại một supersample khỏi mỗi khối pixel được chia tỷ lệ.\nĐiều này chọn tâm của khối thay vì góc trên bên trái, có thể gần hơn với nơi GPU sẽ lấy mẫu pixel gốc, và có thể giúp ích cho các chi tiết mảnh và độ phủ cạnh.\nCả hai lựa chọn đều cho giá trị kết xuất thực, nhưng chúng có thể khác nhau ở nơi các cạnh hình học nằm bên trong một khối pixel.\nĐiều này quan trọng khi CPU đọc resolve dưới dạng dữ liệu thay vì hình ảnh, chẳng hạn như readback hiệu chỉnh gamma, kiểm tra độ che khuất và các buffer GPU được tái sử dụng sau đó trong khung hình.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Yêu cầu định dạng số của đích phải khớp trước khi dùng resolve màu nhanh.\nResolve nhanh sao chép chính xác các bit EDRAM. Nếu một tựa game resolve dữ liệu màu không dấu sang đích có dấu hoặc số nguyên, bật tùy chọn này sẽ ép các resolve đầy đủ trong shader để đích được đóng gói lại.</string>
+    <string name="es_hint_gpu_target_trace_file">Chỉ định tệp trace để tải.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Bật tài nguyên dạng lát gạch/thưa thớt để hỗ trợ không gian địa chỉ lớn hiệu quả. Tắt để tương thích với trình gỡ lỗi đồ họa.</string>
+    <string name="es_hint_gpu_trace_dump_path">Đường dẫn đầu ra cho các tệp đã xuất.</string>
+    <string name="es_hint_general_allow_game_relative_writes">Không hữu ích cho người không phải nhà phát triển. Cho phép mã ghi vào các đường dẫn tương đối với game://. Được dùng để tạo dữ liệu kiểm tra so sánh với phần cứng gốc.</string>
+    <string name="es_hint_general_controller_hotkeys">Phím nóng cho bộ điều khiển Xbox và PS.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Cho phép người dùng tắt hành vi khi nhấp đúp nhanh khiến Xenia vào chế độ toàn màn hình.</string>
+    <string name="es_hint_general_priority_class">Ép Xenia sử dụng mức ưu tiên tiến trình khác với mặc định. Nó có thể ảnh hưởng đến hiệu suất và gây ra lỗi không mong muốn. Các giá trị có thể: 0 - Bình thường, 1 - Trên bình thường, 2 - Cao</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Cho phép người dùng xác định có bao nhiêu tựa game được lưu trong danh sách các tựa game đã chơi gần đây.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">Sửa(ẩn) các vấn đề về mặt đất đen trong AC6. Chỉ dùng trong AC6. Có thể gây vấn đề ở các tựa game khác.</string>
+    <string name="es_hint_hid_guide_button">Chuyển tiếp các lần nhấn nút guide đến guest.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Bật Khởi tạo Avatar\nChỉ đặt true khi kiểm tra các game Avatar. Một số game có thể sập do yêu cầu triển khai avatar đầy đủ.</string>
+    <string name="es_hint_kernel_console_type">Định danh loại console: -1 - Bán lẻ, 0 - Development Kit, 1 - Test Kit</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">Ghi nhật ký các lệnh gọi kernel có thẻ kHighFrequency.</string>
+    <string name="es_hint_memory_scribble_heap_value">Giá trị dùng để điền mọi bộ nhớ heap đã cấp phát. 0 - Giá trị ngẫu nhiên. Phạm vi hợp lệ: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Ép mount devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">Bật mount bộ nhớ (MU)</string>
+    <string name="es_hint_ui_custom_font_path">Cho phép người dùng tải phông chữ tùy chỉnh và dùng thay cho phông mặc định.</string>
+    <string name="es_hint_ui_font_size">Cho phép người dùng đặt cỡ phông chữ tùy chỉnh.</string>
+    <string name="es_hint_ui_fps_overlay_position">Vị trí của overlay FPS: 0 = trên trái, 1 = trên phải, 2 = dưới trái, 3 = dưới phải.</string>
+    <string name="es_hint_ui_show_fps_overlay">Hiển thị overlay tốc độ khung hình được vẽ bằng ImGui.</string>
+    <string name="es_hint_ui_window_size_x">Chiều rộng cửa sổ Xenia</string>
+    <string name="es_hint_ui_window_size_y">Chiều cao cửa sổ Xenia</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Chiều rộng tùy chỉnh. Xem internal_display_resolution. Phạm vi 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Chiều cao tùy chỉnh. Xem internal_display_resolution. Phạm vi 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Trình điều khiển tùy chỉnh Ép xung tối đa</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Đường dẫn Thư viện Trình điều khiển tùy chỉnh</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Số luồng dùng để tạo pipeline đồ họa. -1 để tính tự động (75% số lõi CPU logic), số dương để chỉ định rõ số luồng (tối đa bằng số lõi CPU logic), 0 để tắt tạo pipeline đa luồng.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Chờ hàng đợi trình bày rảnh trước mỗi khung hình để ngăn tái sử dụng semaphore. Có thể sửa các vấn đề kết xuất nhưng gây mất hiệu suất đáng kể.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Ghi lại các mục cho ánh xạ stack guest/host tại điểm bắt đầu hàm và kiểm tra việc vào lại tại điểm trả về. Có tác động hiệu suất nhẹ, nhưng sửa lỗi sập trong các game dùng setjmp/longjmp.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Số ánh xạ stack host-&gt;guest tối đa mà chúng ta có thể ghi lại.</string>
+
+    <string name="edit_custom_config">Chỉnh sửa cấu hình tùy chỉnh</string>
+    <string name="game_patches">Bản vá trò chơi</string>
+    <string name="patches_no_match">Không tìm thấy bản vá cho trò chơi này</string>
+    <string name="apply">Áp dụng</string>
+    <string name="game_info">Thông tin trò chơi</string>
+    <string name="patch_settings_saved">Đã lưu cài đặt bản vá</string>
+
+    <string name="es_apu_xma_decoder">Bộ giải mã Xma</string>
+    <string name="es_cpu_disable_context_promotion">Tắt quảng bá ngữ cảnh</string>
+    <string name="es_cpu_disable_instruction_infocache">Tắt bộ nhớ đệm thông tin lệnh</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Tắt tìm nạp trước và điều khiển bộ đệm</string>
+    <string name="es_cpu_dump_translated_hir_functions">Kết xuất các hàm HIR đã dịch</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Phát kiểm tra MMIO nội tuyến</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Phát lưu trữ nhận biết MMIO cho các địa chỉ ngoại lệ đã ghi</string>
+    <string name="es_cpu_enable_early_precompilation">Bật biên dịch trước sớm</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Tối ưu hóa đầy đủ ngay cả khi gỡ lỗi</string>
+    <string name="es_cpu_ignore_trap_instructions">Bỏ qua lệnh bẫy</string>
+    <string name="es_cpu_no_reserved_ops">Không có thao tác dành riêng</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Cho phép đánh giá hằng số dấu phẩy động</string>
+    <string name="es_cpu_record_mmio_access_exceptions">Ghi lại ngoại lệ truy cập MMIO</string>
+    <string name="es_cpu_writable_code_segments">Đoạn mã có thể ghi</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">Cho phép phạm vi tải lên không hợp lệ GPU</string>
+    <string name="es_gpu_target_trace_file">Tệp theo dõi đích</string>
+    <string name="es_gpu_trace_dump_path">Đường dẫn kết xuất theo dõi</string>
+    <string name="es_general_allow_game_relative_writes">Cho phép ghi tương đối trò chơi</string>
+    <string name="es_general_controller_hotkeys">Phím tắt tay cầm</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Tắt nhấp đúp toàn màn hình</string>
+    <string name="es_hid_guide_button">Nút Guide</string>
+    <string name="es_kernel_allow_avatar_initialization">Cho phép khởi tạo Avatar</string>
+    <string name="es_storage_force_mount_devkit">Bắt buộc gắn Devkit</string>
+    <string name="es_storage_mount_memory_unit">Gắn đơn vị bộ nhớ</string>
+    <string name="es_ui_custom_font_path">Đường dẫn phông chữ tùy chỉnh</string>
+
     <string name="_default">Mặc định</string>
     <string name="driver_library_path_dialog_add_hint">Thêm trình điều khiển tùy chỉnh (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">Đường dẫn thư viện trình điều khiển tùy chỉnh</string>

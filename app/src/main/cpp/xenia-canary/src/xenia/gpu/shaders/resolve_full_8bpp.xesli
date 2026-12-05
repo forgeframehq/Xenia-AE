@@ -9,42 +9,36 @@
 
 #include "endian.xesli"
 #include "pixel_formats.xesli"
-#define XE_RESOLVE_COPY_EDRAM_IS_UINT_VECTOR_BUFFER
+#define XE_RESOLVE_COPY_EDRAM_BYTE_BUFFER_ALIGNMENT 4
 #include "resolve.xesli"
 
-xesl_writeTypedStorageBuffer_declare(xesl_uint2, xe_resolve_dest, set=1,
-                                     binding=0, u0, space0)
-#define xesl_localSize_x 8
-#define xesl_localSize_y 8
-#define xesl_localSize_z 1
-xesl_entry_bindings_begin_compute
-  XE_RESOLVE_PUSH_CONSTANTS_BINDING
-  xesl_entry_binding_next
-  xesl_writeTypedStorageBuffer_binding(xesl_uint2, xe_resolve_dest,
-                                       buffer(1))
-  xesl_entry_binding_next
+byte_buffer_align8_wo_declare_xe(xe_resolve_dest, set=1, binding=0, u0, space0)
+#define LOCAL_SIZE_X_XE 8
+#define LOCAL_SIZE_Y_XE 8
+#define LOCAL_SIZE_Z_XE 1
+entry_bindings_begin_compute_xe
+  XE_RESOLVE_PUSH_CONST_BINDING
+  entry_binding_next_xe
+  byte_buffer_wo_binding_xe(xe_resolve_dest, buffer(1))
+  entry_binding_next_xe
   XE_RESOLVE_COPY_EDRAM_BINDING
-xesl_entry_bindings_end_inputs_begin_compute
-  xesl_entry_input_globalInvocationID
-xesl_entry_inputs_end_code_begin_compute
+entry_bindings_end_inputs_begin_compute_xe
+  entry_in_global_thread_id_xe
+entry_inputs_end_code_begin_compute_xe
+{
   // 1 thread = 8 host pixels.
-  XeResolveInfo resolve_info =
-      XeResolveGetInfo(xesl_function_call_pushConstants);
+  XeResolveInfo resolve_info = XeResolveGetInfo(pass_push_consts_xe);
   // Group height can't cross resolve granularity, Y overflow check not needed.
-  xesl_dont_flatten
-  if (xesl_GlobalInvocationID.x >= resolve_info.width_div_8_scaled) {
+  dont_flatten_xe
+  if (in_global_thread_id_xe.x >= resolve_info.width_div_8_scaled) {
     return;
   }
-  xesl_uint2 pixel_index = xesl_GlobalInvocationID.xy << xesl_uint2(3u, 0u);
-  xesl_float4 pixels_0123, pixels_4567;
-  XeResolveLoad8RedColors(
-      xesl_function_call_uintVectorBuffer(xe_resolve_edram)
-      xesl_function_call_next_after_uintVectorBuffer
-      resolve_info,
-      XeResolveColorCopySourcePixelAddressIntsYHalfPixelOffsetFilling(
-          resolve_info, pixel_index),
-      pixels_0123, pixels_4567);
-  xesl_dont_flatten
+  uint2_xe pixel_index = in_global_thread_id_xe.xy << uint2_xe(3u, 0u);
+  float4_xe pixels_0123, pixels_4567;
+  XeResolveLoad8ScalarColors(
+      pass_byte_buffer_xe(xe_resolve_edram) pass_next_after_byte_buffer_xe
+      resolve_info, pixel_index, pixels_0123, pixels_4567);
+  dont_flatten_xe
   if (pixel_index.x == 0u &&
       resolve_info.half_pixel_offset_fill_source.x != 0u) {
     if (resolve_info.half_pixel_offset_fill_source.x >= 2u) {
@@ -56,10 +50,11 @@ xesl_entry_inputs_end_code_begin_compute
     pixels_0123.x = pixels_0123.y;
   }
   // Convert to R8.
+  // Pack the selected component while loading the samples to R8.
   // TODO(Triang3l): Investigate formats 8_A and 8_B.
-  xesl_typedStorageBufferStore(
-      xe_resolve_dest,
-      XeResolveDestPixelAddress(resolve_info, pixel_index, 0u) >> 3u,
-      xesl_uint2(XePackR8G8B8A8UNorm(pixels_0123),
-                 XePackR8G8B8A8UNorm(pixels_4567)));
-xesl_entry_code_end_compute
+  byte_buffer_align8_store8_xe(
+      xe_resolve_dest, XeResolveDestPixelAddress(resolve_info, pixel_index, 0u),
+      uint2_xe(XePackR8G8B8A8(pixels_0123, resolve_info.dest_num_format),
+               XePackR8G8B8A8(pixels_4567, resolve_info.dest_num_format)));
+}
+entry_code_end_compute_xe

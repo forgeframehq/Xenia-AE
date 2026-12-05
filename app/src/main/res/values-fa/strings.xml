@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">لرزش گوشی</string>
+
+    <string name="save_state">ذخیره وضعیت</string>
+    <string name="load_state">بارگذاری وضعیت</string>
+    <string name="delete_state">حذف وضعیت</string>
+    <string name="slot">جایگاه</string>
+    <string name="empty">خالی</string>
+    <string name="saving">در حال ذخیره...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">در حال توقف موقت...</string>
+    <string name="resuming">در حال ازسرگیری...</string>
+    <string name="frozen">منجمد</string>
+    <string name="failed">ناموفق</string>
+
+    <string name="console_settings">تنظیمات کنسول</string>
+    <string name="xbox_settings">تنظیمات Xbox</string>
+    <string name="xbox_settings_profiles_hint">گیمرتگ‌ها: ساخت، تغییر نام، حذف و ورود هنگام راه‌اندازی</string>
+    <string name="xbox_settings_console_hint">تنظیمات زبان، منطقه و صوت/تصویر (برای کل کنسول)</string>
+    <string name="profiles">نمایه‌ها</string>
+    <string name="profile_create">ایجاد نمایه</string>
+    <string name="profile_rename">تغییر نام</string>
+    <string name="profile_delete">حذف</string>
+    <string name="profile_delete_confirm">نمایه \"%s\" حذف شود؟ ذخیره‌ها و داده‌های آن از دست می‌روند.</string>
+    <string name="profile_auto_login">ورود هنگام راه‌اندازی</string>
+    <string name="profile_none">هیچ</string>
+    <string name="profile_empty_list">بدون نمایه</string>
+    <string name="profile_invalid_gamertag">گیمرتگ نامعتبر: باید با یک حرف شروع شود و فقط شامل حروف، اعداد و فاصله‌های تکی باشد (حداکثر ۱۵ نویسه)</string>
+    <string name="profile_op_failed">عملیات ناموفق بود</string>
+    <string name="profile_unreadable">(خوانده نمی‌شود)</string>
+
+    <string name="xcs_cat_user">کاربر</string>
+    <string name="xcs_cat_video">ویدیو</string>
+    <string name="xcs_cat_audio">صدا</string>
+    <string name="xcs_cat_network">شبکه</string>
+    <string name="xcs_language">زبان</string>
+    <string name="xcs_country">کشور</string>
+    <string name="xcs_av_region">منطقه AV</string>
+    <string name="xcs_resolution">وضوح (HDMI)</string>
+    <string name="xcs_widescreen">صفحه عریض</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">تأخیر کم (پشتیبانی نمی‌شود)</string>
+    <string name="xcs_music_volume">بلندی صدای موسیقی</string>
+    <string name="xcs_mac_address">نشانی MAC</string>
+    <string name="xcs_mac_format">قالب: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>انگلیسی</item>
+        <item>ژاپنی</item>
+        <item>آلمانی</item>
+        <item>فرانسوی</item>
+        <item>اسپانیایی</item>
+        <item>ایتالیایی</item>
+        <item>کره‌ای</item>
+        <item>چینی سنتی</item>
+        <item>پرتغالی</item>
+        <item>لهستانی</item>
+        <item>روسی</item>
+        <item>سوئدی</item>
+        <item>ترکی</item>
+        <item>نروژی</item>
+        <item>هلندی</item>
+        <item>چینی ساده‌شده</item>
+    </string-array>
+
+    <string name="es_config">پیکربندی</string>
+    <string name="es_config_defaults_date">تاریخ مقادیر پیش‌فرض</string>
+    <string name="es_gpu_anisotropic_override">لغو فیلتر ناهمسانگرد</string>
+    <string name="es_gpu_async_shader_compilation">کامپایل ناهمزمان شیدرها</string>
+    <string name="es_gpu_depth_bias_shader_offset">آفست شیدر بایاس عمق</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">آستانه مقیاس وضوح رسم</string>
+    <string name="es_gpu_force_depth_clamp">وادار کردن قفل عمق</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">رمزگشایی گاما PWL در Resolve</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">هدف رندر گاما به صورت Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">بافت سه‌بعدی به دوبعدی GPU</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">عدم دور انداختن Stencil در خطوط لوله انتقال</string>
+    <string name="es_gpu_occlusion_query">پرسش انسداد</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">آستانه پایین جعلی پرسش انسداد</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">آستانه بالای جعلی پرسش انسداد</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">محدوده Querybatch پرسش انسداد</string>
+    <string name="es_gpu_occlusion_query_saturation">اشباع پرسش انسداد</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">آفست نیم پیکسل Resolve بازخوانی</string>
+    <string name="es_gpu_resolve_check_number_format">بررسی قالب عدد Resolve</string>
+    <string name="es_gpu_tiled_shared_memory">حافظه مشترک کاشی‌بندی شده</string>
+    <string name="es_general_priority_class">کلاس اولویت</string>
+    <string name="es_general_recent_titles_entry_amount">تعداد عناوین اخیر</string>
+    <string name="es_hacks">ترفندها</string>
+    <string name="es_hacks_ac6_ground_fix">رفع مشکل زمین AC6</string>
+    <string name="es_kernel_console_type">نوع کنسول</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">ثبت تماس‌های هسته با فرکانس بالا</string>
+    <string name="es_memory_scribble_heap_value">مقدار Scribble Heap</string>
+    <string name="es_ui_font_size">اندازه فونت</string>
+    <string name="es_ui_fps_overlay_position">موقعیت پوشش FPS</string>
+    <string name="es_ui_show_fps_overlay">نمایش پوشش FPS</string>
+    <string name="es_ui_window_size_x">عرض پنجره X</string>
+    <string name="es_ui_window_size_y">ارتفاع پنجره Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">وضوح نمایش داخلی سفارشی X</string>
+    <string name="es_video_custom_internal_display_resolution_y">وضوح نمایش داخلی سفارشی Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">رشته‌های ایجاد خط لوله Vulkan</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">راه‌حل جایگزین استفاده مجدد سیمافور Vulkan</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">همگام‌سازی پشته میزبان/مهمان A64</string>
+    <string name="es_a64_a64_max_stackpoints">حداکثر نقاط پشته A64</string>
+
+    <string name="es_hint_apu_xma_decoder">نسخه رمزگشا برای پردازش صدای XMA.\nاستفاده: [fake, master, old, new]\nfake:\nهیچ صدایی رمزگشایی نمی‌شود.\nmaster:\nنسخه رمزگشا دقیقاً مانند نسخه پایه Xenia.\nold:\nرمزگشا بر اساس نسخه master با چند بهبود.\nnew:\nنسخه جدید رمزگشا. بالاترین پایداری را ارائه می‌دهد، اما هنوز کامل نشده است.</string>
+    <string name="es_hint_cpu_disable_context_promotion">بهینه‌سازی‌های ارتقای زمینه را غیرفعال می‌کند، این ممکن است برای برخی بازی‌های ورزشی لازم باشد، اما عملکرد را کاهش می‌دهد.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">ذخیره‌سازی سوابق دستورالعمل‌ها/دسترسی‌های mmio فراخوانی شده را غیرفعال می‌کند.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">ترجمه دستورالعمل‌های ppc prefetch/cache flush به دستورالعمل‌های prefetch/cacheflush میزبان را غیرفعال می‌کند. این ممکن است عملکرد را بهبود بخشد زیرا این دستورالعمل‌ها با حافظه نهان Xbox 360 نوشته شده‌اند و پردازنده‌های مدرن پیش‌بارگذاری خودکار انجام می‌دهند.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">دامپ HIR ترجمه شده</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">صدور بررسی‌های محدوده MMIO درون‌خطی برای تمام بارگذاری‌ها/ذخیره‌های I32 به جای اتکا به تشخیص MMIO مبتنی بر استثنا.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">از اطلاعات جمع‌آوری شده از طریق record_mmio_access_exceptions برای صدور ذخیره‌سازی‌های ویژه‌ای استفاده می‌کند که سریع‌تر از به دام انداختن استثنا هستند</string>
+    <string name="es_hint_cpu_enable_early_precompilation">فعال کردن پیش‌کامپایل توابع مهمانی که می‌دانیم فراخوانی شده‌اند/یا از طریق اکتشافات ساده به عنوان تابع شناسایی شده‌اند، مناسب برای یافتن خطا/تست فشار با JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">برای استفاده توسعه‌دهنده جهت تحلیل کیفیت کد تولید شده، نه برای اشکال‌زدایی واقعی کد</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">هیچ کدی برای دستورالعمل‌های تله powerpc تولید نکن، می‌تواند منجر به عملکرد بهتر در بازی‌هایی شود که به شدت با تله بررسی می‌کنند.</string>
+    <string name="es_hint_cpu_no_reserved_ops">برای آزمایش اینکه آیا بازی ممکن است مسابقه با پیاده‌سازی خراب بارگذاری/ذخیره رزرو شده داشته باشد</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">اجازه ارزیابی ثابت‌های اعشاری، ممکن است نتایج نادرست تولید کند و ریاضیات بازی‌ها را خراب کند</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">برای آدرس‌های مهمان ثبت می‌کند که آیا دسترسی‌های mmio برای آنها شناسایی شده. این اطلاعات می‌تواند در اجرای بعدی برای دستور به بازکامپایلر جهت صدور بررسی‌ها استفاده شود</string>
+    <string name="es_hint_cpu_writable_code_segments">به برنامه اجازه می‌دهد در قطعات کد خود در حافظه بنویسد.</string>
+    <string name="es_hint_config_defaults_date">تغییر ندهید - نسخه داخلی مقادیر پیش‌فرض در پیکربندی، برای به‌روزرسانی‌های بی‌نقص در صورت تغییر مقدار پیش‌فرض هر گزینه.</string>
+    <string name="es_hint_gpu_anisotropic_override">فیلتر ناهمسانگرد (AF) را برای بافت‌های واجد شرایط اعمال می‌کند.\nمقادیر بالاتر بافت‌ها را در زوایای مایل تیزتر نگه می‌دارد به قیمت پهنای باند GPU، هرچند اکثر GPU‌ها تا 16x را به خوبی مدیریت می‌کنند.\nدر موارد نادر، اعمال AF می‌تواند آثار بصری ایجاد کند.\n-1 = بدون لغو\n0 = غیرفعال کردن فیلتر ناهمسانگرد\n1 = اعمال فیلتر 1x\n2 = اعمال فیلتر 2x\n3 = اعمال فیلتر 4x\n4 = اعمال فیلتر 8x\n5 = اعمال فیلتر 16x</string>
+    <string name="es_hint_gpu_async_shader_compilation">کامپایل شیدرها و ایجاد خطوط لوله به صورت ناهمزمان در رشته‌های پس‌زمینه. لرزش کامپایل شیدر را از بین می‌برد اما ممکن است آثار رندرینگ کوتاهی ایجاد کند در حالی که خطوط لوله در حال ایجاد هستند. وقتی غیرفعال باشد، خطوط لوله به صورت همزمان ایجاد می‌شوند که لرزش ایجاد می‌کند اما بدون آثار بصری.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">ارسال رسم‌های هدف رندر میزبان decal با آفست چندضلعی از طریق عمق شیدر. این از Z-fighting در بازی‌هایی که به مقادیر بایاس عمق بسیار کوچک متکی هستند جلوگیری می‌کند و بایاس عمق تابع ثابت میزبان نمی‌تواند به طور قابل اعتماد بازتولید کند. این احتمالاً باعث جریمه عملکرد جزئی می‌شود، اما هزینه باید حداقل باشد اگر فقط بخش کوچکی از صحنه تحت تأثیر قرار گیرد.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">گام سطح در پیکسل که در آن یا زیر آن اهداف رندر از بالا مقیاس دادن توسط draw_resolution_scale_x/y صرف‌نظر می‌کنند. ۰ آن را غیرفعال می‌کند.\nسطوح کوچک خارج از صفحه مانند بافرهای bloom یا عمق میدان اغلب هنگام بالا مقیاس دادن خراب می‌شوند و نگه داشتن آنها در وضوح بومی این را اجتناب می‌کند. گام بعد از هم‌ترازی به کاشی‌های EDRAM با ۸۰ پیکسل مقایسه می‌شود، بنابراین مقادیر محافظه‌کارانه ترجیح داده می‌شود، فقط به بلندی که اثرات خراب نیاز دارند.\nفقط اهداف رندر میزبان.</string>
+    <string name="es_hint_gpu_force_depth_clamp">استفاده از قفل عمق میزبان به جای برش صفحه نزدیک و دور وقتی برش مهمان فعال است. برش X/Y/W تحت تأثیر قرار نمی‌گیرد. در Vulkan، این نیاز به پشتیبانی depthClamp دارد.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">در طول resolve‌های رنگ MSAA 8_8_8_8_GAMMA، میانگین نمونه‌ها در فضای خطی به جای میانگین مقادیر گاما PWL رمزگذاری شده به طور مستقیم.\nاین جدا از gamma_render_target_as_unorm16 است. فقط زمانی اعمال می‌شود که یک resolve کامل شیدر یک منبع رنگ EDRAM 8_8_8_8_GAMMA را بخواند. مقاصد سازگار 8_8_8_8 به عنوان گاما PWL بازنوشته می‌شوند.\nبرای بازی‌هایی که در غیر این صورت پس از resolve‌های گاما MSAA بیش از حد روشن به نظر می‌رسند فعال نگه دارید. فقط در صورتی که باعث پسرفت خاص عنوان می‌شود غیرفعال کنید.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">وقتی میزبان نمی‌تواند پیکسل‌های ۸ بیت در هر مؤلفه را با رمزگذاری گاما خطی قطعه‌ای مستقیماً با blending صحیح بنویسد، از قالب ۱۶ بیتی بدون علامت نرمال شده استفاده کند، در صورت پشتیبانی، برای blending مفهومی صحیح قالب هدف رندر 8_8_8_8_GAMMA در فضای رنگ خطی. دقت را برای این قالب به شدت افزایش می‌دهد، اما ممکن است منجر به هزینه‌های کپی هدف رندر شود اگر بازی بین نماهای 8_8_8_8_GAMMA و 8_8_8_8 برای همان هدف رندر EDRAM تغییر کند.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">مدیریت شیدرهایی که بافت‌های سه‌بعدی را به عنوان دوبعدی نمونه‌برداری می‌کنند با ایجاد یک بافت دوبعدی از slice 0 حافظه مهمان.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">به بازی‌ها اجازه می‌دهد داده‌ها را از صفحاتی که به عنوان بدون دسترسی علامت‌گذاری شده‌اند بخوانند.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">رد کردن دور انداختن بیت استنسیل در خطوط لوله انتقال هدف رندر. ممکن است عملکرد را در برخی GPU‌ها بهبود بخشد.</string>
+    <string name="es_hint_gpu_occlusion_query">رفتار پرسش انسداد سخت‌افزاری را برای EVENT_WRITE_ZPD کنترل می‌کند.\nبرای اثراتی مانند درخشش لنز، حذف اشیاء و نوردهی خودکار استفاده می‌شود.\nfake: نوشتن نتیجه جعلی بدون پرسش GPU. برای اکثر بازی‌ها ایمن است،\nهرچند برخی اثرات ممکن است کمی اشتباه به نظر برسند.\nfast: از GPU بپرس اما منتظر پاسخ نمان. یک نتیجه کش شده\nفوراً می‌نویسد و وقتی GPU برسد به‌روزرسانی می‌کند.\nنتایج کش شده هنگام حدس زدن به سمت مرئی گرایش دارند. (پیش‌فرض)\nfast-alt: نسخه‌ای از حالت fast که نتایج صفر کش شده را برای\nگزارش‌های حل نشده نگه می‌دارد. ممکن است اثرات متکی بر دید دقیق\nرا بهبود بخشد، اما ممکن است برای حذف انسداد کمتر پایدار باشد.\nstrict: از GPU بپرس و قبل از ادامه منتظر نتیجه واقعی بمان.\nدقیق‌ترین، اما ممکن است کمی کمتر عملکرد داشته باشد.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">حد پایین مقدار تعداد نمونه جعلی نوشته شده در EVENT_WRITE_ZPD وقتی پرسش‌های انسداد واقعی غیرفعال هستند.\n-1 هیچ چیزی نمی‌نویسد، که باعث می‌شود برخی بازی‌ها متوقف و قفل شوند.\n0 یعنی نتیجه جعلی کاملاً مسدود باقی می‌ماند.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">حد بالای مقدار تعداد نمونه جعلی نوشته شده در EVENT_WRITE_ZPD وقتی پرسش‌های انسداد واقعی غیرفعال هستند.\nاین را بالاتر از occlusion_query_fake_lower_threshold نگه دارید.\nاگر occlusion_query_fake_lower_threshold برابر -1 باشد نادیده گرفته می‌شود.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">محدوده مقادیر تعداد نمونه جعلی برای پیمایش برای عناوینی که از استاندارد D3D QueryBatch استفاده می‌کنند قبل از بازگشت به occlusion_query_fake_lower_threshold.\nاین نباید از مقدار پیش‌فرض 0 (غیرفعال) تغییر کند مگر اینکه برای عنوان خاصی لازم باشد.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">فشرده‌سازی تعداد نمونه‌های بالاتر پرسش انسداد قبل از بازنویسی مهمان.\nاین می‌تواند مفید باشد اگر اثراتی مانند درخشش لنز خیلی قوی به نظر برسند.\n1.0 = رفتار پیش‌فرض\n0.0 = فروپاشی تمام تعداد نمونه‌های غیر صفر به ۱\nمقادیر حدود 0.90 نقطه شروع خوبی برای تنظیم ظریف هستند.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">وقتی مقیاس‌بندی وضوح و resolve بازخوانی فعال هستند، کاهش مقیاس resolve یک ابرنمونه از هر بلوک پیکسل مقیاس شده نگه می‌دارد.\nاین مرکز بلوک را به جای گوشه بالا-چپ انتخاب می‌کند، که ممکن است نزدیک‌تر به جایی باشد که GPU نمونه اصلی را نمونه‌برداری می‌کرد، و می‌تواند با ویژگی‌های نازک و پوشش لبه کمک کند.\nهر دو انتخاب یک مقدار رندر شده واقعی می‌دهند، اما ممکن است در مورد اینکه لبه‌های هندسه در کجای بلوک پیکسل قرار می‌گیرند اختلاف نظر داشته باشند.\nاین مهم است وقتی CPU resolve را به عنوان داده به جای تصویر می‌خواند، مانند بازخوانی‌های تصحیح گاما، بررسی‌های انسداد و بافرهای GPU که بعداً در فریم دوباره استفاده می‌شوند.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">الزام تطابق قالب عدد مقصد قبل از استفاده از resolve‌های رنگ سریع.\nResolve‌های سریع بیت‌های دقیق EDRAM را کپی می‌کنند. اگر عنوانی داده‌های رنگ بدون علامت را به مقصد علامت‌دار یا عدد صحیح resolve کند، فعال کردن این resolve‌های کامل در شیدر را اعمال می‌کند تا مقصد به جای آن دوباره بسته‌بندی شود.</string>
+    <string name="es_hint_gpu_target_trace_file">فایل ردیابی برای بارگذاری را مشخص می‌کند.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">فعال کردن منابع کاشی‌بندی شده/پراکنده برای پشتیبانی کارآمد از فضای آدرس بزرگ. برای سازگاری با اشکال‌زدای گرافیکی غیرفعال کنید.</string>
+    <string name="es_hint_gpu_trace_dump_path">مسیر خروجی برای فایل‌های دامپ شده.</string>
+    <string name="es_hint_general_allow_game_relative_writes">برای غیر توسعه‌دهندگان مفید نیست. به کد اجازه می‌دهد در مسیرهای نسبی به game:// بنویسد. برای تولید داده‌های آزمایشی جهت مقایسه با سخت‌افزار اصلی استفاده می‌شود.</string>
+    <string name="es_hint_general_controller_hotkeys">کلیدهای میانبر برای کنترلرهای Xbox و PS.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">به کاربر اجازه می‌دهد رفتاری که دوبار کلیک سریع باعث ورود Xenia به حالت تمام صفحه می‌شود را غیرفعال کند.</string>
+    <string name="es_hint_general_priority_class">Xenia را مجبور به استفاده از اولویت فرآیند متفاوت از پیش‌فرض می‌کند. ممکن است بر عملکرد تأثیر بگذارد و باعث باگ‌های غیرمنتظره شود. مقادیر ممکن: 0 - عادی، 1 - بالاتر از عادی، 2 - بالا</string>
+    <string name="es_hint_general_recent_titles_entry_amount">به کاربر اجازه می‌دهد تعریف کند چند عنوان در لیست عناوین اخیراً بازی شده ذخیره می‌شود.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">این مشکل زمین سیاه در AC6 را رفع (پنهان) می‌کند. فقط در AC6 استفاده شود. ممکن است در عناوین دیگر مشکل ایجاد کند.</string>
+    <string name="es_hint_hid_guide_button">فشار دکمه راهنما را به مهمان ارسال کن.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">فعال‌سازی مقداردهی اولیه آواتار\nفقط هنگام تست بازی‌های آواتار true تنظیم کنید. برخی بازی‌ها ممکن است به دلیل نیاز به پیاده‌سازی کامل آواتار خراب شوند.</string>
+    <string name="es_hint_kernel_console_type">شناسه نوع کنسول: -1 - خرده‌فروشی، 0 - کیت توسعه، 1 - کیت تست</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">تماس‌های هسته را با برچسب kHighFrequency ثبت کن.</string>
+    <string name="es_hint_memory_scribble_heap_value">مقدار مورد استفاده برای پر کردن تمام حافظه heap تخصیص یافته. 0 - مقدار تصادفی. محدوده معتبر: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">وادار کردن اتصال devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">فعال‌سازی اتصال واحد حافظه (MU)</string>
+    <string name="es_hint_ui_custom_font_path">به کاربر اجازه می‌دهد فونت سفارشی بارگذاری کند و به جای پیش‌فرض استفاده کند.</string>
+    <string name="es_hint_ui_font_size">به کاربر اجازه می‌دهد اندازه فونت سفارشی تنظیم کند.</string>
+    <string name="es_hint_ui_fps_overlay_position">موقعیت پوشش FPS: 0 = بالا-چپ، 1 = بالا-راست، 2 = پایین-چپ، 3 = پایین-راست.</string>
+    <string name="es_hint_ui_show_fps_overlay">نمایش پوشش نرخ فریم ترسیم شده با ImGui.</string>
+    <string name="es_hint_ui_window_size_x">عرض پنجره Xenia</string>
+    <string name="es_hint_ui_window_size_y">ارتفاع پنجره Xenia</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">عرض سفارشی. ببینید internal_display_resolution. محدوده 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">ارتفاع سفارشی. ببینید internal_display_resolution. محدوده 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">وادار کردن ساعت‌های حداکثری درایور سفارشی</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">مسیر کتابخانه درایور سفارشی</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">تعداد رشته‌های مورد استفاده برای ایجاد خط لوله گرافیکی. -1 برای محاسبه خودکار (۷۵٪ هسته‌های منطقی CPU)، یک عدد مثبت برای مشخص کردن صریح تعداد رشته‌ها (تا تعداد هسته‌های منطقی CPU)، 0 برای غیرفعال کردن ایجاد خط لوله چندرشته‌ای.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">منتظر بیکار شدن صف ارائه قبل از هر فریم برای جلوگیری از استفاده مجدد سیمافور. ممکن است مشکلات رندرینگ را رفع کند اما باعث کاهش قابل توجه عملکرد می‌شود.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">ورودی‌ها را برای نگاشت‌های پشته مهمان/میزبان در شروع توابع ثبت می‌کند و ورود مجدد را در محل‌های بازگشت بررسی می‌کند. تأثیر عملکرد جزئی دارد، اما خرابی‌ها را در بازی‌هایی که از setjmp/longjmp استفاده می‌کنند رفع می‌کند.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">حداکثر تعداد نگاشت‌های پشته میزبان-&gt;مهمان که می‌توانیم ثبت کنیم.</string>
+
+    <string name="edit_custom_config">ویرایش پیکربندی سفارشی</string>
+    <string name="game_patches">پچ‌های بازی</string>
+    <string name="patches_no_match">هیچ پچی برای این بازی یافت نشد</string>
+    <string name="apply">اعمال</string>
+    <string name="game_info">اطلاعات بازی</string>
+    <string name="patch_settings_saved">تنظیمات پچ ذخیره شد</string>
+
+    <string name="es_apu_xma_decoder">رمزگشای Xma</string>
+    <string name="es_cpu_disable_context_promotion">غیرفعال کردن ارتقای زمینه</string>
+    <string name="es_cpu_disable_instruction_infocache">غیرفعال کردن حافظه نهانی اطلاعات دستورالعمل</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">غیرفعال کردن پیش‌بارگذاری و کنترل حافظه نهانی</string>
+    <string name="es_cpu_dump_translated_hir_functions">دامپ توابع HIR ترجمه شده</string>
+    <string name="es_cpu_emit_inline_mmio_checks">صدور بررسی‌های MMIO درون‌خطی</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">صدور ذخیره‌سازی‌های آگاه از MMIO برای آدرس‌های استثنای ثبت شده</string>
+    <string name="es_cpu_enable_early_precompilation">فعال کردن پیش‌کامپایل زودهنگام</string>
+    <string name="es_cpu_full_optimization_even_with_debug">بهینه‌سازی کامل حتی با اشکال‌زدایی</string>
+    <string name="es_cpu_ignore_trap_instructions">نادیده گرفتن دستورالعمل‌های تله</string>
+    <string name="es_cpu_no_reserved_ops">بدون عملیات رزرو شده</string>
+    <string name="es_cpu_permit_float_constant_evaluation">اجازه ارزیابی ثابت‌های اعشاری</string>
+    <string name="es_cpu_record_mmio_access_exceptions">ثبت استثنائات دسترسی MMIO</string>
+    <string name="es_cpu_writable_code_segments">قطعات کد قابل نوشتن</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">اجازه محدوده بارگذاری نامعتبر برای GPU</string>
+    <string name="es_gpu_target_trace_file">فایل ردیابی هدف</string>
+    <string name="es_gpu_trace_dump_path">مسیر دامپ ردیابی</string>
+    <string name="es_general_allow_game_relative_writes">اجازه نوشتن‌های نسبی بازی</string>
+    <string name="es_general_controller_hotkeys">کلیدهای میانبر کنترلر</string>
+    <string name="es_general_disable_doubleclick_fullscreen">غیرفعال کردن تمام صفحه با دوبار کلیک</string>
+    <string name="es_hid_guide_button">دکمه راهنما</string>
+    <string name="es_kernel_allow_avatar_initialization">اجازه مقداردهی اولیه آواتار</string>
+    <string name="es_storage_force_mount_devkit">وادار کردن اتصال Devkit</string>
+    <string name="es_storage_mount_memory_unit">اتصال واحد حافظه</string>
+    <string name="es_ui_custom_font_path">مسیر فونت سفارشی</string>
+
     <string name="_default">پیش‌فرض</string>
     <string name="driver_library_path_dialog_add_hint">افزودن درایور سفارشی (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">مسیر کتابخانه درایور سفارشی</string>

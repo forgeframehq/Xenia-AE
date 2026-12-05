@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">Getaran Telefon</string>
+
+    <string name="save_state">Simpan Keadaan</string>
+    <string name="load_state">Muat Keadaan</string>
+    <string name="delete_state">Padam Keadaan</string>
+    <string name="slot">Slot</string>
+    <string name="empty">Kosong</string>
+    <string name="saving">Menyimpan...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Menjeda...</string>
+    <string name="resuming">Menyambung semula...</string>
+    <string name="frozen">Beku</string>
+    <string name="failed">Gagal</string>
+
+    <string name="console_settings">Tetapan Konsol</string>
+    <string name="xbox_settings">Tetapan Xbox</string>
+    <string name="xbox_settings_profiles_hint">Gamertag: cipta, namakan semula, padam dan log masuk semasa but</string>
+    <string name="xbox_settings_console_hint">Tetapan bahasa, wilayah dan audio/video (seluruh konsol)</string>
+    <string name="profiles">Profil</string>
+    <string name="profile_create">Cipta Profil</string>
+    <string name="profile_rename">Namakan Semula</string>
+    <string name="profile_delete">Padam</string>
+    <string name="profile_delete_confirm">Padam profil \"%s\"? Simpanan dan datanya akan hilang.</string>
+    <string name="profile_auto_login">Log masuk semasa but</string>
+    <string name="profile_none">Tiada</string>
+    <string name="profile_empty_list">Tiada profil</string>
+    <string name="profile_invalid_gamertag">Gamertag tidak sah: mesti bermula dengan huruf dan hanya mengandungi huruf, nombor dan ruang tunggal (maks. 15 aksara)</string>
+    <string name="profile_op_failed">Operasi gagal</string>
+    <string name="profile_unreadable">(tidak boleh dibaca)</string>
+
+    <string name="xcs_cat_user">Pengguna</string>
+    <string name="xcs_cat_video">Video</string>
+    <string name="xcs_cat_audio">Audio</string>
+    <string name="xcs_cat_network">Rangkaian</string>
+    <string name="xcs_language">Bahasa</string>
+    <string name="xcs_country">Negara</string>
+    <string name="xcs_av_region">Wilayah AV</string>
+    <string name="xcs_resolution">Resolusi (HDMI)</string>
+    <string name="xcs_widescreen">Skrin Lebar</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Kependaman Rendah (tidak disokong)</string>
+    <string name="xcs_music_volume">Kelantangan Muzik</string>
+    <string name="xcs_mac_address">Alamat MAC</string>
+    <string name="xcs_mac_format">Format: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>Inggeris</item>
+        <item>Jepun</item>
+        <item>Jerman</item>
+        <item>Perancis</item>
+        <item>Sepanyol</item>
+        <item>Itali</item>
+        <item>Korea</item>
+        <item>Cina Tradisional</item>
+        <item>Portugis</item>
+        <item>Poland</item>
+        <item>Rusia</item>
+        <item>Sweden</item>
+        <item>Turki</item>
+        <item>Norway</item>
+        <item>Belanda</item>
+        <item>Cina Ringkas</item>
+    </string-array>
+
+    <string name="es_config">Konfigurasi</string>
+    <string name="es_config_defaults_date">Tarikh Lalai</string>
+    <string name="es_gpu_anisotropic_override">Gantian Anisotropik</string>
+    <string name="es_gpu_async_shader_compilation">Pengkompilasian Shader Tak Segerak</string>
+    <string name="es_gpu_depth_bias_shader_offset">Ofset Shader Kecenderungan Kedalaman</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Ambang Skala Resolusi Lukisan</string>
+    <string name="es_gpu_force_depth_clamp">Paksa Pengapit Kedalaman</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Penyelesaian Gamma Decode Pwl</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Gamma Sasaran Render Sebagai Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU Tekstur 3d Ke 2d</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">Jangan Buang Stensil Dalam Paip Pemindahan</string>
+    <string name="es_gpu_occlusion_query">Pertanyaan Okklusi</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Ambang Bawah Pertanyaan Okklusi Palsu</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Ambang Atas Pertanyaan Okklusi Palsu</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Julat Querybatch Pertanyaan Okklusi Palsu</string>
+    <string name="es_gpu_occlusion_query_saturation">Ketepuan Pertanyaan Okklusi</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Ofset Separuh Piksel Penyelesaian Readback</string>
+    <string name="es_gpu_resolve_check_number_format">Semak Format Nombor Penyelesaian</string>
+    <string name="es_gpu_tiled_shared_memory">Memori Kongsi Berjubin</string>
+    <string name="es_general_priority_class">Kelas Keutamaan</string>
+    <string name="es_general_recent_titles_entry_amount">Jumlah Entri Tajuk Terkini</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">Pembetulan Tanah AC6</string>
+    <string name="es_kernel_console_type">Jenis Konsol</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Log Panggilan Kernel Frekuensi Tinggi</string>
+    <string name="es_memory_scribble_heap_value">Nilai Timpukan Scribble</string>
+    <string name="es_ui_font_size">Saiz Fon</string>
+    <string name="es_ui_fps_overlay_position">Kedudukan Tindihan FPS</string>
+    <string name="es_ui_show_fps_overlay">Tunjukkan Tindihan FPS</string>
+    <string name="es_ui_window_size_x">Saiz Tetingkap X</string>
+    <string name="es_ui_window_size_y">Saiz Tetingkap Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Resolusi Paparan Dalaman Tersuai X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Resolusi Paparan Dalaman Tersuai Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Utas Penciptaan Paip Vulkan</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Penyelesaian Guna Semula Semafon Vulkan</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 Dayakan Penyegerakan Tindanan Hos Tetamu</string>
+    <string name="es_a64_a64_max_stackpoints">A64 Maks Titik Tindanan</string>
+
+    <string name="es_hint_apu_xma_decoder">Versi penyahkod yang digunakan untuk memproses audio XMA.\nGuna: [fake, master, old, new]\nfake:\nTiada audio akan dinyahkod.\nmaster:\nVersi penyahkod sama seperti versi asas Xenia.\nold:\nPenyahkod berdasarkan versi master penyahkod dengan beberapa penambahbaikan.\nnew:\nVersi penyahkod baharu. Menyediakan kestabilan tertinggi, tetapi belum selesai.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Melumpuhkan pengoptimuman Promosi Konteks, ini mungkin diperlukan untuk sesetengah permainan sukan, tetapi akan mengurangkan prestasi.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Melumpuhkan cache rekod arahan yang dipanggil/akses mmio.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">Melumpuhkan terjemahan arahan prefetch/flush cache ppc kepada arahan prefetch/cacheflush hos. Ini boleh meningkatkan prestasi kerana arahan ini ditulis dengan mengambil kira cache Xbox 360, dan pemproses moden melakukan prefetch automatik sendiri.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">membuang hir terjemahan</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">Keluarkan semakan julat MMIO sebaris untuk semua muatan/storan I32 dan bukannya bergantung pada pengesanan MMIO berasaskan pengecualian.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Menggunakan maklumat yang dikumpul melalui record_mmio_access_exceptions untuk mengeluarkan storan khas yang lebih pantas daripada memerangkap pengecualian</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Dayakan pra-kompilasi fungsi tetamu yang kita tahu telah dipanggil/yang kita kenali sebagai fungsi melalui heuristik mudah, bagus untuk mencari ralat/ujian tekanan dengan JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">Untuk kegunaan pembangun menganalisis kualiti kod yang dijana, tidak bertujuan untuk nyahpepijat kod sebenar</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">Jangan hasilkan kod untuk arahan perangkap powerpc, boleh menghasilkan prestasi lebih baik dalam permainan yang menyemak secara agresif dengan perangkap.</string>
+    <string name="es_hint_cpu_no_reserved_ops">Untuk menguji sama ada permainan mungkin mempunyai perlumbaan dengan pelaksanaan muatan/storan simpanan yang rosak</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Benarkan penilaian pemalar float, mungkin menghasilkan keputusan salah dan merosakkan matematik permainan</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">Untuk alamat tetamu, rekod sama ada kita menangkap sebarang akses mmio untuknya. Maklumat ini kemudian boleh digunakan pada jalan berikutnya untuk mengarahkan pengkompil semula mengeluarkan semakan</string>
+    <string name="es_hint_cpu_writable_code_segments">Membolehkan program menulis ke segmen kodnya sendiri dalam ingatan.</string>
+    <string name="es_hint_config_defaults_date">Jangan ubah suai - versi dalaman nilai lalai dalam konfigurasi, untuk kemas kini lancar jika nilai lalai mana-mana pilihan diubah.</string>
+    <string name="es_hint_gpu_anisotropic_override">Memaksa penapisan anisotropik (AF) untuk tekstur yang layak.\nNilai lebih tinggi memastikan tekstur lebih tajam pada sudut serong dengan kos lebar jalur GPU, walaupun kebanyakan GPU mengendalikan sehingga 16x dengan baik.\nDalam kes yang jarang berlaku, memaksa AF boleh memperkenalkan artifak visual.\n-1 = Tiada gantian\n0 = Lumpuhkan penapisan anisotropik\n1 = Paksa penapisan anisotropik 1x\n2 = Paksa penapisan anisotropik 2x\n3 = Paksa penapisan anisotropik 4x\n4 = Paksa penapisan anisotropik 8x\n5 = Paksa penapisan anisotropik 16x</string>
+    <string name="es_hint_gpu_async_shader_compilation">Kompil shader dan cipta paip secara tak segerak dalam utas latar belakang. Menghapuskan gagap kompilasi shader tetapi mungkin menyebabkan artifak rendering ringkas semasa paip dicipta. Apabila dilumpuhkan, paip dicipta secara segerak yang menyebabkan gagap tetapi tiada artifak visual.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Halakan lukisan sasaran render hos decal dengan ofset poligon melalui kedalaman shader. Ini mengelakkan Z-fighting dalam permainan yang bergantung pada nilai kecenderungan kedalaman kecil yang tidak boleh dihasilkan semula dengan pasti oleh kecenderungan kedalaman fungsi tetap hos. Ini mungkin menyebabkan penalti prestasi kecil, tetapi kosnya minimum jika hanya sebahagian kecil pemandangan terjejas.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Pitch permukaan dalam piksel pada atau di bawah sasaran render melangkau dinaik skala oleh draw_resolution_scale_x/y. 0 melumpuhkannya.\nPermukaan luar skrin kecil seperti penimbal bloom atau depth of field sering rosak apabila dinaik skala dan mengekalkannya asli mengelakkan itu. Pitch dibandingkan selepas penjajaran kepada jubin EDRAM 80 piksel, jadi lebih suka nilai konservatif, hanya setinggi yang diperlukan oleh kesan yang rosak.\nHanya sasaran render hos.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Gunakan pengapit kedalaman hos dan bukannya pengklipan satah dekat dan jauh apabila pengklipan tetamu didayakan. Pengklipan X/Y/W tidak terjejas. Pada Vulkan, ini memerlukan sokongan depthClamp.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">Semasa penyelesaian warna MSAA 8_8_8_8_GAMMA, puratakan sampel dalam ruang linear dan bukannya purata nilai gamma PWL yang dikodkan secara langsung.\nIni berasingan daripada gamma_render_target_as_unorm16. Ia hanya terpakai apabila penyelesaian shader penuh membaca sumber warna EDRAM 8_8_8_8_GAMMA. Destinasi 8_8_8_8 yang serasi ditulis semula sebagai gamma PWL.\nBiarkan didayakan untuk permainan yang kelihatan terlalu terdedah selepas penyelesaian gamma MSAA. Lumpuhkan hanya jika ia menyebabkan regresi khusus tajuk.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">Apabila hos tidak boleh menulis piksel 8 bit setiap komponen dengan pengekodan gamma linear sekeping langsung dengan percampuran betul, gunakan format normal tanpa tanda 16-bit, jika disokong, untuk percampuran format sasaran render 8_8_8_8_GAMMA yang betul secara konsep dalam ruang warna linear. Meningkatkan ketepatan untuk format ini, tetapi boleh mengakibatkan kos penyalinan sasaran render jika permainan bertukar antara paparan 8_8_8_8_GAMMA dan 8_8_8_8 untuk sasaran render EDRAM yang sama.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Kendalikan shader yang mensampel tekstur 3D sebagai 2D dengan mencipta tekstur 2D daripada hirisan 0 memori tetamu.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Membolehkan permainan membaca data daripada halaman yang ditandakan sebagai tiada akses.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Langkau pembuangan bit stensil dalam paip pemindahan sasaran render. Boleh meningkatkan prestasi pada sesetengah GPU.</string>
+    <string name="es_hint_gpu_occlusion_query">Mengawal tingkah laku pertanyaan okklusi perkakasan untuk EVENT_WRITE_ZPD.\nDigunakan untuk kesan seperti suar kanta, pengculling objek, dan dedahan automatik.\nfake: Tulis keputusan palsu tanpa bertanya kepada GPU. Selamat untuk kebanyakan permainan,\nwalaupun sesetengah kesan mungkin kelihatan sedikit salah.\nfast: Tanya GPU tetapi jangan tunggu jawapan. Tulis keputusan cache\nserta-merta dan kemas kini apabila GPU mengejar.\nKeputusan cache cenderung ke arah kelihatan apabila meneka. (lalai)\nfast-alt: Varian mod fast yang menyimpan keputusan sifar cache untuk\nlaporan tidak selesai. Boleh meningkatkan kesan yang bergantung pada\nketerlihatan tepat, tetapi mungkin kurang stabil untuk pengculling okklusi.\nstrict: Tanya GPU dan tunggu keputusan sebenar sebelum meneruskan.\nPaling tepat, tetapi mungkin kurang berprestasi.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Hujung bawah nilai kiraan sampel palsu yang ditulis pada EVENT_WRITE_ZPD apabila pertanyaan okklusi sebenar dilumpuhkan.\n-1 tidak menulis apa-apa, menyebabkan sesetengah permainan duduk dan tergantung.\n0 bermakna keputusan palsu kekal sepenuhnya teroklusi.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Hujung atas nilai kiraan sampel palsu yang ditulis pada EVENT_WRITE_ZPD apabila pertanyaan okklusi sebenar dilumpuhkan.\nKekalkan ini lebih tinggi daripada occlusion_query_fake_lower_threshold.\nDiabaikan jika occlusion_query_fake_lower_threshold ialah -1.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">Julat nilai kiraan sampel palsu untuk dilalui bagi tajuk menggunakan standard D3D QueryBatch sebelum kembali ke occlusion_query_fake_lower_threshold.\nIni tidak patut diubah daripada nilai lalai 0 (dilumpuhkan) melainkan perlu untuk tajuk tertentu.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Mampatkan kiraan sampel pertanyaan okklusi yang lebih tinggi sebelum penulisan semula tetamu.\nIni boleh berguna jika kesan seperti suar kanta kelihatan terlalu kuat.\n1.0 = tingkah laku lalai\n0.0 = runtuhkan semua kiraan sampel bukan sifar kepada 1\nNilai sekitar 0.90 ialah titik permulaan yang baik untuk penalaan halus.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">Apabila penskalaan resolusi dan penyelesaian readback didayakan, penskalaan turun penyelesaian menyimpan satu supersampel daripada setiap blok piksel berskala.\nIni memilih pusat blok dan bukannya sudut kiri atas, yang boleh lebih dekat dengan tempat GPU akan mensampel piksel asal, dan boleh membantu dengan ciri nipis dan liputan tepi.\nKedua-dua pilihan memberikan nilai yang dirender sebenar, tetapi ia boleh tidak bersetuju di mana tepi geometri jatuh di dalam blok piksel.\nIni penting apabila CPU membaca penyelesaian sebagai data dan bukannya imej, seperti untuk readback pembetulan gamma, semakan okklusi, dan penimbal GPU yang digunakan semula kemudian dalam bingkai.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Kehendaki format nombor destinasi sepadan sebelum menggunakan penyelesaian warna pantas.\nPenyelesaian pantas menyalin bit EDRAM tepat. Jika tajuk menyelesaikan data warna tanpa tanda ke destinasi bertanda atau integer, mendayakan ini memaksa penyelesaian penuh dalam shader supaya destinasi dibungkus semula sebagai gantinya.</string>
+    <string name="es_hint_gpu_target_trace_file">Menentukan fail jejak untuk dimuatkan.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Dayakan sumber berjubin/sparse untuk sokongan ruang alamat besar yang cekap. Lumpuhkan untuk keserasian penyahpepijat grafik.</string>
+    <string name="es_hint_gpu_trace_dump_path">Laluan output untuk fail yang dibuang.</string>
+    <string name="es_hint_general_allow_game_relative_writes">Tidak berguna kepada bukan pembangun. Membolehkan kod menulis ke laluan relatif kepada game://. Digunakan untuk menjana data ujian untuk dibandingkan dengan perkakasan asal.</string>
+    <string name="es_hint_general_controller_hotkeys">Hotkey untuk pengawal Xbox dan PS.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Membolehkan pengguna melumpuhkan tingkah laku di mana klik dua kali pantas menyebabkan Xenia memasuki mod skrin penuh.</string>
+    <string name="es_hint_general_priority_class">Memaksa Xenia menggunakan keutamaan proses berbeza daripada lalai. Ia mungkin menjejaskan prestasi dan menyebabkan pepijat tidak dijangka. Nilai yang mungkin: 0 - Normal, 1 - Di atas normal, 2 - Tinggi</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Membolehkan pengguna menentukan berapa banyak tajuk disimpan dalam senarai tajuk yang baru dimainkan.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">Ini membaiki(menyembunyikan) isu dengan tanah hitam dalam AC6. Guna hanya dalam AC6. Mungkin menyebabkan isu dalam tajuk lain.</string>
+    <string name="es_hint_hid_guide_button">Hantar tekanan butang panduan kepada tetamu.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Dayakan Permulaan Avatar\nHanya tetapkan true semasa menguji permainan Avatar. Permainan tertentu mungkin ranap kerana keperluan pelaksanaan avatar penuh.</string>
+    <string name="es_hint_kernel_console_type">Pengenal Jenis Konsol: -1 - Retail, 0 - Kit Pembangunan, 1 - Kit Ujian</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">Log panggilan kernel dengan tag kHighFrequency.</string>
+    <string name="es_hint_memory_scribble_heap_value">Nilai digunakan untuk mengisi semua memori timpukan yang diperuntukkan. 0 - Nilai rawak. Julat sah: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Paksa pemasangan devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">Dayakan pemasangan unit memori (MU)</string>
+    <string name="es_hint_ui_custom_font_path">Membolehkan pengguna memuatkan fon tersuai dan menggunakannya dan bukannya lalai.</string>
+    <string name="es_hint_ui_font_size">Membolehkan pengguna menetapkan saiz fon tersuai.</string>
+    <string name="es_hint_ui_fps_overlay_position">Kedudukan tindihan FPS: 0 = kiri atas, 1 = kanan atas, 2 = kiri bawah, 3 = kanan bawah.</string>
+    <string name="es_hint_ui_show_fps_overlay">Tunjukkan tindihan kadar bingkai yang dilukis dengan ImGui.</string>
+    <string name="es_hint_ui_window_size_x">Lebar tetingkap Xenia</string>
+    <string name="es_hint_ui_window_size_y">Tinggi tetingkap Xenia</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Lebar tersuai. Lihat internal_display_resolution. Julat 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Tinggi tersuai. Lihat internal_display_resolution. Julat 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Pemacu Tersuai Paksa Jam Maksimum</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Laluan Pustaka Pemacu Tersuai</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Bilangan utas digunakan untuk penciptaan paip grafik. -1 untuk mengira secara automatik (75% teras CPU logik), nombor positif untuk menentukan bilangan utas secara eksplisit (sehingga bilangan teras CPU logik), 0 untuk melumpuhkan penciptaan paip berbilang utas.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Tunggu baris gilir persembahan idle sebelum setiap bingkai untuk mengelakkan penggunaan semula semafon. Boleh membaiki isu rendering tetapi menyebabkan kehilangan prestasi ketara.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Merekod entri untuk pemetaan tindanan tetamu/hos pada permulaan fungsi dan menyemak kemasukan semula di tapak pulangan. Mempunyai kesan prestasi sedikit, tetapi membaiki ranap dalam permainan yang menggunakan setjmp/longjmp.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Bilangan maksimum pemetaan tindanan hos-&gt;tetamu yang boleh kami rekod.</string>
+
+    <string name="edit_custom_config">Edit Konfigurasi Tersuai</string>
+    <string name="game_patches">Patch Permainan</string>
+    <string name="patches_no_match">Tiada patch ditemui untuk permainan ini</string>
+    <string name="apply">Guna</string>
+    <string name="game_info">Maklumat Permainan</string>
+    <string name="patch_settings_saved">Tetapan patch disimpan</string>
+
+    <string name="es_apu_xma_decoder">Penyahkod Xma</string>
+    <string name="es_cpu_disable_context_promotion">Lumpuhkan Promosi Konteks</string>
+    <string name="es_cpu_disable_instruction_infocache">Lumpuhkan Infocache Arahan</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Lumpuhkan Prefetch dan Kawalan Cache</string>
+    <string name="es_cpu_dump_translated_hir_functions">Longgokkan Fungsi HIR yang Diterjemahkan</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Keluarkan Pemeriksaan MMIO Dalam Talian</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Keluarkan Stor Sedar MMIO untuk Alamat Pengecualian Direkodkan</string>
+    <string name="es_cpu_enable_early_precompilation">Dayakan Prakompilasi Awal</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Pengoptimuman Penuh Walaupun dengan Nyahpepijat</string>
+    <string name="es_cpu_ignore_trap_instructions">Abaikan Arahan Perangkap</string>
+    <string name="es_cpu_no_reserved_ops">Tiada Operasi Terpelihara</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Benarkan Penilaian Pemalar Float</string>
+    <string name="es_cpu_record_mmio_access_exceptions">Rekodkan Pengecualian Capaian MMIO</string>
+    <string name="es_cpu_writable_code_segments">Segmen Kod Boleh Tulis</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU Benarkan Julat Muat Naik Tidak Sah</string>
+    <string name="es_gpu_target_trace_file">Fail Jejak Sasaran</string>
+    <string name="es_gpu_trace_dump_path">Laluan Longgokan Jejak</string>
+    <string name="es_general_allow_game_relative_writes">Benarkan Penulisan Relatif Permainan</string>
+    <string name="es_general_controller_hotkeys">Kekunci Pintasan Kawalan</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Lumpuhkan Skrin Penuh Dwi-klik</string>
+    <string name="es_hid_guide_button">Butang Panduan</string>
+    <string name="es_kernel_allow_avatar_initialization">Benarkan Pengawalan Avatar</string>
+    <string name="es_storage_force_mount_devkit">Paksa Lekapkan Devkit</string>
+    <string name="es_storage_mount_memory_unit">Lekapkan Unit Memori</string>
+    <string name="es_ui_custom_font_path">Laluan Fon Tersuai</string>
+
     <string name="_default">Lalai</string>
     <string name="driver_library_path_dialog_add_hint">Tambah Pemacu Tersuai (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">Laluan Pustaka Pemacu Tersuai</string>

@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">Telefoontrilling</string>
+
+    <string name="save_state">Status opslaan</string>
+    <string name="load_state">Status laden</string>
+    <string name="delete_state">Status verwijderen</string>
+    <string name="slot">Slot</string>
+    <string name="empty">Leeg</string>
+    <string name="saving">Opslaan...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Pauzeren...</string>
+    <string name="resuming">Hervatten...</string>
+    <string name="frozen">Bevroren</string>
+    <string name="failed">Mislukt</string>
+
+    <string name="console_settings">Console-instellingen</string>
+    <string name="xbox_settings">Xbox-instellingen</string>
+    <string name="xbox_settings_profiles_hint">Gamertags: maken, hernoemen, verwijderen en aanmelden bij opstarten</string>
+    <string name="xbox_settings_console_hint">Taal-, regio- en audio/video-instellingen (voor de hele console)</string>
+    <string name="profiles">Profielen</string>
+    <string name="profile_create">Profiel maken</string>
+    <string name="profile_rename">Hernoemen</string>
+    <string name="profile_delete">Verwijderen</string>
+    <string name="profile_delete_confirm">Profiel \"%s\" verwijderen? De saves en gegevens gaan verloren.</string>
+    <string name="profile_auto_login">Aanmelden bij opstarten</string>
+    <string name="profile_none">Geen</string>
+    <string name="profile_empty_list">Geen profielen</string>
+    <string name="profile_invalid_gamertag">Ongeldige gamertag: moet beginnen met een letter en mag alleen letters, cijfers en enkele spaties bevatten (max. 15 tekens)</string>
+    <string name="profile_op_failed">Bewerking mislukt</string>
+    <string name="profile_unreadable">(onleesbaar)</string>
+
+    <string name="xcs_cat_user">Gebruiker</string>
+    <string name="xcs_cat_video">Video</string>
+    <string name="xcs_cat_audio">Audio</string>
+    <string name="xcs_cat_network">Netwerk</string>
+    <string name="xcs_language">Taal</string>
+    <string name="xcs_country">Land</string>
+    <string name="xcs_av_region">AV-regio</string>
+    <string name="xcs_resolution">Resolutie (HDMI)</string>
+    <string name="xcs_widescreen">Breedbeeld</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Lage latentie (niet ondersteund)</string>
+    <string name="xcs_music_volume">Muziekvolume</string>
+    <string name="xcs_mac_address">MAC-adres</string>
+    <string name="xcs_mac_format">Indeling: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>Engels</item>
+        <item>Japans</item>
+        <item>Duits</item>
+        <item>Frans</item>
+        <item>Spaans</item>
+        <item>Italiaans</item>
+        <item>Koreaans</item>
+        <item>Traditioneel Chinees</item>
+        <item>Portugees</item>
+        <item>Pools</item>
+        <item>Russisch</item>
+        <item>Zweeds</item>
+        <item>Turks</item>
+        <item>Noors</item>
+        <item>Nederlands</item>
+        <item>Vereenvoudigd Chinees</item>
+    </string-array>
+
+    <string name="es_config">Configuratie</string>
+    <string name="es_config_defaults_date">Standaard Datum</string>
+    <string name="es_gpu_anisotropic_override">Anisotrope Overschrijving</string>
+    <string name="es_gpu_async_shader_compilation">Asynchrone Shader Compilatie</string>
+    <string name="es_gpu_depth_bias_shader_offset">Diepte Bias Shader Offset</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Drempel Tekenschal Resolutie</string>
+    <string name="es_gpu_force_depth_clamp">Forceer Diepteklem</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Gamma Decode Pwl Resolve</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Gamma Renderdoel Als Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU 3d Naar 2d Textuur</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">Geen Stencil Wegwerpen In Overdrachtspijplijnen</string>
+    <string name="es_gpu_occlusion_query">Occlusie Query</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Valse Onderdrempel Occlusie Query</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Valse Bovendrempel Occlusie Query</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Querybatch Bereik Valse Occlusie Query</string>
+    <string name="es_gpu_occlusion_query_saturation">Occlusie Query Verzadiging</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Readback Resolve Halve Pixel Offset</string>
+    <string name="es_gpu_resolve_check_number_format">Controleer Nummerformaat Resolve</string>
+    <string name="es_gpu_tiled_shared_memory">Getegelde Gedeelde Geheugen</string>
+    <string name="es_general_priority_class">Prioriteitsklasse</string>
+    <string name="es_general_recent_titles_entry_amount">Aantal Items Recente Titels</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">AC6 Grond Fix</string>
+    <string name="es_kernel_console_type">Consoltype</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Log Hoogfrequente Kernel Aanroepen</string>
+    <string name="es_memory_scribble_heap_value">Scribble Heap Waarde</string>
+    <string name="es_ui_font_size">Lettergrootte</string>
+    <string name="es_ui_fps_overlay_position">FPS Overlay Positie</string>
+    <string name="es_ui_show_fps_overlay">Toon FPS Overlay</string>
+    <string name="es_ui_window_size_x">Venstergrootte X</string>
+    <string name="es_ui_window_size_y">Venstergrootte Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Aangepaste Interne Beeldschermresolutie X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Aangepaste Interne Beeldschermresolutie Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Vulkan Pijplijn Creatie Threads</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Workaround Hergebruik Vulkan Semafoor</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 Schakel Host Gast Stack Synchronisatie In</string>
+    <string name="es_a64_a64_max_stackpoints">A64 Max Stackpoints</string>
+
+    <string name="es_hint_apu_xma_decoder">Decoderversie die wordt gebruikt om XMA-audio te verwerken.\nGebruik: [fake, master, old, new]\nfake:\nEr wordt geen audio gedecodeerd.\nmaster:\nDecoderversie precies zoals op de basisversie van Xenia.\nold:\nDecoder gebaseerd op de masterversie van de decoder met enkele verbeteringen.\nnew:\nNieuwe versie van de decoder. Biedt de hoogste stabiliteit, maar is nog niet af.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Schakelt Context Promotie optimalisaties uit, dit kan nodig zijn voor sommige sportgames, maar vermindert de prestaties.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Schakelt het cachen van records van aangeroepen instructies/mmio-toegangen uit.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">Schakelt het vertalen van ppc prefetch/cache flush instructies naar host prefetch/cacheflush instructies uit. Dit kan de prestaties verbeteren omdat deze instructies zijn geschreven met de cache van de Xbox 360 in gedachten, en moderne processoren doen hun eigen automatische prefetching.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">dumpt vertaalde hir</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">Genereer inline MMIO-bereikcontroles voor alle I32 loads/stores in plaats van te vertrouwen op op uitzonderingen gebaseerde MMIO-detectie.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Gebruikt informatie verzameld via record_mmio_access_exceptions om speciale stores te genereren die sneller zijn dan het vangen van de uitzondering</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Schakel pre-compilatie in van gastfuncties waarvan we weten dat we ze hebben aangeroepen/die we via eenvoudige heuristieken als functies hebben herkend, goed voor foutzoeken/stress testen met de JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">Voor ontwikkelaarsgebruik om de kwaliteit van de gegenereerde code te analyseren, niet bedoeld voor daadwerkelijke debugging van de code</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">Genereer geen code voor powerpc trap instructies, kan leiden tot betere prestaties in games die agressief controleren met trap.</string>
+    <string name="es_hint_cpu_no_reserved_ops">Voor het testen of een game races kan hebben met een kapotte gereserveerde load/store implementatie</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Sta evaluatie van float-constanten toe, kan onjuiste resultaten produceren en de wiskunde van games breken</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">Registreert voor gastadressen of we mmio-toegangen voor ze hebben opgevangen. Deze info kan vervolgens bij een volgende run worden gebruikt om de recompiler opdracht te geven controles te genereren</string>
+    <string name="es_hint_cpu_writable_code_segments">Stelt een programma in staat om naar zijn eigen codesegmenten in het geheugen te schrijven.</string>
+    <string name="es_hint_config_defaults_date">Niet wijzigen - interne versie van de standaardwaarden in de config, voor naadloze updates als de standaardwaarde van een optie wordt gewijzigd.</string>
+    <string name="es_hint_gpu_anisotropic_override">Forceert anisotrope filtering (AF) voor in aanmerking komende texturen.\nHogere waarden houden texturen scherper onder schuine hoeken ten koste van GPU-bandbreedte, hoewel de meeste GPU\'s tot 16x prima aankunnen.\nIn zeldzame gevallen kan het forceren van AF visuele artefacten introduceren.\n-1 = Geen overschrijving\n0 = Anisotrope filtering uitschakelen\n1 = Forceer 1x anisotrope filtering\n2 = Forceer 2x anisotrope filtering\n3 = Forceer 4x anisotrope filtering\n4 = Forceer 8x anisotrope filtering\n5 = Forceer 16x anisotrope filtering</string>
+    <string name="es_hint_gpu_async_shader_compilation">Compileer shaders en maak pijplijnen asynchroon aan in achtergrondthreads. Elimineert shader-compilatie stotteren maar kan korte rendering-artefacten veroorzaken terwijl pijplijnen worden aangemaakt. Wanneer uitgeschakeld, worden pijplijnen synchroon aangemaakt wat stotteren veroorzaakt maar geen visuele artefacten.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Leidt decal host renderdoel tekeningen met polygoon-offset door shader-diepte. Dit voorkomt Z-fighting in games die vertrouwen op kleine dieptebiaswaarden die host fixed function dieptebias niet betrouwbaar kan reproduceren. Dit veroorzaakt waarschijnlijk een kleine prestatiepenalty, maar de kosten zouden minimaal moeten zijn als slechts een klein deel van de scene wordt beïnvloed.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Oppervlakte-pitch in pixels op of onder renderdoelen slaat omhoogschalen door draw_resolution_scale_x/y over. 0 schakelt het uit.\nKleine offscreen oppervlakken zoals bloom of depth of field buffers breken vaak wanneer ze worden opgeschaald en ze native houden vermijdt dat. De pitch wordt vergeleken na uitlijning op 80 pixel EDRAM-tegels, dus geef de voorkeur aan conservatieve waarden, alleen zo hoog als de kapotte effecten nodig hebben.\nAlleen host renderdoelen.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Gebruik host diepteklemming in plaats van nabije en verre vlak clipping wanneer gast clipping is ingeschakeld. X/Y/W clipping wordt niet beïnvloed. Op Vulkan vereist dit depthClamp-ondersteuning.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">Tijdens 8_8_8_8_GAMMA MSAA kleurresolves, gemiddelde de samples in lineaire ruimte in plaats van de gecodeerde PWL-gammawaarden direct te middelen.\nDit is gescheiden van gamma_render_target_as_unorm16. Het is alleen van toepassing wanneer een volledige shader resolve een 8_8_8_8_GAMMA EDRAM kleurbron leest. Compatibele 8_8_8_8 bestemmingen worden teruggeschreven als PWL-gamma.\nLaat ingeschakeld voor games die anders overbelicht lijken na gamma MSAA resolves. Schakel alleen uit als het een titelspecifieke regressie veroorzaakt.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">Wanneer de host geen 8 bits per component pixels met stuksgewijze lineaire gamma-codering direct kan schrijven met correcte blending, gebruik dan het 16-bit unsigned genormaliseerde formaat, indien ondersteund, voor conceptueel correcte 8_8_8_8_GAMMA renderdoel formaat blending in lineaire kleurruimte. Verhoogt de nauwkeurigheid voor dit formaat aanzienlijk, maar kan renderdoel kopieerkosten veroorzaken als de game schakelt tussen 8_8_8_8_GAMMA en 8_8_8_8 weergaven voor hetzelfde EDRAM-renderdoel.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Behandel shaders die 3D-texturen als 2D bemonsteren door een 2D-textuur te maken van slice 0 van het gastgeheugen.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Stelt games in staat om gegevens te lezen van pagina\'s die zijn gemarkeerd als geen toegang.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Sla stencil bit discard over in renderdoel overdrachtspijplijnen. Kan de prestaties op sommige GPU\'s verbeteren.</string>
+    <string name="es_hint_gpu_occlusion_query">Beheert hardware occlusie query gedrag voor EVENT_WRITE_ZPD.\nGebruikt voor effecten zoals lens flares, object culling en auto-exposure.\nfake: Schrijf een nepresultaat zonder de GPU te vragen. Veilig voor de meeste games,\nhoewel sommige effecten er iets verkeerd uit kunnen zien.\nfast: Vraag de GPU maar wacht niet op het antwoord. Schrijft een gecached\nresultaat onmiddellijk en werkt het bij wanneer de GPU bijpraat.\nGecachte resultaten neigen naar zichtbaar bij het raden. (standaard)\nfast-alt: Variant van fast modus die gecachte nulresultaten bewaart voor\nonopgeloste rapporten. Kan effecten verbeteren die afhankelijk zijn van\nprecieze zichtbaarheid, maar kan minder stabiel zijn voor occlusie culling.\nstrict: Vraag de GPU en wacht op het echte resultaat voordat je verder gaat.\nMeest nauwkeurig, maar kan iets minder performant zijn.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Onderkant van de nep sample count waarde geschreven op EVENT_WRITE_ZPD wanneer echte occlusie queries zijn uitgeschakeld.\n-1 schrijft niets, wat resulteert in sommige games die blijven hangen.\n0 betekent dat het nepresultaat volledig geoccludeerd blijft.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Bovenkant van de nep sample count waarde geschreven op EVENT_WRITE_ZPD wanneer echte occlusie queries zijn uitgeschakeld.\nHoud dit hoger dan occlusion_query_fake_lower_threshold.\nGenegeerd als occlusion_query_fake_lower_threshold -1 is.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">Bereik van nep sample count waarden om te doorlopen voor titels die de D3D QueryBatch-standaard gebruiken voordat ze terugkeren naar occlusion_query_fake_lower_threshold.\nDit mag niet worden gewijzigd van de standaardwaarde 0 (uitgeschakeld) tenzij nodig voor een specifieke titel.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Comprimeer hogere occlusie query sample counts vóór gast writeback.\nDit kan nuttig zijn als effecten zoals lens flares te sterk lijken.\n1.0 = standaard gedrag\n0.0 = alle niet-nul sample counts samenvouwen tot 1\nWaarden rond 0.90 zijn een goed startpunt voor subtiele afstemming.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">Wanneer resolutieschaling en readback resolve zijn ingeschakeld, houdt resolve downscaling één supersample buiten elk geschaald pixelblok.\nDit selecteert het centrum van het blok in plaats van de linkerbovenhoek, wat dichter kan liggen bij waar de GPU het originele pixel zou hebben gesampled, en kan helpen met dunne kenmerken en randdekking.\nBeide keuzes geven een echte gerenderde waarde, maar ze kunnen verschillen waar geometrieranden binnen een pixelblok vallen.\nDit is belangrijk wanneer de CPU de resolve leest als data in plaats van een beeld, zoals voor gamma-correctie readbacks, occlusiecontroles en GPU-buffers die later in het frame opnieuw worden gebruikt.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Vereis dat het bestemmingsnummerformaat overeenkomt voordat snelle kleurresolves worden gebruikt.\nSnelle resolves kopiëren de exacte EDRAM-bits. Als een titel unsigned kleurdata resolveert naar een signed of integer bestemming, forceert het inschakelen hiervan volledige resolves in de shader zodat de bestemming in plaats daarvan opnieuw wordt verpakt.</string>
+    <string name="es_hint_gpu_target_trace_file">Specificeert het te laden tracebestand.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Schakel tiled/sparse bronnen in voor efficiënte ondersteuning van grote adresruimten. Schakel uit voor compatibiliteit met grafische debuggers.</string>
+    <string name="es_hint_gpu_trace_dump_path">Uitvoerpad voor gedumpte bestanden.</string>
+    <string name="es_hint_general_allow_game_relative_writes">Niet nuttig voor niet-ontwikkelaars. Staat code toe om te schrijven naar paden relatief aan game://. Gebruikt voor het genereren van testdata om te vergelijken met originele hardware.</string>
+    <string name="es_hint_general_controller_hotkeys">Sneltoetsen voor Xbox- en PS-controllers.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Staat de gebruiker toe het gedrag uit te schakelen waarbij een snelle dubbelklik Xenia in volledig scherm modus laat gaan.</string>
+    <string name="es_hint_general_priority_class">Forceert Xenia om een andere procesprioriteit te gebruiken dan de standaard. Het kan prestaties beïnvloeden en onverwachte bugs veroorzaken. Mogelijke waarden: 0 - Normaal, 1 - Boven normaal, 2 - Hoog</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Staat de gebruiker toe te bepalen hoeveel titels worden opgeslagen in de lijst van recent gespeelde titels.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">Dit verhelpt(verbergt) problemen met zwarte grond in AC6. Gebruik alleen in AC6. Kan problemen veroorzaken in andere titels.</string>
+    <string name="es_hint_hid_guide_button">Stuur guide knopindrukken door naar de gast.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Schakel Avatar Initialisatie in\nZet alleen true wanneer je Avatar-games test. Bepaalde games kunnen crashen vanwege de vereiste van volledige avatar-implementatie.</string>
+    <string name="es_hint_kernel_console_type">Consoltype-identificatie: -1 - Retail, 0 - Development Kit, 1 - Test Kit</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">Log kernel aanroepen met de kHighFrequency-tag.</string>
+    <string name="es_hint_memory_scribble_heap_value">Waarde gebruikt om al het toegewezen heapgeheugen te vullen. 0 - Willekeurige waarde. Geldig bereik: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Forceer devkit mount</string>
+    <string name="es_hint_storage_mount_memory_unit">Schakel geheugeneenheid (MU) mount in</string>
+    <string name="es_hint_ui_custom_font_path">Staat de gebruiker toe een aangepast lettertype te laden en dit te gebruiken in plaats van het standaard lettertype.</string>
+    <string name="es_hint_ui_font_size">Staat de gebruiker toe een aangepaste lettergrootte in te stellen.</string>
+    <string name="es_hint_ui_fps_overlay_position">Positie van de FPS-overlay: 0 = linksboven, 1 = rechtsboven, 2 = linksonder, 3 = rechtsonder.</string>
+    <string name="es_hint_ui_show_fps_overlay">Toon een framerate-overlay getekend met ImGui.</string>
+    <string name="es_hint_ui_window_size_x">Xenia vensterbreedte</string>
+    <string name="es_hint_ui_window_size_y">Xenia vensterhoogte</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Aangepaste breedte. Zie internal_display_resolution. Bereik 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Aangepaste hoogte. Zie internal_display_resolution. Bereik 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Aangepaste Driver Forceer Maximale Klokken</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Aangepast Stuurprogramma Bibliotheekpad</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Aantal threads gebruikt voor grafische pijplijncreatie. -1 om automatisch te berekenen (75% van logische CPU-kernen), een positief getal om het aantal threads expliciet te specificeren (tot het aantal logische CPU-kernen), 0 om multithreaded pijplijncreatie uit te schakelen.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Wacht op presentatiewachtrij idle vóór elk frame om semafoorhergebruik te voorkomen. Kan renderingproblemen oplossen maar veroorzaakt aanzienlijk prestatieverlies.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Registreert items voor gast/host stack mappings aan functiestarts en controleert op herinvoer bij retourlocaties. Heeft een lichte prestatie-impact, maar lost crashes op in games die setjmp/longjmp gebruiken.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Maximaal aantal host-&gt;gast stack mappings dat we kunnen registreren.</string>
+
+    <string name="edit_custom_config">Aangepaste Configuratie Bewerken</string>
+    <string name="game_patches">Game-patches</string>
+    <string name="patches_no_match">Geen patches gevonden voor deze game</string>
+    <string name="apply">Toepassen</string>
+    <string name="game_info">Game-info</string>
+    <string name="patch_settings_saved">Patch-instellingen opgeslagen</string>
+
+    <string name="es_apu_xma_decoder">Xma-decoder</string>
+    <string name="es_cpu_disable_context_promotion">Contextpromotie uitschakelen</string>
+    <string name="es_cpu_disable_instruction_infocache">Instructie-infocache uitschakelen</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Prefetch en cachebeheer uitschakelen</string>
+    <string name="es_cpu_dump_translated_hir_functions">Vertaalde HIR-functies dumpen</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Inline MMIO-controles uitvoeren</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">MMIO-bewuste opslag uitvoeren voor geregistreerde uitzonderingsadressen</string>
+    <string name="es_cpu_enable_early_precompilation">Vroege precompilatie inschakelen</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Volledige optimalisatie zelfs met debug</string>
+    <string name="es_cpu_ignore_trap_instructions">Trap-instructies negeren</string>
+    <string name="es_cpu_no_reserved_ops">Geen gereserveerde bewerkingen</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Evaluatie van floating-point constanten toestaan</string>
+    <string name="es_cpu_record_mmio_access_exceptions">MMIO-toegangsuitzonderingen registreren</string>
+    <string name="es_cpu_writable_code_segments">Beschrijfbare codesegmenten</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU ongeldig uploadbereik toestaan</string>
+    <string name="es_gpu_target_trace_file">Doel-tracebestand</string>
+    <string name="es_gpu_trace_dump_path">Trace-dump pad</string>
+    <string name="es_general_allow_game_relative_writes">Spel-relatieve schrijfacties toestaan</string>
+    <string name="es_general_controller_hotkeys">Controller-sneltoetsen</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Dubbelklik volledig scherm uitschakelen</string>
+    <string name="es_hid_guide_button">Gids-knop</string>
+    <string name="es_kernel_allow_avatar_initialization">Avatar-initialisatie toestaan</string>
+    <string name="es_storage_force_mount_devkit">Devkit-koppeling afdwingen</string>
+    <string name="es_storage_mount_memory_unit">Geheugeneenheid koppelen</string>
+    <string name="es_ui_custom_font_path">Aangepast lettertypepad</string>
+
     <string name="_default">Standaard</string>
     <string name="driver_library_path_dialog_add_hint">Aangepast stuurprogramma toevoegen (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">Pad aangepast stuurprogrammabibliotheek</string>

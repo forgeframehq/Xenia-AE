@@ -4,39 +4,37 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.Intent;
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.HandlerThread;
-import android.os.Looper;
 import android.os.Message;
 import android.os.ParcelFileDescriptor;
-import android.os.SystemClock;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.preference.PreferenceManager;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.SparseIntArray;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.KeyEvent;
-import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
-import android.widget.ProgressBar;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
-import java.io.RandomAccessFile;
 
 // Created by aenu on 2025/7/29.
 // SPDX-License-Identifier: WTFPL
@@ -44,23 +42,17 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
 
     static final int DELAY_ON_CREATE=0xaeae0001;
     public static final String EXTRA_GAME_URI="game_uri";
+    public static final String EXTRA_CONFIG_PATH="config_path";
     public static final String EXTRA_GAME_TITLE="game_title";
     public static final String EXTRA_GAME_TITLE_ID="game_title_id";
-    public static final String EXTRA_PRECACHE_MODE="precache_mode";
 
-    // How long a "Pre-cache Shaders" session runs before auto-stopping and saving.
-    private static final long PRECACHE_DURATION_MS = 120_000;
-
-    /** Builds the intent used to launch a game, matching the manifest's EMULATE action. */
-    static Intent createInternalIntent(Context context, String gameUri, String gameTitle){
+    /** Builds the intent the game library uses to launch a game. */
+    static android.content.Intent createInternalIntent(Context context, String gameUri, String gameTitle){
         return createInternalIntent(context, gameUri, gameTitle, null);
     }
 
-    /** Same as above, but also threads through the game's XEX title ID (e.g. "4D5307E6")
-     *  when the caller already has it, so the in-game Settings menu can open the correct
-     *  per-game config file without re-deriving it. Pass null if not known yet. */
-    static Intent createInternalIntent(Context context, String gameUri, String gameTitle, String titleId){
-        Intent intent=new Intent("org.xeniaae.intent.action.EMULATE");
+    static android.content.Intent createInternalIntent(Context context, String gameUri, String gameTitle, String titleId){
+        android.content.Intent intent=new android.content.Intent("org.xeniaae.intent.action.EMULATE");
         intent.setPackage(context.getPackageName());
         intent.putExtra(EXTRA_GAME_URI,gameUri);
         intent.putExtra(EXTRA_GAME_TITLE,gameTitle);
@@ -68,99 +60,118 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         return intent;
     }
 
-    /** Same as {@link #createInternalIntent}, but boots into a timed shader pre-cache session. */
-    static Intent createPrecacheIntent(Context context, String gameUri, String gameTitle){
-        Intent intent = createInternalIntent(context, gameUri, gameTitle);
-        intent.putExtra(EXTRA_PRECACHE_MODE, true);
-        return intent;
+    /** The timed shader pre-cache session was dropped with the move to the
+     *  aX360e 1.21 in-game screen; this now simply launches the game. */
+    static android.content.Intent createPrecacheIntent(Context context, String gameUri, String gameTitle){
+        return createInternalIntent(context, gameUri, gameTitle);
     }
     static SurfaceView sf=null;
+    // Soft keyboard support for the ImGui keyboard input dialog.
+    static EmulatorActivity g_activity=null;
+    EditText soft_input_view=null;
+    InputMethodManager imm=null;
+
+    public static void show_soft_input(final String initial){
+        final EmulatorActivity act=g_activity;
+        if(act==null||act.soft_input_view==null) return;
+        act.runOnUiThread(new Runnable(){
+            @Override
+            public void run(){
+                act.soft_input_view.setText(initial==null?"":initial);
+                act.soft_input_view.setSelection(act.soft_input_view.getText().length());
+                act.soft_input_view.requestFocus();
+                if(act.imm!=null)
+                    act.imm.showSoftInput(act.soft_input_view,InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
+    }
+
+    public static void hide_soft_input(){
+        final EmulatorActivity act=g_activity;
+        if(act==null||act.soft_input_view==null) return;
+        act.runOnUiThread(new Runnable(){
+            @Override
+            public void run(){
+                if(act.imm!=null)
+                    act.imm.hideSoftInputFromWindow(act.soft_input_view.getWindowToken(),0);
+                act.soft_input_view.clearFocus();
+                // Give gamepad key events back to the emulator surface.
+                if(sf!=null) sf.requestFocus();
+            }
+        });
+    }
+
+    //native(AndroidInputDriver::SetState)上报的游戏震动：左/右电机速度 0..65535。
+    //只 post 到 UI 线程即返回，不阻塞 guest 线程
+    public static void on_gamepad_rumble(final int left_motor_speed, final int right_motor_speed){
+        Log.d("ax360e_rumble","L="+left_motor_speed+" R="+right_motor_speed);
+        final EmulatorActivity act=g_activity;
+        if(act==null) return;
+        act.runOnUiThread(new Runnable(){
+            @Override
+            public void run(){
+                RumbleManager.rumble(left_motor_speed,right_motor_speed);
+            }
+        });
+    }
+
+    void setup_soft_input(){
+        g_activity=this;
+        imm=(InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+        soft_input_view=new EditText(this);
+        // Invisible 1x1 widget used only to host the IME connection.
+        soft_input_view.setLayoutParams(new FrameLayout.LayoutParams(1,1));
+        soft_input_view.setAlpha(0f);
+        soft_input_view.setBackgroundColor(0);
+        soft_input_view.setInputType(InputType.TYPE_CLASS_TEXT);
+        soft_input_view.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        soft_input_view.addTextChangedListener(new TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            @Override public void onTextChanged(CharSequence s,int a,int b,int c){}
+            @Override public void afterTextChanged(Editable s){
+                // Live-sync the typed text into the ImGui dialog buffer.
+                Emulator.get.ime_input(s.toString(),false);
+            }
+        });
+        soft_input_view.setOnEditorActionListener(new TextView.OnEditorActionListener(){
+            @Override
+            public boolean onEditorAction(TextView v,int actionId,KeyEvent event){
+                if(actionId==EditorInfo.IME_ACTION_DONE||actionId==EditorInfo.IME_NULL){
+                    Emulator.get.ime_input(v.getText().toString(),true);
+                    hide_soft_input();
+                    return true;
+                }
+                return false;
+            }
+        });
+        // After the IME has been dismissed (e.g. via back), hand mapped
+        // gamepad keys back to the emulator instead of eating them here.
+        soft_input_view.setOnKeyListener(new View.OnKeyListener(){
+            @Override
+            public boolean onKey(View v,int keyCode,KeyEvent event){
+                if(imm!=null&&imm.isAcceptingText()) return false;
+                int gameKey=keysMap.get(keyCode,KEY_NO_MAPPED);
+                if(gameKey==KEY_NO_MAPPED) return false;
+                if(event.getAction()==KeyEvent.ACTION_DOWN){
+                    if(event.getRepeatCount()==0)
+                        Emulator.get.key_event(gameKey,true,VirtualControl.KEY_VALUE_UNUSED);
+                    if(sf!=null) sf.requestFocus();
+                    return true;
+                }else if(event.getAction()==KeyEvent.ACTION_UP){
+                    Emulator.get.key_event(gameKey,false,VirtualControl.KEY_VALUE_UNUSED);
+                    if(sf!=null) sf.requestFocus();
+                    return true;
+                }
+                return false;
+            }
+        });
+        ViewGroup root=(ViewGroup)sf.getParent();
+        root.addView(soft_input_view);
+    }
     private SparseIntArray keysMap = new SparseIntArray();
-    private Vibrator vibrator=null;
-    private VibrationEffect vibrationEffect=null;
     boolean started=false;
     Dialog delay_dialog=null;
-
-    // In-game pause menu (Resume / Settings / Exit).
-    private String game_uri_;
-    private String game_title_id_;
-    private AlertDialog pause_dialog_;
-    private boolean returning_from_game_settings_;
-
-    private TextView status_overlay;
-    // Stat reads below block on /proc and log-file I/O, so they run on a
-    // dedicated background thread — not the UI thread — to avoid stealing
-    // CPU time from rendering/JIT once per second during gameplay.
-    private HandlerThread overlay_thread;
-    private Handler overlay_bg_handler;
-    private Handler overlay_ui_handler;
-    private static final int OVERLAY_INTERVAL_MS = 1000;
-
-    private long[] prev_cpu_ticks = null;
-
-    private final Runnable overlay_updater = new Runnable() {
-        @Override
-        public void run() {
-            final String ram = read_ram_mb();
-            final String cpu = read_cpu_pct();
-            final String last_log = read_last_log_line();
-            final String text = "RAM:" + ram + "MB  CPU:" + cpu + "%\n" + last_log;
-            overlay_ui_handler.post(() -> status_overlay.setText(text));
-            overlay_bg_handler.postDelayed(this, OVERLAY_INTERVAL_MS);
-        }
-    };
-
-    private static String read_ram_mb() {
-        try (BufferedReader br = new BufferedReader(new FileReader("/proc/self/status"))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                if (line.startsWith("VmRSS:")) {
-                    String[] parts = line.trim().split("\\s+");
-                    if (parts.length >= 2) return String.valueOf(Long.parseLong(parts[1]) / 1024);
-                }
-            }
-        } catch (Exception ignored) {}
-        return "?";
-    }
-
-    // Returns process CPU% across all cores since last call (reads /proc/self/stat + /proc/stat).
-    private String read_cpu_pct() {
-        try (BufferedReader proc = new BufferedReader(new FileReader("/proc/self/stat"));
-             BufferedReader sys  = new BufferedReader(new FileReader("/proc/stat"))) {
-            String[] p = proc.readLine().trim().split("\\s+");
-            long proc_ticks = Long.parseLong(p[13]) + Long.parseLong(p[14]); // utime + stime
-            String[] s = sys.readLine().trim().split("\\s+"); // "cpu  ..."
-            long total_ticks = 0;
-            for (int i = 1; i < s.length; i++) total_ticks += Long.parseLong(s[i]);
-            long[] cur = {proc_ticks, total_ticks};
-            if (prev_cpu_ticks != null) {
-                long d_proc  = cur[0] - prev_cpu_ticks[0];
-                long d_total = cur[1] - prev_cpu_ticks[1];
-                prev_cpu_ticks = cur;
-                if (d_total > 0) return String.valueOf((int)(100L * d_proc / d_total));
-            }
-            prev_cpu_ticks = cur;
-        } catch (Exception ignored) {}
-        return "?";
-    }
-
-    private String read_last_log_line() {
-        String log_path = Application.get_app_data_dir().getAbsolutePath() + "/xe.log";
-        try (RandomAccessFile raf = new RandomAccessFile(log_path, "r")) {
-            long len = raf.length();
-            if (len == 0) return "";
-            long pos = Math.max(0, len - 512);
-            raf.seek(pos);
-            byte[] buf = new byte[(int) (len - pos)];
-            raf.readFully(buf);
-            String[] lines = new String(buf).split("\n");
-            for (int i = lines.length - 1; i >= 0; i--) {
-                String l = lines[i].trim();
-                if (!l.isEmpty()) return l;
-            }
-        } catch (Exception ignored) {}
-        return "";
-    }
+    String game_uri=null;
     final Handler delay_on_create=new Handler(new Handler.Callback(){
         @Override
         public boolean handleMessage(@NonNull Message msg) {
@@ -175,22 +186,21 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         }
     });
     void on_create(){
-        String uri=getIntent().getStringExtra(EXTRA_GAME_URI);
-        game_uri_=uri;
-        game_title_id_=getIntent().getStringExtra(EXTRA_GAME_TITLE_ID);
-        org.xeniaae.emulator.Emulator.Path path=org.xeniaae.emulator.Emulator.Path.from(uri,-1);
+        game_uri=getIntent().getStringExtra(EXTRA_GAME_URI);
+        org.xeniaae.emulator.Emulator.Path path=org.xeniaae.emulator.Emulator.Path.from(game_uri,-1);
+        String config_path=getIntent().getStringExtra(EXTRA_CONFIG_PATH);
+        if(config_path==null) config_path=Application.get_global_config_file().getAbsolutePath();
+
         Emulator.get.setup_context(this);
-        android.net.Uri gameDirUri = MainActivity.load_pref_game_dir(this);
-        Emulator.get.setup_document_file_tree(gameDirUri != null ? DocumentFile.fromTreeUri(this, gameDirUri) : null);
+        Emulator.get.setup_document_file_tree(DocumentFile.fromTreeUri(this,MainActivity.load_pref_game_dir( this)));
         Emulator.get.setup_game_path(path);
         Emulator.get.setup_launch_args(new String[]{
-                "--storage_root="+Application.get_app_data_dir().getAbsolutePath(),
-                "--config="+Application.get_global_config_file().getAbsolutePath(),
+                "--storage_root="+Application.get_xe_storage_root().getAbsolutePath(),
+                "--config="+config_path,
                 "--log_file="+Application.get_app_data_dir().getAbsolutePath()+"/xe.log",
-                /*"--storage_root=/storage/emulated/0/Download/xeniaae",
-                "--log_file=/storage/emulated/0/Download/xeniaae/xe.log",*/
+                /*"--storage_root=/storage/emulated/0/Download/ax360e",
+                "--log_file=/storage/emulated/0/Download/ax360e/xe.log",*/
         });
-        Emulator.get.setup_uri_info_list_file(Application.get_uri_info_list_file().getAbsolutePath());
         setContentView(R.layout.activity_emulator);
         sf = (SurfaceView) findViewById(R.id.surface_view);
         sf.getHolder().addCallback(EmulatorActivity.this);
@@ -200,83 +210,20 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         sf.requestFocus();
         sf.setOnGenericMotionListener(this);
 
-        status_overlay = (TextView) findViewById(R.id.status_overlay);
-        final SharedPreferences sPrefs2 = PreferenceManager.getDefaultSharedPreferences(this);
-        if (sPrefs2.getBoolean("show_status_overlay", false)) {
-            status_overlay.setVisibility(View.VISIBLE);
-            overlay_ui_handler = new Handler(Looper.getMainLooper());
-            overlay_thread = new HandlerThread("EmulatorOverlayStats");
-            overlay_thread.start();
-            overlay_bg_handler = new Handler(overlay_thread.getLooper());
-            overlay_bg_handler.post(overlay_updater);
-        }
+        setup_soft_input();
 
-        if (getIntent().getBooleanExtra(EXTRA_PRECACHE_MODE, false)) {
-            start_precache_session(getIntent().getStringExtra(EXTRA_GAME_TITLE));
-        }
-
-        load_key_map_and_vibrator();
+        load_key_map();
+        //"手机模拟震动"开关存 SharedPreferences（xenia 启动会重写 toml 丢弃未知键，不能放配置文件）
+        RumbleManager.init(this, PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean("phone_vibration",false));
     }
-
-    private Handler precache_handler;
-    private long precache_start_time_ms;
-
-    private void start_precache_session(String game_title) {
-        final View overlay = findViewById(R.id.precache_overlay);
-        final TextView title_view = (TextView) findViewById(R.id.precache_title);
-        final ProgressBar progress = (ProgressBar) findViewById(R.id.precache_progress);
-
-        title_view.setText(game_title != null ? game_title : "");
-        overlay.setVisibility(View.VISIBLE);
-
-        precache_start_time_ms = SystemClock.elapsedRealtime();
-        precache_handler = new Handler(Looper.getMainLooper());
-
-        final Runnable ticker = new Runnable() {
-            @Override
-            public void run() {
-                final long elapsed = SystemClock.elapsedRealtime() - precache_start_time_ms;
-                if (elapsed >= PRECACHE_DURATION_MS) {
-                    finish_precache_session(overlay, game_title);
-                    return;
-                }
-                progress.setProgress((int) (100 * elapsed / PRECACHE_DURATION_MS));
-                precache_handler.postDelayed(this, 250);
-            }
-        };
-        precache_handler.post(ticker);
-    }
-
-    private void finish_precache_session(View overlay, String game_title) {
-        overlay.setVisibility(View.GONE);
-        final int seconds_ran = (int) (PRECACHE_DURATION_MS / 1000);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.precache_complete_title)
-                .setMessage(getString(R.string.precache_complete_message, game_title, seconds_ran))
-                .setCancelable(false)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    dialog.dismiss();
-                    finish();
-                })
-                .show();
-    }
-    void vibrator(){
-        if(vibrator!=null) {
-            vibrator.vibrate(vibrationEffect);
-        }
-    }
-
-    void load_key_map_and_vibrator() {
+    void load_key_map() {
         final SharedPreferences sPrefs = PreferenceManager.getDefaultSharedPreferences(this);
         keysMap.clear();
         for (int i = 0; i < KeyMapConfig.KEY_NAMEIDS.length; i++) {
             String keyName = Integer.toString(KeyMapConfig.KEY_NAMEIDS[i]);
             int keyCode = sPrefs.getInt(keyName, KeyMapConfig.DEFAULT_KEYMAPPERS[i]);
             keysMap.put(keyCode, KeyMapConfig.KEY_VALUES[i]);
-        }
-        if(sPrefs.getBoolean("enable_vibrator",false)){
-            vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-            vibrationEffect = VibrationEffect.createOneShot(25, VibrationEffect.DEFAULT_AMPLITUDE);
         }
     }
     @Override
@@ -308,102 +255,370 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
     @Override
     public void onBackPressed()
     {
-        if(delay_dialog!=null)
+
+        if(delay_dialog!=null||quitting)
+            return;
+        // A savestate save/load is in flight: the native lifecycle owns the
+        // emulator and the progress dialog is not cancelable.
+        if(ss_busy)
             return;
 
-        if(pause_dialog_!=null && pause_dialog_.isShowing())
-            return;
+        // A managed dialog is up (possibly still mid-attach, before its
+        // window could consume this BACK itself): close it. The dismiss
+        // bookkeeping resumes the game.
+        if(picker_dialog!=null){ close_picker(); return; }
+        if(menu_dialog!=null){ close_menu(); return; }
 
-        showPauseMenu();
+        show_pause_menu();
     }
 
-    /** Dolphin-style pause menu: Resume Game / Settings / Exit Game (red). */
-    private void showPauseMenu()
-    {
-        if(Emulator.get.is_running())
+    // ============ pause ownership (XenDroid multi-owner pattern) ============
+    // The game runs only while NO owner wants it paused. Owners:
+    //   owner_menu      - in-game menu / slot picker up (dialog shown = paused)
+    //   owner_background- activity stopped (onStop/onStart)
+    //   owner_surface   - the render surface is gone; a separate owner from
+    //                     owner_background because onStart can run BEFORE
+    //                     surfaceCreated recreates the surface - resuming in
+    //                     that gap wakes the CP into a destroyed swapchain
+    //                     (observed wedge: vblank heartbeat never resumes)
+    //   owner_focus     - window focus lost to ANY other window (our dialogs,
+    //                     system prompts), debounced 250ms
+    // sync_pause() converges the ASYNC native pause to the latest target,
+    // so it is safe to call from any transition in any order; pause() while
+    // already paused and resume() while running are no-ops.
+    volatile boolean owner_menu=false;
+    volatile boolean owner_background=false;
+    volatile boolean owner_surface=false;
+    volatile boolean owner_focus=false;
+    // True while a native save/load runs: its settle logic unfreezes the
+    // guest on its own, so the owner machine must not touch the emulator.
+    volatile boolean ss_busy=false;
+    // finish() was picked - stay paused through teardown, never auto-resume.
+    volatile boolean quitting=false;
+
+    final android.os.Handler pause_handler=new android.os.Handler();
+    final Runnable focus_pause_run=new Runnable(){
+        @Override
+        public void run(){
+            if(started&&!ss_busy&&!quitting){
+                owner_focus=true;
+                sync_pause();
+            }
+        }
+    };
+
+    static final String TAG_PAUSE="ax360e-pause";
+    static final int FOCUS_PAUSE_DEBOUNCE_MS=250;
+
+    void sync_pause(){
+        if(!started||ss_busy) return;
+        final boolean want_pause=owner_menu||owner_background||owner_surface
+                ||owner_focus||quitting;
+        android.util.Log.d(TAG_PAUSE,"owners menu="+owner_menu+" bg="+owner_background
+                +" surface="+owner_surface+" focus="+owner_focus
+                +" quitting="+quitting+" -> "
+                +(want_pause?"PAUSE":"RESUME"));
+        if(want_pause)
             Emulator.get.pause();
-
-        View view=LayoutInflater.from(this).inflate(R.layout.dialog_pause_menu,null);
-        ((TextView) view.findViewById(R.id.pause_menu_title))
-                .setText(getIntent().getStringExtra(EXTRA_GAME_TITLE));
-
-        final boolean[] suppress_resume_on_dismiss={false};
-
-        pause_dialog_=new AlertDialog.Builder(this)
-                .setView(view)
-                .setCancelable(true)
-                .setOnDismissListener(d->{
-                    pause_dialog_=null;
-                    if(!suppress_resume_on_dismiss[0] && Emulator.get.is_paused())
-                        Emulator.get.resume();
-                })
-                .create();
-
-        view.findViewById(R.id.row_resume).setOnClickListener(v->pause_dialog_.dismiss());
-
-        view.findViewById(R.id.row_settings).setOnClickListener(v->{
-            suppress_resume_on_dismiss[0]=true;
-            pause_dialog_.dismiss();
-            openGameSettings();
-        });
-
-        view.findViewById(R.id.row_exit).setOnClickListener(v->{
-            suppress_resume_on_dismiss[0]=true;
-            pause_dialog_.dismiss();
-            finish();
-        });
-
-        pause_dialog_.show();
+        else
+            Emulator.get.resume();
     }
 
-    /** Opens the existing raw-cvar Settings screen pointed at this game's own
-     *  per-title config file (created empty on first use), so changes only
-     *  affect this game and are saved automatically when the screen closes -
-     *  the native engine already layers <title_id>.config.toml on top of the
-     *  global config on boot (see config::LoadGameConfig in the engine). */
-    private void openGameSettings()
-    {
-        String title_id=game_title_id_;
-        if(title_id==null && game_uri_!=null){
-            // Rare fallback: caller didn't already know the title ID (e.g. launched
-            // via a raw VIEW intent rather than the library grid) - derive it now.
-            title_id=GameScanner.peekTitleId(this,Uri.parse(game_uri_));
-            game_title_id_=title_id;
-        }
-        if(title_id==null){
-            Toast.makeText(this,"Couldn't identify this game yet - try again shortly.",
-                    Toast.LENGTH_SHORT).show();
-            return;
+    // savestate: 5 slots (0-4) per game under
+    // <app data>/savestate/slot<N>_<uri hash>.sav
+    static final int SAVESTATE_SLOTS=5;
+    // The top-level pause menu dialog.
+    AlertDialog menu_dialog=null;
+    // Non-null while the slot picker (second-level dialog) is up.
+    AlertDialog picker_dialog=null;
+    // Non-cancelable progress dialog shown while a save/load runs.
+    android.app.ProgressDialog ss_progress=null;
+
+    // Dialog.dismiss() on a dialog that was never attached (BACK raced the
+    // show()) does NOT fire the dismiss listener, so the bookkeeping is run
+    // manually in that case; the *_dismissed() methods are idempotent to
+    // keep both paths safe.
+    void close_menu(){
+        if(menu_dialog==null) return;
+        if(menu_dialog.isShowing()) menu_dialog.dismiss();
+        else menu_dismissed();
+    }
+
+    void menu_dismissed(){
+        if(menu_dialog==null) return;
+        menu_dialog=null;
+        // The slot picker is taking over (or a delete-refresh recreated it):
+        // the pause must survive the transition.
+        if(picker_dialog==null) owner_menu=false;
+        sync_pause();
+    }
+
+    void close_picker(){
+        if(picker_dialog==null) return;
+        if(picker_dialog.isShowing()) picker_dialog.dismiss();
+        else picker_dismissed();
+    }
+
+    void picker_dismissed(){
+        if(picker_dialog==null) return;
+        picker_dialog=null;
+        owner_menu=false;
+        sync_pause();
+    }
+
+    void show_pause_menu(){
+        if(ss_busy||quitting) return;
+        if(!started) return;   // still booting - BACK is ignored (XenDroid)
+        if(menu_dialog!=null) return;   // reentry guard
+        owner_menu=true;
+        sync_pause();
+
+        AlertDialog.Builder ab=new AlertDialog.Builder(this);
+        ab.setItems(new CharSequence[]{getString(R.string.save_state),getString(R.string.load_state),getString(R.string.quit)}, new DialogInterface.OnClickListener(){
+            @Override
+            public void onClick(DialogInterface p1, int which)
+            {
+                if(which==0||which==1){
+                    show_slot_picker(which==0);
+                }
+                else if(which==2){
+                    quitting=true;
+                    finish();
+                }
+                else{
+                    close_menu();
+                }
+            }
+        });
+        AlertDialog d=ab.create();
+        d.setOnDismissListener(new DialogInterface.OnDismissListener(){
+            @Override
+            public void onDismiss(DialogInterface p1)
+            {
+                menu_dismissed();
+            }
+        });
+        menu_dialog=d;
+        d.show();
+    }
+
+    String slot_desc(java.io.File f){
+        if(!f.exists()) return String.format("<%s>",getString(R.string.empty));
+        return new java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.US)
+                .format(new java.util.Date(f.lastModified()))
+                +String.format("  %.1fMB",f.length()/1048576.0);
+    }
+
+    void show_slot_picker(final boolean save){
+        // The picker owns the menu pause itself (covers the delete-refresh
+        // recreate too), so the menu->picker transition keeps the game
+        // frozen even if the menu's dismiss bookkeeping runs first.
+        owner_menu=true;
+        sync_pause();
+        final java.io.File[] files=new java.io.File[SAVESTATE_SLOTS];
+        final CharSequence[] items=new CharSequence[SAVESTATE_SLOTS];
+        for(int i=0;i<SAVESTATE_SLOTS;i++){
+            files[i]=get_savestate_file(i);
+            items[i]=getString(R.string.slot)+" "+i+"    "+slot_desc(files[i]);
         }
 
-        File config_file=Application.ensure_game_config_file(title_id);
+        AlertDialog.Builder ab=new AlertDialog.Builder(this);
+        ab.setTitle(save?R.string.save_state:R.string.load_state);
+        // ListView instead of setItems: long-press a slot to delete
+        // its savestate (confirm dialog), tap to use it.
+        android.widget.ListView lv=new android.widget.ListView(this);
+        lv.setAdapter(new android.widget.ArrayAdapter<>(this,
+                android.R.layout.simple_list_item_1,items));
+        final android.app.Activity act=this;
+        lv.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener(){
+            @Override
+            public void onItemClick(android.widget.AdapterView<?> p1,android.view.View p2,int which,long id)
+            {
+                ss_busy=true;
+                // Dismiss without auto-resume: ss_busy suppresses sync_pause
+                // until the operation finishes and converges itself.
+                close_picker();
+                start_savestate(save,which);
+            }
+        });
+        lv.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener(){
+            @Override
+            public boolean onItemLongClick(android.widget.AdapterView<?> p1,android.view.View p2,final int which,long id)
+            {
+                final java.io.File f=files[which];
+                if(!f.exists()) return true;
+                new AlertDialog.Builder(act)
+                    .setTitle(getString(R.string.delete_state))
+                    .setMessage(getString(R.string.delete_state)+" "+f.getName()+"?")
+                    .setPositiveButton(getString(android.R.string.ok),new DialogInterface.OnClickListener(){
+                        @Override
+                        public void onClick(DialogInterface d,int w){
+                            f.delete();
+                            java.io.File tmp=new java.io.File(f.getAbsolutePath()+".tmp");
+                            if(tmp.exists()) tmp.delete();
+                            // refresh the picker in place
+                            close_picker();
+                            //show_slot_picker(save);
+                        }
+                    })
+                    .setNegativeButton(getString(android.R.string.cancel),null)
+                    .show();
+                return true;
+            }
+        });
+        ab.setView(lv);
+        AlertDialog d=ab.create();
+        d.setOnDismissListener(new DialogInterface.OnDismissListener(){
+            @Override
+            public void onDismiss(DialogInterface p1)
+            {
+                picker_dismissed();
+            }
+        });
+        picker_dialog=d;
+        d.show();
+    }
 
-        Intent intent=new Intent(this,EmulatorSettings.class);
-        intent.putExtra(EmulatorSettings.EXTRA_CONFIG_PATH,config_file.getAbsolutePath());
-        intent.putExtra(EmulatorSettings.EXTRA_GAME_TITLE,getIntent().getStringExtra(EXTRA_GAME_TITLE));
-        returning_from_game_settings_=true;
-        startActivity(intent);
+    // savestate slot file: <app data>/savestate/slot<N>_<uri hash>.sav
+    public static java.io.File savestate_file_for(String uri,int slot){
+        String key=uri!=null?uri:"default";
+        java.io.File dir=new java.io.File(Application.get_app_data_dir(),"savestate");
+        return new java.io.File(dir,"slot"+slot+"_"+Integer.toHexString(key.hashCode())+".sav");
+    }
+
+    java.io.File get_savestate_file(int slot){
+        java.io.File dir=savestate_file_for(game_uri,slot).getParentFile();
+        if(!dir.exists()) dir.mkdirs();
+        return savestate_file_for(game_uri,slot);
+    }
+
+    void start_savestate(final boolean save, final int slot){
+        final java.io.File f=get_savestate_file(slot);
+        final android.app.Activity act=this;
+        // Modal non-cancelable progress dialog while the savestate
+        // runs: freeze + serialize can take seconds on big titles. The
+        // native settle logic unfreezes the guest threads on its own (the
+        // freeze needs them runnable), so ss_busy suppresses the whole owner
+        // machine until the operation has finished.
+        ss_progress=new android.app.ProgressDialog(act);
+        ss_progress.setMessage(save?getString(R.string.saving):getString(R.string.loading));
+        ss_progress.setCancelable(false);
+        ss_progress.show();
+        // Stage text poller (own thread): reads the native lifecycle
+        // phase (1 pausing / 2 frozen / 3 saving / 4 restoring / 5 resuming)
+        // and mirrors it in the dialog. Exits when the operation finishes.
+        new Thread(new Runnable(){
+            @Override
+            public void run(){
+                while(ss_busy){
+                    final int ph=Emulator.get.state_phase();
+                    final String msg;
+                    if(ph==1) msg=getString(R.string.pausing);
+                    else if(ph==2) msg=getString(R.string.frozen);
+                    else if(ph==3) msg=getString(R.string.saving);
+                    else if(ph==4) msg=getString(R.string.loading);
+                    else if(ph==5) msg=getString(R.string.resuming);
+                    else msg=save?getString(R.string.saving):getString(R.string.loading);
+                    runOnUiThread(new Runnable(){
+                        @Override
+                        public void run(){
+                            try{ if(ss_progress!=null) ss_progress.setMessage(msg); }catch(Throwable t){}
+                        }
+                    });
+                    try{ Thread.sleep(400); }catch(InterruptedException e){ break; }
+                }
+            }
+        }).start();
+        // Operation worker (separate thread).
+        new Thread(new Runnable(){
+            @Override
+            public void run(){
+                final boolean ok;
+                if(save) ok=Emulator.get.save_state(f.getAbsolutePath());
+                else ok=Emulator.get.load_state(f.getAbsolutePath());
+                runOnUiThread(new Runnable(){
+                    @Override
+                    public void run(){
+                        if(ss_progress!=null){
+                            try{ ss_progress.dismiss(); }catch(Throwable t){}
+                            ss_progress=null;
+                        }
+                        ss_busy=false;
+                        android.util.Log.d(TAG_PAUSE,"savestate done ok="+ok);
+                        // Converge to whatever the owners now imply: resume in
+                        // the foreground, stay paused if backgrounded meanwhile.
+                        sync_pause();
+                        if(ok)
+                            android.widget.Toast.makeText(act,
+                                    (save?getString(R.string.save_state):getString(R.string.load_state))+": "+("<"+getString(R.string.slot)+" "+slot+"> "+f.getName()),
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        else
+                            android.widget.Toast.makeText(act,
+                                    getString(R.string.failed),
+                                    android.widget.Toast.LENGTH_LONG).show();
+
+                    }
+                });
+            }
+        }).start();
     }
 
     @Override
-    protected void onResume()
+    protected void onStart()
     {
-        super.onResume();
-        if(returning_from_game_settings_){
-            returning_from_game_settings_=false;
-            // Still paused from before - reopen the pause menu so the user
-            // explicitly chooses Resume rather than snapping back into gameplay.
-            showPauseMenu();
+        super.onStart();
+        android.util.Log.d(TAG_PAUSE,"activity start");
+        // Mirror of onStop: the lifecycle owner clears here, but the SURFACE
+        // owner keeps the pause until surfaceCreated - never resume into a
+        // swapchain that does not exist yet, and never run the game behind
+        // an open menu.
+        owner_background=false;
+        sync_pause();
+    }
+
+    @Override
+    protected void onStop()
+    {
+        super.onStop();
+        android.util.Log.d(TAG_PAUSE,"activity stop");
+        // Park the audio/GPU workers when the activity leaves the screen
+        // (home / app switch / screen off) - audio must not keep playing in
+        // the background.
+        owner_background=true;
+        sync_pause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus)
+    {
+        super.onWindowFocusChanged(hasFocus);
+        if(hasFocus){
+            android.util.Log.d(TAG_PAUSE,"focus gained");
+            // Focus back: cancel any pending focus-pause and resume if the
+            // focus loss was the only pause owner.
+            pause_handler.removeCallbacks(focus_pause_run);
+            if(owner_focus){
+                owner_focus=false;
+                sync_pause();
+            }
+        }else if(started){
+            android.util.Log.d(TAG_PAUSE,"focus lost");
+            // Any window on top of ours (a dialog - ours or the system's -
+            // an IME-adjacent overlay, system prompts) takes the focus away.
+            // Debounce transient losses, then pause: this is what makes
+            // "a dialog is shown -> game paused, dialog hidden -> resumed"
+            // hold for EVERY dialog, not just the managed ones.
+            pause_handler.removeCallbacks(focus_pause_run);
+            pause_handler.postDelayed(focus_pause_run,FOCUS_PAUSE_DEBOUNCE_MS);
         }
     }
 
     @Override
     protected void onDestroy()
     {
-        if (overlay_bg_handler != null) overlay_bg_handler.removeCallbacks(overlay_updater);
-        if (overlay_thread != null) overlay_thread.quitSafely();
-        if (precache_handler != null) precache_handler.removeCallbacksAndMessages(null);
         super.onDestroy();
+        RumbleManager.stop();
+        if(g_activity==this) g_activity=null;
         System.exit(0);
     }
 
@@ -414,7 +629,6 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         int gameKey = keysMap.get(keyCode, KEY_NO_MAPPED);
         if (gameKey == KEY_NO_MAPPED) return super.onKeyDown(keyCode, event);
         if (event.getRepeatCount() == 0){
-            vibrator();
             Emulator.get.key_event(gameKey, true,VirtualControl.KEY_VALUE_UNUSED);
             return true;
         }
@@ -435,6 +649,7 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
 
         if(!started){
             started=true;
+            owner_surface=false;
 
             Emulator.get.setup_surface(holder.getSurface());
             try {
@@ -444,14 +659,16 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
             }
         }
         else{
+            android.util.Log.d(TAG_PAUSE,"surface created (reattach)");
             Emulator.get.setup_surface(holder.getSurface());
-            // Don't auto-resume if the pause menu (or the Settings screen launched
-            // from it) is the reason we're paused - only the user's explicit
-            // "Resume Game" tap should do that in that case.
-            if(Emulator.get.is_paused() && pause_dialog_==null && !returning_from_game_settings_)
-                Emulator.get.resume();
+            Emulator.get.surface_changed();
+            // Surface is back (return from background / surface recreate):
+            // resume only if no dialog owns the pause - never run the game
+            // behind an open menu. This is the earliest SAFE resume point:
+            // the swapchain target exists again.
+            owner_surface=false;
+            sync_pause();
         }
-
 
     }
 
@@ -465,6 +682,13 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
     @Override
     public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
         if(!started) return;
+        android.util.Log.d(TAG_PAUSE,"surface destroyed");
+        // Park the pipeline BEFORE the surface teardown so nothing presents
+        // into a released window. owner_surface (not owner_background): it
+        // must survive until surfaceCreated - onStart alone must not resume
+        // into a dead swapchain.
+        owner_surface=true;
+        sync_pause();
         Emulator.get.setup_surface(null);
     }
 
@@ -484,13 +708,11 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
             if (Float.compare(xaxis, -1.0f) == 0) {
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_LEFT, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_RIGHT, false,VirtualControl.KEY_VALUE_UNUSED);
-                vibrator();
                 pressed=true;
             } else if (Float.compare(xaxis, 1.0f) == 0) {
                 Emulator.get.key_event( VirtualControl.KEY_CODE_DPAD_RIGHT, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event( VirtualControl.KEY_CODE_DPAD_LEFT, false,VirtualControl.KEY_VALUE_UNUSED);
 
-                vibrator();
                 pressed=true;
             }
             // Check if the AXIS_HAT_Y value is -1 or 1, and set the D-pad
@@ -499,13 +721,11 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
                 Emulator.get.key_event(  VirtualControl.KEY_CODE_DPAD_UP, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_DOWN, false,VirtualControl.KEY_VALUE_UNUSED);
 
-                vibrator();
                 pressed=true;
             } else if (Float.compare(yaxis, 1.0f) == 0) {
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_DOWN, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_UP, false,VirtualControl.KEY_VALUE_UNUSED);
 
-                vibrator();
                 pressed=true;
             }
         }
@@ -517,28 +737,24 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_LEFT, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_RIGHT, false,VirtualControl.KEY_VALUE_UNUSED);
 
-                vibrator();
                 pressed=true;
 
             } else if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_RIGHT, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_LEFT, false,VirtualControl.KEY_VALUE_UNUSED);
 
-                vibrator();
                 pressed=true;
 
             } else if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_UP, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_DOWN, false,VirtualControl.KEY_VALUE_UNUSED);
 
-                vibrator();
                 pressed=true;
 
             } else if (keyEvent.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN) {
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_DOWN, true,VirtualControl.KEY_VALUE_UNUSED);
                 Emulator.get.key_event(VirtualControl.KEY_CODE_DPAD_UP, false,VirtualControl.KEY_VALUE_UNUSED);
 
-                vibrator();
                 pressed=true;
 
             }

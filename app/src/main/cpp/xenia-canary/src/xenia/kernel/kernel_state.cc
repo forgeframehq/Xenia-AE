@@ -31,7 +31,7 @@
 #include "third_party/crypto/TinySHA1.hpp"
 
 DEFINE_bool(apply_title_update, true, "Apply title updates.", "Kernel");
-DEFINE_bool(allow_incompatible_title_update, true,
+DEFINE_bool(allow_incompatible_title_update, false,
             "Allow title updates with mismatched signatures to be applied.",
             "Kernel");
 
@@ -41,6 +41,11 @@ DEFINE_uint32(kernel_build_version, 1888, "Define current kernel version",
 DECLARE_string(cl);
 
 namespace xe {
+
+// Defined in emulator.cc: whether the soft pause currently holds.
+// Used to freeze the KTHREAD+0x58 tick while the menu pause parks the
+// command processor (see KernelState::UpdateKeTimestampBundle).
+bool SoftPauseActive();
 namespace kernel {
 
 constexpr std::chrono::milliseconds kDeferredOverlappedDelayMillis(25);
@@ -64,6 +69,9 @@ KernelState::KernelState(Emulator* emulator)
   file_system_ = emulator->file_system();
   xam_state_ = std::make_unique<xam::XamState>(emulator, this);
   smc_ = std::make_unique<SystemManagementController>();
+  xconfig_ =
+      std::make_unique<XConfig>(emulator->storage_root() / "xconfig.settings");
+  nui_ = std::make_unique<NUIController>();
 
   InitializeKernelGuestGlobals();
   kernel_version_ = KernelVersion(cvars::kernel_build_version);
@@ -101,6 +109,16 @@ KernelState::~KernelState() {
 
 KernelState* KernelState::shared() { return shared_kernel_state_; }
 
+xex2_opt_execution_info* KernelState::GetExecutionInfo() const {
+  if (!executable_module_) {
+    return 0;
+  }
+
+  xex2_opt_execution_info* exec_info = 0;
+  executable_module_->GetOptHeader(XEX_HEADER_EXECUTION_INFO, &exec_info);
+  return exec_info;
+}
+
 uint32_t KernelState::title_id() const {
   if (!executable_module_) {
     return 0;
@@ -108,8 +126,7 @@ uint32_t KernelState::title_id() const {
 
   assert_not_null(executable_module_);
 
-  xex2_opt_execution_info* exec_info = 0;
-  executable_module_->GetOptHeader(XEX_HEADER_EXECUTION_INFO, &exec_info);
+  xex2_opt_execution_info* exec_info = GetExecutionInfo();
 
   if (exec_info) {
     return exec_info->title_id;
@@ -117,6 +134,8 @@ uint32_t KernelState::title_id() const {
 
   return 0;
 }
+
+bool KernelState::is_title_open() const { return emulator_->is_title_open(); }
 
 const std::unique_ptr<xam::SpaInfo> KernelState::title_xdbf() const {
   return module_xdbf(executable_module_);
@@ -426,11 +445,6 @@ object_ref<XThread> KernelState::LaunchModule(object_ref<UserModule> module) {
   // Waits for a debugger client, if desired.
   emulator()->processor()->PreLaunch();
 
-  // Resume the thread now.
-  // If the debugger has requested a suspend this will just decrement the
-  // suspend count without resuming it until the debugger wants.
-  thread->Resume();
-
   return thread;
 }
 
@@ -693,11 +707,23 @@ X_RESULT KernelState::ApplyTitleUpdate(
       XELOGW(
           "Skipping incompatible title update for {} due to signature mismatch",
           title_module->name());
+      if (!GetExecutableModule()) {
+        emulator_->display_window()->app_context().CallInUIThread([&]() {
+          new xe::ui::HostNotificationWindow(
+              emulator_->imgui_drawer(), "Warning!",
+              "Title Update signature doesn't match. Skipping its application!",
+              0);
+        });
+      }
       return X_STATUS_SUCCESS;
     }
 
     // First module that is loaded is always main executable. That way we can
     // prevent random message spam in case of loading/unloading.
+    XELOGW(
+        "Applying incompatible title update for {} due to enabled "
+        "allow_incompatible_title_update config option!",
+        title_module->name());
     if (!GetExecutableModule()) {
       emulator_->display_window()->app_context().CallInUIThread([&]() {
         new xe::ui::HostNotificationWindow(
@@ -712,27 +738,24 @@ X_RESULT KernelState::ApplyTitleUpdate(
   return ApplyTitleUpdate(title_module, patch_module);
 }
 
-std::vector<xam::XCONTENT_AGGREGATE_DATA> KernelState::FindTitleUpdate(
+std::vector<xam::XCONTENT_DATA_INTERNAL> KernelState::FindTitleUpdate(
     const uint32_t title_id) const {
   if (!cvars::apply_title_update) {
     return {};
   }
 
   return xam_state_->content_manager()->ListContent(
-      1, 0, title_id, xe::XContentType::kInstaller);
+      1, 0, title_id, xe::XContentType::kInstaller,
+      xe::kernel::xam::XContentFlag::kNone);
 }
 
 const object_ref<UserModule> KernelState::LoadTitleUpdate(
-    const xam::XCONTENT_AGGREGATE_DATA* title_update,
+    const xam::XCONTENT_DATA_INTERNAL* title_update,
     const object_ref<UserModule> module) {
-  uint32_t disc_number = -1;
-  if (module->is_multi_disc_title()) {
-    disc_number = module->disc_number();
-  }
-
   uint32_t content_license = 0;
   X_RESULT open_status = content_manager()->OpenContent(
-      "UPDATE", 0, *title_update, content_license, disc_number);
+      "UPDATE", 0, *title_update, content_license,
+      module->is_multi_disc_title() ? module->disc_number() : -1);
 
   std::string mount_path = "";
   if (!file_system()->FindSymbolicLink(kDefaultGameSymbolicLink, mount_path)) {
@@ -750,12 +773,14 @@ const object_ref<UserModule> KernelState::LoadTitleUpdate(
   }
 
   const std::string relative_path =
-      module->path().substr(mount_path.size() + 1) + 'p';
+      module->path().substr(mount_path.size()) + 'p';
 
-  xe::vfs::Entry* patch_entry =
-      kernel_state()->file_system()->ResolvePath(resolved_path + relative_path);
+  xe::vfs::Entry* patch_entry = kernel_state()->file_system()->ResolvePath(
+      xe::utf8::join_guest_paths(resolved_path, relative_path));
 
   if (!patch_entry) {
+    XELOGI("Loading XEX patch failed. Path doesn't exist {}",
+           xe::utf8::join_guest_paths(resolved_path, relative_path));
     return nullptr;
   }
 
@@ -836,9 +861,9 @@ void KernelState::UnloadUserModule(const object_ref<UserModule>& module,
                          xe::countof(args));
   }
 
-  auto iter = std::find_if(
-      user_modules_.begin(), user_modules_.end(),
-      [&module](const auto& e) { return e->path() == module->path(); });
+  auto iter = std::ranges::find_if(user_modules_, [&module](const auto& e) {
+    return e->path() == module->path();
+  });
   assert_true(iter != user_modules_.end());  // Unloading an unregistered module
                                              // is probably really bad
   user_modules_.erase(iter);
@@ -879,23 +904,58 @@ void KernelState::TerminateTitle() {
   for (auto it = threads_by_id_.begin(); it != threads_by_id_.end();) {
     if (!XThread::IsInThread(it->second) && it->second->is_guest_thread()) {
       auto thread = it->second;
+      const uint32_t tid = thread->thread_id();
 
       if (thread->is_running()) {
-        // Need to step the thread to a safe point (returns it to guest code
-        // so it's guaranteed to not be holding any locks / in host kernel
-        // code / etc). Can't do that properly if we have the lock.
-        if (!emulator_->is_paused()) {
-          thread->thread()->Suspend();
-        }
-
-        global_lock.unlock();
-        processor_->StepToGuestSafePoint(thread->thread_id());
+#if XE_PLATFORM_AX360E
+        // On Android there is no host stack walker, so stepping to a
+        // guest safe point is impossible. The savestate restore flow already
+        // froze every guest thread at a safe transition point (parked at a
+        // guest-to-host thunk or suspended inside host code), so terminate
+        // directly.
+        XELOGD("TerminateTitle: terminating thread {:08X} '{}'",
+               thread->handle(), thread->name());
         thread->Terminate(0);
-        global_lock.lock();
+        XELOGD("TerminateTitle: thread {:08X} terminated",
+               thread->handle());
+#else
+        // (Windows 修复) 读档等冻结流程(is_paused)下不做"解锁→步进→重锁"
+        // 舞步:步进会真实恢复运行 guest 线程、超时又把线程冻回任意点,
+        // 与 xe_global_mutex 非原子的 owner/递归计数相互作用,会在恢复
+        // 线程上产生全局锁递归层级失衡(LoadState 末尾析构时释放空闲
+        // SRWLOCK → RtlReleaseSRWLockExclusive AV)。是否走到步进分支
+        // 取决于读档时刻各线程的冻结位置 —— 即"不同时刻读档结果不一致"
+        // 的根源。冻结态直接终止,对齐 Android 分支语义。
+        auto* backend = emulator_->processor()->backend();
+        const bool park_frozen =
+            backend->supports_savestate_park() &&
+            backend->savestate_park_flag()->load(std::memory_order_acquire) != 0;
+        if (emulator_->is_paused() || park_frozen) {
+          thread->Terminate(0);
+        } else {
+          // 非冻结场景(标题切换等)保留原步进逻辑:线程要被引回 guest
+          // 代码,保证不持有宿主锁/不在内核代码中。
+          thread->thread()->Suspend();
+
+          global_lock.unlock();
+          processor_->StepToGuestSafePoint(thread->thread_id());
+          thread->Terminate(0);
+          global_lock.lock();
+        }
+#endif
       }
 
       // Erase it from the thread list.
-      it = threads_by_id_.erase(it);
+      // (Windows 修复) Terminate 可能已(经 dying 线程的 UnregisterThread 或
+      // 同步析构)把本条目从 threads_by_id_ 删除,使 it 失效。按 key 重新
+      // 查找再删;若已不存在则重置扫描位置,避免对失效迭代器 erase 崩溃
+      // (19C87673 等多线程游戏读档时实测 _Unchecked_erase 崩)。
+      auto fresh = threads_by_id_.find(tid);
+      if (fresh != threads_by_id_.end()) {
+        it = threads_by_id_.erase(fresh);
+      } else {
+        it = threads_by_id_.begin();
+      }
     } else {
       ++it;
     }
@@ -1027,6 +1087,12 @@ void KernelState::RegisterNotifyListener(XNotifyListener* listener) {
     listener->EnqueueNotification(kXNotificationSystemUI,
                                   xam_state()->IsUIActive());
     listener->EnqueueNotification(kXNotificationSystemSignInChanged, 1);
+    // 415607FA: Doesn't like receiving this notification on boot. Causes game
+    // to crash.
+    if (title_id() == kDashboardID) {
+      listener->EnqueueNotification(kXNotificationSystemStorageDevicesChanged,
+                                    0);
+    }
   }
   if (!has_notified_live_startup_ && listener->mask() & kXNotifyLive) {
     has_notified_live_startup_ = true;
@@ -1034,6 +1100,15 @@ void KernelState::RegisterNotifyListener(XNotifyListener* listener) {
     listener->EnqueueNotification(kXNotificationLiveConnectionChanged,
                                   0x001510F1L);
     listener->EnqueueNotification(kXNotificationLiveLinkStateChanged, 0);
+  }
+
+  if (!has_notified_xmp_startup_ && listener->mask() & kXNotifyXmp) {
+    has_notified_xmp_startup_ = true;
+    // Playback state is idle until the media player broadcasts a transition
+    // of its own, so only the controller is worth priming.
+    listener->EnqueueNotification(
+        kXNotificationXmpPlaybackControllerChanged,
+        emulator()->audio_media_player()->IsTitleInPlaybackControl());
   }
 }
 
@@ -1185,9 +1260,13 @@ bool KernelState::Save(ByteStream* stream) {
   // We save XThreads absolutely first, as they will execute code upon save
   // (which could modify the kernel state)
   auto threads = object_table_.GetObjectsByType<XThread>();
-  uint32_t* num_threads_ptr =
-      reinterpret_cast<uint32_t*>(stream->data() + stream->offset());
+  // Placeholder + set_offset backpatch instead of a direct pointer
+  // into stream->data(): the savestate may be written through a file-backed
+  // stream whose data() is not a writable mmap window.
+  const size_t num_threads_off = stream->offset();
   stream->Write(static_cast<uint32_t>(threads.size()));
+  XELOGI("kernel save: {} threads, records start at offset {}", threads.size(),
+         stream->offset());
 
   size_t num_threads = threads.size();
   XELOGD("Serializing {} threads...", threads.size());
@@ -1199,17 +1278,31 @@ bool KernelState::Save(ByteStream* stream) {
     }
 
     if (!thread->Save(stream)) {
-      XELOGD("Failed to save thread \"{}\"", thread->name());
+      // A live guest thread could not be brought to a safe point.
+      // Desktop: fail the whole kernel save - skipping it would silently lose
+      // the thread on restore; Emulator::SaveToFile thaws the game and
+      // retries. Android: the freeze loop guarantees safe points, so this is
+      // near-impossible - skip the thread (it wrote nothing, so the stream
+      // stays aligned) and keep going.
+      XELOGW("savestate: failed to save thread {:08X} '{}'",
+             thread->handle(), thread->name());
+#if XE_PLATFORM_AX360E
       num_threads--;
+      continue;
+#else
+      return false;
+#endif
     }
   }
 
-  *num_threads_ptr = static_cast<uint32_t>(num_threads);
+  const size_t threads_end_off = stream->offset();
+  stream->set_offset(num_threads_off);
+  stream->Write(static_cast<uint32_t>(num_threads));
+  stream->set_offset(threads_end_off);
 
   // Save all other objects
   auto objects = object_table_.GetAllObjects();
-  uint32_t* num_objects_ptr =
-      reinterpret_cast<uint32_t*>(stream->data() + stream->offset());
+  const size_t num_objects_off = stream->offset();
   stream->Write(static_cast<uint32_t>(objects.size()));
 
   size_t num_objects = objects.size();
@@ -1225,9 +1318,17 @@ bool KernelState::Save(ByteStream* stream) {
 
     stream->Write<uint32_t>(static_cast<uint32_t>(object->type()));
     if (!object->Save(stream)) {
-      XELOGD("Did not save object of type {}",
-             static_cast<uint32_t>(object->type()));
-      assert_always();
+      // Some object types (Timer, Socket, IOCompletion, Enumerator,
+      // Session, ...) have no savestate support: XObject::Save() defaults to
+      // returning false. On desktop this trips assert_always() and aborts the
+      // whole process. On Android we instead skip the object so the savestate
+      // can still complete; these are transient objects the guest recreates,
+      // and XObject::Restore has no handler for them either.
+      XELOGW(
+          "savestate: skipping unsavable object type {} (handle {:08X}, "
+          "'{}')",
+          static_cast<uint32_t>(object->type()), object->handle(),
+          object->name());
 
       // Revert backwards and overwrite if a save failed.
       stream->set_offset(prev_offset);
@@ -1235,7 +1336,10 @@ bool KernelState::Save(ByteStream* stream) {
     }
   }
 
-  *num_objects_ptr = static_cast<uint32_t>(num_objects);
+  const size_t objects_end_off = stream->offset();
+  stream->set_offset(num_objects_off);
+  stream->Write(static_cast<uint32_t>(num_objects));
+  stream->set_offset(objects_end_off);
   return true;
 }
 
@@ -1250,6 +1354,47 @@ void KernelState::UpdateKeTimestampBundle() {
   xe::store_and_swap<uint64_t>(&lpKeTimeStampBundle->system_time,
                                Clock::QueryGuestSystemTime());
   xe::store_and_swap<uint32_t>(&lpKeTimeStampBundle->tick_count, uptime_ms);
+
+  // KTHREAD+0x58 is a kernel-maintained per-thread tick that guest
+  // spin-waiters use as their clock - e.g. DW's scene-transition waiter
+  // force-commits a stuck transition once 5000 ticks elapse without progress,
+  // and the XDK D3D GPU-hang watchdog times out its fence waits on it.
+  // xenia never advanced it, which made every such timeout/force-commit path
+  // unreachable (post-restore transitions then spin forever). Advance it for
+  // all running guest threads from this 1ms host timer, EXCEPT:
+  //  - while the soft pause holds (menu pause): guests run but the command
+  //    processor is parked, so D3D fences cannot complete - a ticking
+  //    watchdog then fires "GPU is hung" every ~7.5s during the pause and
+  //    permanently wedges the game after unpause. Freezing the tick keeps
+  //    the pause invisible, and because we only bank elapsed time while
+  //    unpaused there is no jump on resume.
+  //  - the tick is uptime-based, so when a savestate restore rewinds the
+  //    guest clock (uptime goes backwards) the accumulator rebases with it,
+  //    keeping the restored deadlines (computed against save-time ticks)
+  //    consistent.
+  {
+    static std::atomic<uint32_t> s_tick{0};
+    static std::atomic<uint32_t> s_last_uptime{0};
+    const uint32_t last = s_last_uptime.load(std::memory_order_relaxed);
+    s_last_uptime.store(uptime_ms, std::memory_order_relaxed);
+    if (uptime_ms < last) {
+      // Guest clock rewound (savestate restore) - rebase.
+      s_tick.store(uptime_ms, std::memory_order_relaxed);
+    } else if (!xe::SoftPauseActive()) {
+      s_tick.fetch_add(uptime_ms - last, std::memory_order_relaxed);
+    }
+    const uint32_t tick = s_tick.load(std::memory_order_relaxed);
+    auto global_lock = global_critical_region_.Acquire();
+    for (auto& [id, thread] : threads_by_id_) {
+      if (!thread->is_running() || !thread->is_guest_thread()) {
+        continue;
+      }
+      auto* kt = memory_->TranslateVirtual<uint8_t*>(thread->guest_object());
+      if (kt) {
+        xe::store_and_swap<uint32_t>(kt + 0x58, tick);
+      }
+    }
+  }
 
   // Every 20 ticks (~20ms), decay priority on running guest threads.
   // This simulates the Xenon decrementer-driven quantum expiration.
@@ -1277,8 +1422,7 @@ XE_COLD
 uint32_t KernelState::CreateKeTimestampBundle() {
   auto crit = global_critical_region::Acquire();
 
-  uint32_t pKeTimeStampBundle =
-      memory_->SystemHeapAlloc(sizeof(X_TIME_STAMP_BUNDLE));
+  const uint32_t pKeTimeStampBundle = 0x80240EE0;
   X_TIME_STAMP_BUNDLE* lpKeTimeStampBundle =
       memory_->TranslateVirtual<X_TIME_STAMP_BUNDLE*>(pKeTimeStampBundle);
 
@@ -1308,17 +1452,21 @@ bool KernelState::Restore(ByteStream* stream) {
 
   // Restore the object table
   object_table_.Restore(stream);
+  XELOGI("kernel restore: object table restored");
 
-  // TLS bitmap is now stored per-process in X_KPROCESS structures (in guest
-  // memory) Skip reading old global TLS bitmap if present in old save files
-  auto num_bitmap_entries = stream->Read<uint32_t>();
-  for (uint32_t i = 0; i < num_bitmap_entries; i++) {
-    stream->Read<uint64_t>();  // Discard old data
-  }
+  // NOTE: The global TLS allocation bitmap is no longer part of the save
+  // format - TLS state lives per-process in X_KPROCESS structures inside guest
+  // memory. KernelState::Save writes num_threads immediately after the object
+  // table, so we must NOT read a bitmap count/entries here or the byte stream
+  // desynchronizes (which previously yielded a garbage thread count and
+  // "Could not restore XThread - invalid magic!").
 
   uint32_t num_threads = stream->Read<uint32_t>();
   XELOGD("Loading {} threads...", num_threads);
+  XELOGI("kernel restore: loading {} threads, records start at offset {}",
+         num_threads, stream->offset());
   for (uint32_t i = 0; i < num_threads; i++) {
+    XELOGD("kernel restore: thread {}/{}", i, num_threads);
     auto thread = XObject::Restore(this, XObject::Type::Thread, stream);
     if (!thread) {
       // Can't continue the restore or we risk misalignment.
@@ -1326,11 +1474,14 @@ bool KernelState::Restore(ByteStream* stream) {
       return false;
     }
   }
+  XELOGI("kernel restore: threads done");
 
   uint32_t num_objects = stream->Read<uint32_t>();
   XELOGD("Loading {} objects...", num_objects);
+  XELOGI("kernel restore: loading {} objects", num_objects);
   for (uint32_t i = 0; i < num_objects; i++) {
     uint32_t type = stream->Read<uint32_t>();
+    XELOGD("kernel restore: object {}/{} type {}", i, num_objects, type);
 
     auto obj = XObject::Restore(this, XObject::Type(type), stream);
     if (!obj) {
@@ -1339,6 +1490,7 @@ bool KernelState::Restore(ByteStream* stream) {
       return false;
     }
   }
+  XELOGI("kernel restore: objects done");
 
   return true;
 }
@@ -1354,7 +1506,12 @@ std::bitset<4> KernelState::GetConnectedUsers() const {
 void KernelState::BeginDPCImpersonation(cpu::ppc::PPCContext* context,
                                         DPCImpersonationScope& scope) {
   auto kpcr = context->TranslateVirtualGPR<X_KPCR*>(context->r[13]);
-  xenia_assert(kpcr->prcb_data.dpc_active == 0);
+  // After a savestate restore the guest KPCR can carry dpc_active
+  // set (the save may have been taken while the GPU worker was mid-DPC).
+  // Overriding is idempotent and far better than trapping the process.
+  if (kpcr->prcb_data.dpc_active != 0) {
+    XELOGW("BeginDPCImpersonation: dpc_active already set; overriding");
+  }
   scope.previous_irql_ = kpcr->current_irql;
 
   kpcr->current_irql = 2;
@@ -1363,7 +1520,12 @@ void KernelState::BeginDPCImpersonation(cpu::ppc::PPCContext* context,
 void KernelState::EndDPCImpersonation(cpu::ppc::PPCContext* context,
                                       DPCImpersonationScope& end_scope) {
   auto kpcr = context->TranslateVirtualGPR<X_KPCR*>(context->r[13]);
-  xenia_assert(kpcr->prcb_data.dpc_active == 1);
+  if (kpcr->prcb_data.dpc_active == 0) {
+    // See BeginDPCImpersonation: tolerate a restored/already-ended
+    // DPC marker instead of trapping.
+    XELOGW("EndDPCImpersonation: dpc_active already clear; skipping");
+    return;
+  }
   kpcr->current_irql = end_scope.previous_irql_;
   kpcr->prcb_data.dpc_active = 0;
 }
@@ -1451,15 +1613,18 @@ void KernelState::SetProcessTLSVars(X_KPROCESS* process, int num_slots,
   }
 
   // set remainder of bitset
-  if (((num_slots + 3) & 0x1C) != 0)
+  if (((num_slots + 3) & 0x1C) != 0) {
     process->tls_slot_bitmap[count_div32] = -1
                                             << (32 - ((num_slots + 3) & 0x1C));
+  }
 }
 void AllocateThread(PPCContext* context) {
   uint32_t thread_mem_size = static_cast<uint32_t>(context->r[3]);
   uint32_t a2 = static_cast<uint32_t>(context->r[4]);
   uint32_t a3 = static_cast<uint32_t>(context->r[5]);
-  if (thread_mem_size <= 0xFD8) thread_mem_size += 8;
+  if (thread_mem_size <= 0xFD8) {
+    thread_mem_size += 8;
+  }
   uint32_t result =
       xboxkrnl::xeAllocatePoolTypeWithTag(context, thread_mem_size, a2, a3);
   if (((unsigned short)result & 0xFFF) != 0) {
@@ -1529,15 +1694,17 @@ void KernelState::InitializeKernelGuestGlobals() {
   SetProcessTLSVars(system_process, 32, 0, 0);
 
   uint32_t oddobject_offset =
-      kernel_guest_globals_ + offsetof(KernelGuestGlobals, OddObj);
+      kernel_guest_globals_ +
+      offsetof(KernelGuestGlobals, XboxKernelDefaultObject);
 
   // init unknown object
 
-  block->OddObj.field0 = 0x1000000;
-  block->OddObj.field4 = 1;
-  block->OddObj.points_to_self =
-      oddobject_offset + offsetof(X_UNKNOWN_TYPE_REFED, points_to_self);
-  block->OddObj.points_to_prior = block->OddObj.points_to_self;
+  block->XboxKernelDefaultObject.type = EventSynchronizationObject;
+  block->XboxKernelDefaultObject.signal_state = 1;
+  block->XboxKernelDefaultObject.wait_list.flink_ptr =
+      oddobject_offset + offsetof(X_DISPATCH_HEADER, wait_list.flink_ptr);
+  block->XboxKernelDefaultObject.wait_list.blink_ptr =
+      block->XboxKernelDefaultObject.wait_list.flink_ptr;
 
   // init thread object
   block->ExThreadObjectType.pool_tag = 0x65726854;

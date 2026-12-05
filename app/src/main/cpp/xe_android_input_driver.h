@@ -12,6 +12,7 @@
 
 #include <queue>
 
+#include <chrono>
 #include "xenia/base/mutex.h"
 #include "xenia/hid/input_driver.h"
 #include "xenia/ui/virtual_key.h"
@@ -32,10 +33,26 @@ namespace xe {
 
                 std::array<KeyStatus, 24> key_status_;
                 std::array<KeyStatus, 24> prev_key_status_;
+                // Sub-frame tap latching: a key press shorter than
+                // one poll interval (fast taps, injected input) would fall
+                // entirely between GetState polls and be lost forever - the
+                // ImGui UI polls at ~60Hz and never saw single A taps, so Xam
+                // dialogs could not be confirmed. Each press is held visible
+                // for at least kMinKeyHoldMs.
+                static constexpr int kMinKeyHoldMs = 50;
+                std::array<std::chrono::steady_clock::time_point, 24>
+                    key_hold_until_{};
+                std::array<bool, 24> key_release_pending_{};
 
                 uint32_t key_status_mask_ = 0;
 
                 uint32_t packet_number_ = 1;
+
+                //Rumble：游戏每帧重发相同震动值，转发给 Java 最多 10Hz，
+                //归零通知立即下发以便及时停止震动
+                uint16_t last_rumble_left_ = 0;
+                uint16_t last_rumble_right_ = 0;
+                std::chrono::steady_clock::time_point last_rumble_notify_{};
 
                 explicit AndroidInputDriver(xe::ui::Window* window, size_t window_z_order);
                 ~AndroidInputDriver() override;

@@ -37,6 +37,10 @@ message(STATUS "Target architecture: XE_TARGET_AARCH64=${XE_TARGET_AARCH64} XE_T
 option(XENIA_BUILD_TESTS "Build test suites" OFF)
 option(XENIA_BUILD_MISC "Build misc subprojects (trace viewers, shader compiler, vfs-dump, demos)" OFF)
 
+# Toggle profiler
+add_compile_definitions(XE_OPTION_PROFILING=0)
+add_compile_definitions(XE_OPTION_PROFILING_UI=0)
+
 if(XENIA_BUILD_TESTS)
   enable_testing()
   include(${PROJECT_SOURCE_DIR}/third_party/catch/contrib/Catch.cmake)
@@ -226,6 +230,7 @@ else()
   # C-specific warnings
   add_compile_options(
     $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration>
+    $<$<COMPILE_LANGUAGE:C>:-Wno-incompatible-pointer-types>
   )
 
   if(APPLE)
@@ -255,7 +260,8 @@ else()
     add_compile_options(${GTK3_CFLAGS_OTHER})
 
     # Global Linux libraries
-    link_libraries(stdc++fs dl lz4 pthread rt)
+    #link_libraries(stdc++fs dl lz4 pthread rt)
+    link_libraries(stdc++fs dl pthread rt)
 
     # Link groups for executables (resolves circular deps)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--start-group")
@@ -293,7 +299,7 @@ else()
   # linker/archiver LTO plugin version mismatch with clang's bitcode)
   add_compile_options($<$<CONFIG:Release>:-flto=thin>)
   add_link_options($<$<CONFIG:Release>:-flto=thin>)
-  add_link_options($<$<CONFIG:Release>:-fuse-ld=lld>)
+  #add_link_options($<$<CONFIG:Release>:-fuse-ld=lld>)
   find_program(LLVM_AR NAMES llvm-ar)
   find_program(LLVM_RANLIB NAMES llvm-ranlib)
   if(LLVM_AR)

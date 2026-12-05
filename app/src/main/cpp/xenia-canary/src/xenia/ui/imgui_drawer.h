@@ -94,6 +94,9 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
   void SetGuideButtonAction(std::function<void(uint8_t)> func);
 
   bool IsAnyDialogOpen() const { return !dialogs_.empty(); };
+  // Diagnostic: comma list of the open modal dialogs' type
+  // names (savestate refusal logging - tells the user WHAT blocks).
+  std::string DebugDialogTypeNames() const;
 
  protected:
   void OnKeyDown(KeyEvent& e) override;
@@ -126,6 +129,15 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
   bool IsDrawingDialogs() const { return dialog_loop_next_index_ != SIZE_MAX; }
   void DetachIfLastWindowRemoved();
   void UpdateGamepads();
+  // Hijacks gamepad input from the guest while at least one dialog is shown,
+  // and hands it back to the guest when no dialogs are left.
+  void UpdateGamepadHijackState();
+  // Presenter attachment helpers - the drawer stays attached while the FPS
+  // overlay is enabled even without any dialogs or notifications.
+  void AttachToPresenterIfNeeded();
+  void DetachFromPresenterIfUnused();
+  // Small non-interactive overlay showing the current frame rate.
+  void DrawFpsOverlay(ImGuiIO& io);
 
   std::optional<ImGuiKey> VirtualKeyToImGuiKey(VirtualKey vkey);
 
@@ -172,6 +184,10 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
   uint64_t last_frame_time_ticks_;
 
   bool are_notifications_enabled_ = true;
+
+  // Whether the drawer is currently registered with the presenter as a UI
+  // drawer (for dialogs, notifications, or the FPS overlay).
+  bool ui_drawer_attached_ = false;
 };
 
 }  // namespace ui

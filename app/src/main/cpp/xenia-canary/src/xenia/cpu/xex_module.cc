@@ -54,6 +54,9 @@ DECLARE_bool(disable_context_promotion);
 static constexpr uint8_t xe_xex1_retail_key[16] = {
     0xA2, 0x6C, 0x10, 0xF7, 0x1F, 0xD9, 0x35, 0xE9,
     0x8B, 0x99, 0x92, 0x2C, 0xE9, 0x32, 0x15, 0x72};
+static constexpr uint8_t xe_xex1_devkit_key[16] = {
+    0xA8, 0xB0, 0x05, 0x12, 0xED, 0xE3, 0x63, 0x8D,
+    0xC6, 0x58, 0xB3, 0x10, 0x1F, 0x9F, 0x50, 0xD1};
 static constexpr uint8_t xe_xex2_retail_key[16] = {
     0x20, 0xB1, 0x85, 0xA5, 0x9D, 0x28, 0xFD, 0xC3,
     0x40, 0x58, 0x3F, 0xBB, 0x08, 0x96, 0xBF, 0x91};
@@ -87,7 +90,7 @@ namespace cpu {
 using xe::kernel::KernelState;
 
 XexModule::XexModule(Processor* processor, KernelState* kernel_state)
-    : Module(processor), processor_(processor), kernel_state_(kernel_state) {}
+    : Module(processor), kernel_state_(kernel_state) {}
 
 XexModule::~XexModule() {}
 
@@ -527,7 +530,15 @@ int XexModule::ReadImage(const void* xex_addr, size_t xex_length,
     return 0;
   }
 
-  memory()->LookupHeap(base_address_)->Reset();
+  // Clear only this module's footprint. The old whole-heap Reset()
+  // wiped the page-table tracking of every OTHER module sharing the heap
+  // (titles loading a secondary xex, e.g. FIFA 13/14/15 at 0x89700000, wiped
+  // default.xex's): the host memory stayed live so the game kept running,
+  // but savestates silently dropped every untracked module page and
+  // restores came back with file-initial (zeroed) globals - post-restore
+  // guest NULL crashes across all threads.
+  memory()->LookupHeap(base_address_)
+      ->ResetRange(base_address_, xex_security_info()->image_size);
 
   aes_decrypt_buffer(
       key, reinterpret_cast<const uint8_t*>(xex_security_info()->aes_key), 16,
@@ -566,7 +577,13 @@ int XexModule::ReadImageUncompressed(const void* xex_addr, size_t xex_length) {
   const uint32_t exe_length =
       static_cast<uint32_t>(xex_length - xex_header()->header_size);
 
-  uint32_t uncompressed_size = exe_length;
+  // exe_length is the raw byte size only; the virtual footprint
+  // (security info image_size) can exceed it (BSS-ish tails). Reserve the
+  // full footprint so every loader-written page is heap-tracked and
+  // savestate-covered - see the matching comment in
+  // ReadImageBasicCompressed.
+  uint32_t uncompressed_size =
+      std::max(exe_length, xex_security_info()->image_size);
   bool alloc_result =
       memory()
           ->LookupHeap(base_address_)
@@ -635,6 +652,12 @@ int XexModule::ReadImageBasicCompressed(const void* xex_addr,
 
     total_size += desc.page_count * heap->page_size();
   }
+  // The security page descriptors only cover the signed portion of
+  // the image; section footprints can extend past it. Reserve the full image
+  // footprint so every loader-written page is heap-tracked (and therefore
+  // savestate-covered). NOTE: image_size() recomputes the descriptor total -
+  // use the security info's image_size field, the true virtual footprint.
+  total_size = std::max(total_size, xex_security_info()->image_size);
 
   // Allocate in-place the XEX memory.
   bool alloc_result = heap->AllocFixed(
@@ -884,32 +907,52 @@ int XexModule::ReadPEHeaders() {
 }
 
 void XexModule::ReadSecurityInfo() {
-  if (xex_format_ == kFormatXex1) {
-    const xex1_security_info* xex1_sec_info =
-        reinterpret_cast<const xex1_security_info*>(
-            GetSecurityInfo(xex_header()));
+  switch (xex_format_) {
+    case kFormatXex25: {
+      const xex25_security_info* xex25_sec_info =
+          reinterpret_cast<const xex25_security_info*>(
+              GetSecurityInfo(xex_header()));
 
-    security_info_.rsa_signature = xex1_sec_info->rsa_signature;
-    security_info_.aes_key = xex1_sec_info->aes_key;
-    security_info_.image_size = xex1_sec_info->image_size;
-    security_info_.image_flags = xex1_sec_info->image_flags;
-    security_info_.export_table = xex1_sec_info->export_table;
-    security_info_.load_address = xex1_sec_info->load_address;
-    security_info_.page_descriptor_count = xex1_sec_info->page_descriptor_count;
-    security_info_.page_descriptors = xex1_sec_info->page_descriptors;
-  } else if (xex_format_ == kFormatXex2) {
-    const xex2_security_info* xex2_sec_info =
-        reinterpret_cast<const xex2_security_info*>(
-            GetSecurityInfo(xex_header()));
+      security_info_.rsa_signature = xex25_sec_info->rsa_signature;
+      security_info_.aes_key = xex25_sec_info->aes_key;
+      security_info_.image_size = xex25_sec_info->image_size;
+      security_info_.image_flags = xex25_sec_info->image_flags;
+      security_info_.export_table = xex25_sec_info->export_table;
+      security_info_.load_address = xex25_sec_info->load_address;
+      security_info_.page_descriptor_count =
+          xex25_sec_info->page_descriptor_count;
+      security_info_.page_descriptors = xex25_sec_info->page_descriptors;
+    } break;
+    case kFormatXex1: {
+      const xex1_security_info* xex1_sec_info =
+          reinterpret_cast<const xex1_security_info*>(
+              GetSecurityInfo(xex_header()));
 
-    security_info_.rsa_signature = xex2_sec_info->rsa_signature;
-    security_info_.aes_key = xex2_sec_info->aes_key;
-    security_info_.image_size = xex2_sec_info->image_size;
-    security_info_.image_flags = xex2_sec_info->image_flags;
-    security_info_.export_table = xex2_sec_info->export_table;
-    security_info_.load_address = xex2_sec_info->load_address;
-    security_info_.page_descriptor_count = xex2_sec_info->page_descriptor_count;
-    security_info_.page_descriptors = xex2_sec_info->page_descriptors;
+      security_info_.rsa_signature = xex1_sec_info->rsa_signature;
+      security_info_.aes_key = xex1_sec_info->aes_key;
+      security_info_.image_size = xex1_sec_info->image_size;
+      security_info_.image_flags = xex1_sec_info->image_flags;
+      security_info_.export_table = xex1_sec_info->export_table;
+      security_info_.load_address = xex1_sec_info->load_address;
+      security_info_.page_descriptor_count =
+          xex1_sec_info->page_descriptor_count;
+      security_info_.page_descriptors = xex1_sec_info->page_descriptors;
+    } break;
+    case kFormatXex2: {
+      const xex2_security_info* xex2_sec_info =
+          reinterpret_cast<const xex2_security_info*>(
+              GetSecurityInfo(xex_header()));
+
+      security_info_.rsa_signature = xex2_sec_info->rsa_signature;
+      security_info_.aes_key = xex2_sec_info->aes_key;
+      security_info_.image_size = xex2_sec_info->image_size;
+      security_info_.image_flags = xex2_sec_info->image_flags;
+      security_info_.export_table = xex2_sec_info->export_table;
+      security_info_.load_address = xex2_sec_info->load_address;
+      security_info_.page_descriptor_count =
+          xex2_sec_info->page_descriptor_count;
+      security_info_.page_descriptors = xex2_sec_info->page_descriptors;
+    } break;
   }
 }
 
@@ -917,12 +960,33 @@ bool XexModule::Load(const std::string_view name, const std::string_view path,
                      const void* xex_addr, size_t xex_length) {
   auto src_header = reinterpret_cast<const xex2_header*>(xex_addr);
 
-  if (src_header->magic == kXEX1Signature) {
-    xex_format_ = kFormatXex1;
-  } else if (src_header->magic == kXEX2Signature) {
-    xex_format_ = kFormatXex2;
-  } else {
-    return false;
+  switch (src_header->magic) {
+    case kXEX0Signature:
+      XELOGE("XEX0 format not supported");
+      return false;
+      break;
+    case kXEXQSignature:
+      XELOGE("XEX? format not supported");
+      return false;
+      break;
+    case kXEXHSignature:
+      XELOGE("XEX- format not supported");
+      return false;
+      break;
+    case kXEX25Signature:
+      xex_format_ = kFormatXex25;
+      XELOGI("Loading XEX%");
+      break;
+    case kXEX1Signature:
+      xex_format_ = kFormatXex1;
+      XELOGI("Loading XEX1");
+      break;
+    case kXEX2Signature:
+      xex_format_ = kFormatXex2;
+      break;
+    default:
+      XELOGE("XEX format not supported");
+      return false;
   }
 
   assert_false(loaded_);
@@ -941,8 +1005,9 @@ bool XexModule::Load(const std::string_view name, const std::string_view path,
   // back to xex_security_info otherwise
   base_address_ = xex_security_info()->load_address;
   xe::be<uint32_t>* base_addr_opt = nullptr;
-  if (GetOptHeader(XEX_HEADER_IMAGE_BASE_ADDRESS, &base_addr_opt))
+  if (GetOptHeader(XEX_HEADER_IMAGE_BASE_ADDRESS, &base_addr_opt)) {
     base_address_ = *base_addr_opt;
+  }
 
   // Setup debug info.
   name_ = name;
@@ -957,13 +1022,23 @@ bool XexModule::Load(const std::string_view name, const std::string_view path,
 
     result_code = ReadImage(xex_addr, xex_length, xe_xex2_devkit_key);
     if (result_code) {
-      XELOGE("XEX load failed with code {}, trying with xex1 encryption key...",
-             result_code);
+      XELOGE(
+          "XEX load failed with code {}, trying with xex1 retail encryption "
+          "key...",
+          result_code);
 
       result_code = ReadImage(xex_addr, xex_length, xe_xex1_retail_key);
       if (result_code) {
-        XELOGE("XEX load failed with code {}", result_code);
-        return false;
+        XELOGE(
+            "XEX load failed with code {}, trying with xex1 devkit encryption "
+            "key...",
+            result_code);
+
+        result_code = ReadImage(xex_addr, xex_length, xe_xex1_devkit_key);
+        if (result_code) {
+          XELOGE("XEX load failed with code {}", result_code);
+          return false;
+        }
       }
     }
   }

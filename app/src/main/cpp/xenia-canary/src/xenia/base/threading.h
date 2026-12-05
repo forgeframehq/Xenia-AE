@@ -51,6 +51,32 @@ class Fence {
     cond_.notify_all();
   }
 
+  // Wait for the Fence to be signaled, up to timeout. Returns true
+  // if signaled, false if the timeout elapsed. Used by subsystem Pause()
+  // calls that must not hang the caller (the Android main thread) forever
+  // when a worker cannot reach its pause fence.
+  bool WaitFor(std::chrono::milliseconds timeout) {
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto signal_state = ++signal_state_;
+    bool signaled = (signal_state & SIGMASK_) != 0;
+    if (!signaled) {
+      signaled = cond_.wait_for(lock, timeout, [this, &signal_state]() {
+        signal_state = signal_state_;
+        return (signal_state & SIGMASK_) != 0;
+      });
+    }
+    if (!signaled) {
+      signal_state_ = --signal_state;
+      return false;
+    }
+    if (signal_state == (1 | SIGMASK_)) {
+      signal_state_ = 0;
+    } else {
+      signal_state_ = --signal_state;
+    }
+    return true;
+  }
+
   // Wait for the Fence to be signaled. Clears the signal on return.
   void Wait() {
     std::unique_lock<std::mutex> lock(mutex_);
@@ -116,6 +142,10 @@ void SyncMemory();
 // Sleeps the current thread for at least as long as the given duration.
 void Sleep(std::chrono::microseconds duration);
 void NanoSleep(int64_t ns);
+// Like NanoSleep but trades a brief busy-wait tail for sub-millisecond
+// precision. Use only where wake-up jitter would miss a frame budget; the
+// spin costs CPU.
+void NanoSleepPrecise(int64_t ns);
 template <typename Rep, typename Period>
 void Sleep(std::chrono::duration<Rep, Period> duration) {
   Sleep(std::chrono::duration_cast<std::chrono::microseconds>(duration));
@@ -488,6 +518,14 @@ class Thread : public WaitHandle {
   // The state of the thread object becomes signaled, releasing any other
   // threads that had been waiting for the thread to terminate.
   virtual void Terminate(int exit_code) = 0;
+
+#if XE_PLATFORM_AX360E
+  // PC at which this thread was interrupted when the suspend signal
+  // was delivered, or 0 if unknown. Only meaningful while the thread is
+  // suspended via the posix signal mechanism. Used by the Android savestate
+  // logic to tell whether a thread stopped in guest JIT code or in host code.
+  virtual uint64_t suspended_interrupted_pc() const { return 0; }
+#endif
 
  protected:
   std::string name_;

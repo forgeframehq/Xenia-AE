@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">Getar Ponsel</string>
+
+    <string name="save_state">Simpan Status</string>
+    <string name="load_state">Muat Status</string>
+    <string name="delete_state">Hapus Status</string>
+    <string name="slot">Slot</string>
+    <string name="empty">Kosong</string>
+    <string name="saving">Menyimpan...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Menjeda...</string>
+    <string name="resuming">Melanjutkan...</string>
+    <string name="frozen">Membeku</string>
+    <string name="failed">Gagal</string>
+
+    <string name="console_settings">Pengaturan Konsol</string>
+    <string name="xbox_settings">Pengaturan Xbox</string>
+    <string name="xbox_settings_profiles_hint">Gamertag: buat, ganti nama, hapus, dan masuk saat boot</string>
+    <string name="xbox_settings_console_hint">Pengaturan bahasa, wilayah, dan audio/video (seluruh konsol)</string>
+    <string name="profiles">Profil</string>
+    <string name="profile_create">Buat Profil</string>
+    <string name="profile_rename">Ganti Nama</string>
+    <string name="profile_delete">Hapus</string>
+    <string name="profile_delete_confirm">Hapus profil \"%s\"? Data simpanan dan datanya akan hilang.</string>
+    <string name="profile_auto_login">Masuk saat boot</string>
+    <string name="profile_none">Tidak ada</string>
+    <string name="profile_empty_list">Tidak ada profil</string>
+    <string name="profile_invalid_gamertag">Gamertag tidak valid: harus diawali huruf dan hanya berisi huruf, angka, dan spasi tunggal (maks. 15 karakter)</string>
+    <string name="profile_op_failed">Operasi gagal</string>
+    <string name="profile_unreadable">(tidak dapat dibaca)</string>
+
+    <string name="xcs_cat_user">Pengguna</string>
+    <string name="xcs_cat_video">Video</string>
+    <string name="xcs_cat_audio">Audio</string>
+    <string name="xcs_cat_network">Jaringan</string>
+    <string name="xcs_language">Bahasa</string>
+    <string name="xcs_country">Negara</string>
+    <string name="xcs_av_region">Region AV</string>
+    <string name="xcs_resolution">Resolusi (HDMI)</string>
+    <string name="xcs_widescreen">Layar Lebar</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Latensi Rendah (tidak didukung)</string>
+    <string name="xcs_music_volume">Volume Musik</string>
+    <string name="xcs_mac_address">Alamat MAC</string>
+    <string name="xcs_mac_format">Format: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>Inggris</item>
+        <item>Jepang</item>
+        <item>Jerman</item>
+        <item>Prancis</item>
+        <item>Spanyol</item>
+        <item>Italia</item>
+        <item>Korea</item>
+        <item>Mandarin Tradisional</item>
+        <item>Portugis</item>
+        <item>Polandia</item>
+        <item>Rusia</item>
+        <item>Swedia</item>
+        <item>Turki</item>
+        <item>Norwegia</item>
+        <item>Belanda</item>
+        <item>Mandarin Sederhana</item>
+    </string-array>
+
+    <string name="es_config">Konfigurasi</string>
+    <string name="es_config_defaults_date">Tanggal Default</string>
+    <string name="es_gpu_anisotropic_override">Override Anisotropik</string>
+    <string name="es_gpu_async_shader_compilation">Kompilasi Shader Asinkron</string>
+    <string name="es_gpu_depth_bias_shader_offset">Offset Shader Bias Kedalaman</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Ambang Skala Resolusi Gambar</string>
+    <string name="es_gpu_force_depth_clamp">Paksa Depth Clamp</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Resolve Gamma Decode Pwl</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Gamma Render Target Sebagai Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU Tekstur 3d Ke 2d</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">Jangan Buang Stensil Di Pipeline Transfer</string>
+    <string name="es_gpu_occlusion_query">Kueri Oklusi</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Ambang Bawah Kueri Oklusi Palsu</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Ambang Atas Kueri Oklusi Palsu</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Rentang Kueri Oklusi Querybatch Palsu</string>
+    <string name="es_gpu_occlusion_query_saturation">Saturasi Kueri Oklusi</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Offset Setengah Piksel Resolve Readback</string>
+    <string name="es_gpu_resolve_check_number_format">Periksa Format Angka Resolve</string>
+    <string name="es_gpu_tiled_shared_memory">Memori Bersama Tile</string>
+    <string name="es_general_priority_class">Kelas Prioritas</string>
+    <string name="es_general_recent_titles_entry_amount">Jumlah Entri Judul Terbaru</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">Perbaikan Ground AC6</string>
+    <string name="es_kernel_console_type">Tipe Konsol</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Catat Panggilan Kernel Frekuensi Tinggi</string>
+    <string name="es_memory_scribble_heap_value">Nilai Heap Scribble</string>
+    <string name="es_ui_font_size">Ukuran Font</string>
+    <string name="es_ui_fps_overlay_position">Posisi Overlay FPS</string>
+    <string name="es_ui_show_fps_overlay">Tampilkan Overlay FPS</string>
+    <string name="es_ui_window_size_x">Ukuran Jendela X</string>
+    <string name="es_ui_window_size_y">Ukuran Jendela Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Resolusi Tampilan Internal Kustom X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Resolusi Tampilan Internal Kustom Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Thread Pembuatan Pipeline Vulkan</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Workaround Penggunaan Ulang Semaphore Vulkan</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 Aktifkan Sinkronisasi Stack Host Guest</string>
+    <string name="es_a64_a64_max_stackpoints">A64 Maks Stackpoints</string>
+
+    <string name="es_hint_apu_xma_decoder">Versi decoder yang digunakan untuk memproses audio XMA.\nGunakan: [fake, master, old, new]\nfake:\nTidak ada audio yang akan didekode.\nmaster:\nVersi decoder persis seperti versi dasar Xenia.\nold:\nDecoder berdasarkan versi master decoder dengan beberapa perbaikan.\nnew:\nVersi decoder baru. Memberikan stabilitas tertinggi, tetapi belum selesai.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Menonaktifkan optimasi Context Promotion, mungkin diperlukan untuk beberapa game olahraga, tetapi akan mengurangi kinerja.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Menonaktifkan penyimpanan catatan instruksi yang dipanggil/akses mmio.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">Menonaktifkan penerjemahan instruksi prefetch/flush cache ppc menjadi instruksi prefetch/flush cache host. Ini dapat meningkatkan kinerja karena instruksi ini ditulis dengan mempertimbangkan cache Xbox 360, dan prosesor modern melakukan prefetch otomatis sendiri.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">membuang hir terjemahan</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">Keluarkan pemeriksaan rentang MMIO inline untuk semua muatan/penyimpanan I32 alih-alih mengandalkan deteksi MMIO berbasis pengecualian.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Menggunakan informasi yang dikumpulkan melalui record_mmio_access_exceptions untuk mengeluarkan penyimpanan khusus yang lebih cepat daripada menjebak pengecualian</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Aktifkan pra-kompilasi fungsi tamu yang kita tahu telah dipanggil/yang kita kenali sebagai fungsi melalui heuristik sederhana, bagus untuk menemukan kesalahan/pengujian stres dengan JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">Untuk penggunaan pengembang guna menganalisis kualitas kode yang dihasilkan, tidak dimaksudkan untuk debugging kode yang sebenarnya</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">Tidak menghasilkan kode untuk instruksi trap powerpc, dapat menghasilkan kinerja yang lebih baik pada game yang agresif memeriksa dengan trap.</string>
+    <string name="es_hint_cpu_no_reserved_ops">Untuk menguji apakah game mungkin memiliki balapan dengan implementasi muat/simpan cadangan yang rusak</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Izinkan evaluasi konstanta float, dapat menghasilkan hasil yang salah dan merusak matematika game</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">Untuk alamat tamu, catat apakah ada akses mmio yang terdeteksi untuk mereka. Info ini kemudian dapat digunakan pada peluncuran berikutnya untuk menginstruksikan rekompiler mengeluarkan pemeriksaan</string>
+    <string name="es_hint_cpu_writable_code_segments">Memungkinkan program menulis ke segmen kodenya sendiri di memori.</string>
+    <string name="es_hint_config_defaults_date">Jangan ubah - versi internal dari nilai default di konfigurasi, untuk pembaruan mulus jika nilai default opsi apa pun diubah.</string>
+    <string name="es_hint_gpu_anisotropic_override">Memaksa penyaringan anisotropik (AF) untuk tekstur yang memenuhi syarat.\nNilai lebih tinggi menjaga tekstur tetap tajam pada sudut miring dengan mengorbankan bandwidth GPU, meskipun sebagian besar GPU dapat menangani hingga 16x dengan baik.\nDalam kasus yang jarang terjadi, memaksa AF dapat menimbulkan artefak visual.\n-1 = Tanpa override\n0 = Nonaktifkan penyaringan anisotropik\n1 = Paksa penyaringan anisotropik 1x\n2 = Paksa penyaringan anisotropik 2x\n3 = Paksa penyaringan anisotropik 4x\n4 = Paksa penyaringan anisotropik 8x\n5 = Paksa penyaringan anisotropik 16x</string>
+    <string name="es_hint_gpu_async_shader_compilation">Kompilasi shader dan buat pipeline secara asinkron di thread latar belakang. Menghilangkan stutter kompilasi shader tetapi dapat menyebabkan artefak rendering singkat saat pipeline sedang dibuat. Saat dinonaktifkan, pipeline dibuat secara sinkron yang menyebabkan stutter tetapi tanpa artefak visual.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Arahkan gambar render target host decal dengan polygon offset melalui kedalaman shader. Ini menghindari Z-fighting pada game yang mengandalkan nilai bias kedalaman kecil yang tidak dapat direproduksi dengan andal oleh bias kedalaman fungsi tetap host. Ini kemungkinan menyebabkan penalti kinerja kecil, tetapi biayanya minimal jika hanya sebagian kecil pemandangan yang terpengaruh.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Pitch permukaan dalam piksel pada atau di bawah render target dilewati agar tidak diperbesar oleh draw_resolution_scale_x/y. 0 menonaktifkannya.\nPermukaan offscreen kecil seperti buffer bloom atau depth of field sering rusak saat diperbesar dan menjaganya tetap native menghindari hal itu. Pitch dibandingkan setelah penyelarasan ke tile EDRAM 80 piksel, jadi lebih suka nilai konservatif, hanya setinggi yang dibutuhkan efek yang rusak.\nHanya render target host.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Gunakan depth clamping host alih-alih kliping bidang dekat dan jauh saat kliping tamu diaktifkan. Kliping X/Y/W tidak terpengaruh. Di Vulkan, ini memerlukan dukungan depthClamp.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">Selama resolve warna MSAA 8_8_8_8_GAMMA, rata-ratakan sampel dalam ruang linier alih-alih merata-ratakan nilai gamma PWL yang dikodekan secara langsung.\nIni terpisah dari gamma_render_target_as_unorm16. Ini hanya berlaku saat resolve shader penuh membaca sumber warna EDRAM 8_8_8_8_GAMMA. Destinasi 8_8_8_8 yang kompatibel ditulis kembali sebagai gamma PWL.\nBiarkan aktif untuk game yang terlihat terlalu terang setelah resolve gamma MSAA. Nonaktifkan hanya jika menyebabkan regresi khusus judul.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">Saat host tidak dapat menulis piksel 8 bit per komponen dengan pengodean gamma linier sepotong-sepotong secara langsung dengan blending yang benar, gunakan format unsigned normalized 16-bit, jika didukung, untuk blending format render target 8_8_8_8_GAMMA yang benar secara konseptual dalam ruang warna linier. Sangat meningkatkan akurasi untuk format ini, tetapi dapat mengakibatkan biaya penyalinan render target jika game beralih antara tampilan 8_8_8_8_GAMMA dan 8_8_8_8 untuk render target EDRAM yang sama.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Tangani shader yang mengambil sampel tekstur 3D sebagai 2D dengan membuat tekstur 2D dari slice 0 memori tamu.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Memungkinkan game membaca data dari halaman yang ditandai sebagai tanpa akses.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Lewati pembuangan bit stensil di pipeline transfer render target. Dapat meningkatkan kinerja di beberapa GPU.</string>
+    <string name="es_hint_gpu_occlusion_query">Mengontrol perilaku kueri oklusi perangkat keras untuk EVENT_WRITE_ZPD.\nDigunakan untuk efek seperti lens flare, culling objek, dan auto-exposure.\nfake: Tulis hasil palsu tanpa bertanya ke GPU. Aman untuk sebagian besar game,\nmeskipun beberapa efek mungkin terlihat sedikit salah.\nfast: Tanyakan ke GPU tetapi jangan tunggu jawabannya. Menulis hasil\ncache segera dan memperbaruinya saat GPU menyusul.\nHasil cache cenderung ke arah terlihat saat menebak. (default)\nfast-alt: Varian mode fast yang menyimpan hasil nol cache untuk\nlaporan yang belum diselesaikan. Dapat meningkatkan efek yang mengandalkan\nvisibilitas presisi, tetapi mungkin kurang stabil untuk culling oklusi.\nstrict: Tanyakan ke GPU dan tunggu hasil asli sebelum melanjutkan.\nPaling akurat, tetapi mungkin sedikit kurang performa.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Ujung bawah nilai jumlah sampel palsu yang ditulis pada EVENT_WRITE_ZPD saat kueri oklusi asli dinonaktifkan.\n-1 tidak menulis apa pun, mengakibatkan beberapa game macet dan menggantung.\n0 berarti hasil palsu tetap sepenuhnya teroklusi.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Ujung atas nilai jumlah sampel palsu yang ditulis pada EVENT_WRITE_ZPD saat kueri oklusi asli dinonaktifkan.\nJaga lebih tinggi dari occlusion_query_fake_lower_threshold.\nDiabaikan jika occlusion_query_fake_lower_threshold adalah -1.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">Rentang nilai jumlah sampel palsu untuk ditelusuri bagi judul yang menggunakan standar D3D QueryBatch sebelum kembali ke occlusion_query_fake_lower_threshold.\nIni tidak boleh diubah dari nilai default 0 (dinonaktifkan) kecuali diperlukan untuk judul tertentu.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Kompres jumlah sampel kueri oklusi yang lebih tinggi sebelum writeback tamu.\nIni dapat berguna jika efek seperti lens flare tampak terlalu kuat.\n1.0 = perilaku default\n0.0 = runtuhkan semua jumlah sampel bukan nol menjadi 1\nNilai sekitar 0.90 adalah titik awal yang baik untuk penyesuaian halus.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">Saat penskalaan resolusi dan resolve readback diaktifkan, downscaling resolve menyimpan satu supersample dari setiap blok piksel berskala.\nIni memilih pusat blok alih-alih sudut kiri atas, yang bisa lebih dekat dengan tempat GPU akan mengambil sampel piksel asli, dan dapat membantu fitur tipis dan cakupan tepi.\nKedua pilihan memberikan nilai render asli, tetapi keduanya dapat berbeda di tempat tepi geometri jatuh di dalam blok piksel.\nIni penting saat CPU membaca resolve sebagai data alih-alih gambar, seperti untuk readback koreksi gamma, pemeriksaan oklusi, dan buffer GPU yang digunakan kembali nanti di frame.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Mensyaratkan format angka tujuan cocok sebelum menggunakan resolve warna cepat.\nResolve cepat menyalin bit EDRAM persis. Jika judul me-resolve data warna unsigned ke tujuan signed atau integer, mengaktifkan ini memaksa resolve penuh di shader sehingga tujuan dikemas ulang.</string>
+    <string name="es_hint_gpu_target_trace_file">Menentukan file trace yang akan dimuat.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Aktifkan sumber daya tiled/sparse untuk dukungan ruang alamat besar yang efisien. Nonaktifkan untuk kompatibilitas debugger grafis.</string>
+    <string name="es_hint_gpu_trace_dump_path">Jalur keluaran untuk file yang dibuang.</string>
+    <string name="es_hint_general_allow_game_relative_writes">Tidak berguna untuk non-pengembang. Memungkinkan kode menulis ke jalur relatif terhadap game://. Digunakan untuk menghasilkan data pengujian untuk dibandingkan dengan perangkat keras asli.</string>
+    <string name="es_hint_general_controller_hotkeys">Tombol pintas untuk kontroler Xbox dan PS.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Memungkinkan pengguna menonaktifkan perilaku di mana klik ganda cepat menyebabkan Xenia memasuki mode layar penuh.</string>
+    <string name="es_hint_general_priority_class">Memaksa Xenia menggunakan prioritas proses yang berbeda dari default. Ini dapat memengaruhi kinerja dan menyebabkan bug tak terduga. Nilai yang mungkin: 0 - Normal, 1 - Di atas normal, 2 - Tinggi</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Memungkinkan pengguna menentukan berapa banyak judul yang disimpan dalam daftar judul yang baru dimainkan.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">Ini memperbaiki(menyembunyikan) masalah ground hitam di AC6. Gunakan hanya di AC6. Dapat menyebabkan masalah di judul lain.</string>
+    <string name="es_hint_hid_guide_button">Teruskan penekanan tombol guide ke tamu.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Aktifkan Inisialisasi Avatar\nHanya setel true saat menguji game Avatar. Game tertentu dapat crash karena membutuhkan implementasi avatar lengkap.</string>
+    <string name="es_hint_kernel_console_type">Pengidentifikasi Tipe Konsol: -1 - Retail, 0 - Development Kit, 1 - Test Kit</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">Catat panggilan kernel dengan tag kHighFrequency.</string>
+    <string name="es_hint_memory_scribble_heap_value">Nilai yang digunakan untuk mengisi semua memori heap yang dialokasikan. 0 - Nilai acak. Rentang valid: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Paksa pemasangan devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">Aktifkan pemasangan memory unit (MU)</string>
+    <string name="es_hint_ui_custom_font_path">Memungkinkan pengguna memuat font kustom dan menggunakannya alih-alih font default.</string>
+    <string name="es_hint_ui_font_size">Memungkinkan pengguna mengatur ukuran font kustom.</string>
+    <string name="es_hint_ui_fps_overlay_position">Posisi overlay FPS: 0 = kiri atas, 1 = kanan atas, 2 = kiri bawah, 3 = kanan bawah.</string>
+    <string name="es_hint_ui_show_fps_overlay">Tampilkan overlay frame rate yang digambar dengan ImGui.</string>
+    <string name="es_hint_ui_window_size_x">Lebar jendela Xenia</string>
+    <string name="es_hint_ui_window_size_y">Tinggi jendela Xenia</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Lebar kustom. Lihat internal_display_resolution. Rentang 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Tinggi kustom. Lihat internal_display_resolution. Rentang 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Driver Kustom Paksa Jam Maksimum</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Jalur Pustaka Driver Kustom</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Jumlah thread yang digunakan untuk pembuatan pipeline grafis. -1 untuk menghitung otomatis (75% dari inti CPU logis), angka positif untuk menentukan jumlah thread secara eksplisit (hingga jumlah inti CPU logis), 0 untuk menonaktifkan pembuatan pipeline multithread.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Tunggu antrean presentasi idle sebelum setiap frame untuk mencegah penggunaan ulang semaphore. Dapat memperbaiki masalah rendering tetapi menyebabkan kehilangan kinerja yang signifikan.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Mencatat entri untuk pemetaan stack tamu/host di awal fungsi dan memeriksa masuk ulang di titik kembali. Memiliki sedikit dampak kinerja, tetapi memperbaiki crash di game yang menggunakan setjmp/longjmp.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Jumlah maksimum pemetaan stack host-&gt;guest yang dapat kita catat.</string>
+
+    <string name="edit_custom_config">Edit Konfigurasi Kustom</string>
+    <string name="game_patches">Patch Game</string>
+    <string name="patches_no_match">Tidak ada patch yang ditemukan untuk game ini</string>
+    <string name="apply">Terapkan</string>
+    <string name="game_info">Info Game</string>
+    <string name="patch_settings_saved">Pengaturan patch disimpan</string>
+
+    <string name="es_apu_xma_decoder">Dekoder Xma</string>
+    <string name="es_cpu_disable_context_promotion">Nonaktifkan Promosi Konteks</string>
+    <string name="es_cpu_disable_instruction_infocache">Nonaktifkan Infocache Instruksi</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Nonaktifkan Prefetch dan Cachecontrol</string>
+    <string name="es_cpu_dump_translated_hir_functions">Dump Fungsi HIR yang Diterjemahkan</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Keluarkan Pemeriksaan MMIO Inline</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Keluarkan Penyimpanan Sadar MMIO untuk Alamat Pengecualian Tercatat</string>
+    <string name="es_cpu_enable_early_precompilation">Aktifkan Pra-kompilasi Awal</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Optimasi Penuh Bahkan dengan Debug</string>
+    <string name="es_cpu_ignore_trap_instructions">Abaikan Instruksi Trap</string>
+    <string name="es_cpu_no_reserved_ops">Tidak Ada Operasi Tertahan</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Izinkan Evaluasi Konstanta Float</string>
+    <string name="es_cpu_record_mmio_access_exceptions">Catat Pengecualian Akses MMIO</string>
+    <string name="es_cpu_writable_code_segments">Segmen Kode yang Dapat Ditulis</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU Izinkan Rentang Upload Tidak Valid</string>
+    <string name="es_gpu_target_trace_file">File Jejak Target</string>
+    <string name="es_gpu_trace_dump_path">Jalur Dump Jejak</string>
+    <string name="es_general_allow_game_relative_writes">Izinkan Penulisan Relatif Game</string>
+    <string name="es_general_controller_hotkeys">Tombol Pintas Kontroler</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Nonaktifkan Layar Penuh Klik Ganda</string>
+    <string name="es_hid_guide_button">Tombol Panduan</string>
+    <string name="es_kernel_allow_avatar_initialization">Izinkan Inisialisasi Avatar</string>
+    <string name="es_storage_force_mount_devkit">Paksa Pasang Devkit</string>
+    <string name="es_storage_mount_memory_unit">Pasang Unit Memori</string>
+    <string name="es_ui_custom_font_path">Jalur Font Kustom</string>
+
     <string name="_default">Default</string>
     <string name="driver_library_path_dialog_add_hint">Tambahkan Driver Kustom (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">Jalur Pustaka Driver Kustom</string>

@@ -10,7 +10,6 @@
 #include "xenia/kernel/xthread.h"
 
 #if !XE_PLATFORM_WIN32
-#include <pthread.h>
 #include <signal.h>
 #endif
 
@@ -25,6 +24,10 @@
 #include "xenia/kernel/kernel_state.h"
 #include "xenia/kernel/user_module.h"
 #include "xenia/kernel/xboxkrnl/xboxkrnl_threading.h"
+#include "xenia/kernel/xobject.h"
+#if XE_PLATFORM_AX360E
+#include "xenia/cpu/backend/a64/a64_backend.h"
+#endif
 
 DEFINE_bool(ignore_thread_priorities, false,
             "Ignores game-specified thread priorities.", "Kernel");
@@ -47,6 +50,18 @@ const uint32_t XAPC::kDummyKernelRoutine;
 const uint32_t XAPC::kDummyRundownRoutine;
 
 using namespace xe::literals;
+
+#if XE_PLATFORM_AX360E
+static thread_local std::jmp_buf* tls_fiber_reentry_jmpbuf = nullptr;
+
+static void fiber_reentry_terminate_handler() {
+  if (tls_fiber_reentry_jmpbuf) {
+    std::longjmp(*tls_fiber_reentry_jmpbuf, 1);
+  }
+  //
+  std::abort();
+}
+#endif
 
 uint32_t next_xthread_id_ = 0;
 
@@ -181,26 +196,30 @@ static uint8_t GetFakeCpuNumber(uint8_t proc_mask) {
 void XThread::InitializeGuestObject() {
   auto guest_thread = guest_object<X_KTHREAD>();
   auto thread_guest_ptr = guest_object();
-  guest_thread->header.type = 6;
+  guest_thread->header.type = X_OBJECT_TYPES::ThreadObject;
   guest_thread->suspend_count =
       (creation_params_.creation_flags & X_CREATE_SUSPENDED) ? 1 : 0;
 
-  guest_thread->unk_10 = (thread_guest_ptr + 0x10);
-  guest_thread->unk_14 = (thread_guest_ptr + 0x10);
+  guest_thread->mutants_list.flink_ptr = (thread_guest_ptr + 0x10);
+  guest_thread->mutants_list.blink_ptr = (thread_guest_ptr + 0x10);
+
+  auto timer_wait_header_list_entry = memory()->HostToGuestVirtual(
+      &guest_thread->wait_timeout_timer.header.wait_list);
   guest_thread->wait_timeout_block.wait_list_entry.flink_ptr =
-      thread_guest_ptr + 0x20;
+      timer_wait_header_list_entry;
   guest_thread->wait_timeout_block.wait_list_entry.blink_ptr =
-      thread_guest_ptr + 0x20;
+      timer_wait_header_list_entry;
   guest_thread->wait_timeout_block.thread = thread_guest_ptr;
-  uint32_t v6 = thread_guest_ptr + 0x18;
-  guest_thread->wait_timeout_block.wait_result_xstatus = 0x0100;
-  guest_thread->wait_timeout_block.wait_type = 0x0201;
-  guest_thread->wait_timeout_block.object = v6;
+  guest_thread->wait_timeout_block.object =
+      memory()->HostToGuestVirtual(&guest_thread->wait_timeout_timer);
+  guest_thread->wait_timeout_block.wait_result_xstatus = X_STATUS_TIMEOUT;
+  guest_thread->wait_timeout_block.wait_type = X_KWAIT_REASON::WaitAny;
+
   guest_thread->stack_base = (this->stack_base_);
   guest_thread->stack_limit = (this->stack_limit_);
   guest_thread->stack_kernel = (this->stack_base_ - 240);
   guest_thread->tls_address = (this->tls_dynamic_address_);
-  guest_thread->thread_state = 0;
+  guest_thread->thread_state = KTHREAD_STATE_INITIALIZED;
   uint32_t process_info_block_address =
       creation_params_.guest_process ? creation_params_.guest_process
                                      : this->kernel_state_->GetTitleProcess();
@@ -245,7 +264,8 @@ void XThread::InitializeGuestObject() {
   guest_thread->last_error = 0;
   guest_thread->unk_154.blink_ptr = v9 + 340;
   guest_thread->creation_flags = this->creation_params_.creation_flags;
-  guest_thread->unk_17C = 1;
+  // According to nukernel.
+  // guest_thread->host_xthread_stash = reinterpret_cast<void*>(this);
 
   /*
    * not doing this right at all! we're not using our threads context, because
@@ -386,6 +406,28 @@ X_STATUS XThread::Create() {
   // Exports use this to get the kernel.
   thread_state_->context()->kernel_state = kernel_state_;
 
+#if XE_PLATFORM_AX360E
+  // Enable the JIT guest-function-entry savestate park check for real
+  // guest threads only. Host threads that run guest code (audio / command
+  // processor workers) must never self-park: the savestate freeze tracks and
+  // thaws only guest threads, so a parked host worker would stay suspended
+  // forever and deadlock audio/graphics pause+restore.
+  if (guest_thread_) {
+    auto* a64b = static_cast<cpu::backend::a64::A64Backend*>(
+        kernel_state()->processor()->backend());
+    a64b->BackendContextForGuestContext(thread_state_->context())
+        ->savestate_park_flag_addr =
+        &cpu::backend::a64::A64Backend::g_savestate_park_flag;
+  }
+#elif XE_PLATFORM_WIN32
+  // (Windows) x64 后端同款协作停靠:真 guest 线程置可停靠,宿主 worker
+  // 保持 park_flag_addr 为 null(永不停靠)。经 Backend 虚接口分发。
+  if (guest_thread_) {
+    kernel_state()->processor()->backend()->savestate_thread_set_parkable(
+        thread_state_->context());
+  }
+#endif
+
   uint8_t cpu_index = GetFakeCpuNumber(
       static_cast<uint8_t>(creation_params_.creation_flags >> 24));
 
@@ -413,6 +455,24 @@ X_STATUS XThread::Create() {
 
   params.stack_size = 16_MiB;  // Allocate a big host stack.
   thread_ = xe::threading::Thread::Create(params, [this]() {
+#if XE_PLATFORM_AX360E
+    // Keep the XThread object alive until this host thread is completely
+    // done. On POSIX platforms XThread::Exit() releases the last handle and
+    // then still needs to run xe::threading::Thread::Exit() (self-terminate,
+    // which locks members of the threading wrapper). Without this extra
+    // reference the object could be deleted right after ReleaseHandle(),
+    // causing "pthread_mutex_lock called on a destroyed mutex".
+    // The reference is dropped when leaving this lambda, including stack
+    // unwinding triggered by pthread_exit() on thread termination.
+    // Not needed on Windows: Thread::Exit() is ExitThread() there and never
+    // touches the object after ReleaseHandle().
+    struct HostThreadLifetimeGuard {
+      XThread* t;
+      explicit HostThreadLifetimeGuard(XThread* t) : t(t) { t->Retain(); }
+      ~HostThreadLifetimeGuard() { t->Release(); }
+    } lifetime_guard(this);
+#endif
+
     // Set thread ID override. This is used by logging.
     xe::threading::set_current_thread_id(handle());
 
@@ -471,6 +531,45 @@ X_STATUS XThread::Create() {
 X_STATUS XThread::Exit(int exit_code) {
   // This may only be called on the thread itself.
   assert_true(XThread::GetCurrentThread() == this);
+  // Diagnostic: threads have been observed exiting wholesale right
+  // after a pause/resume thaw, leaving a screen-frozen game. Log the guest
+  // call site (LR): LR in GAME code = the game decided to exit (trace its
+  // condition); LR in the kernel/xapi startup shim = the thread function
+  // RETURNED (replay unwound early - stack/return-path corruption).
+  {
+    auto* exit_context = thread_state_ ? thread_state_->context() : nullptr;
+    if (exit_context) {
+      const uint32_t exit_lr = static_cast<uint32_t>(exit_context->lr);
+      const uint32_t exit_r1 = static_cast<uint32_t>(exit_context->r[1]);
+      const uint32_t exit_r3 = static_cast<uint32_t>(exit_context->r[3]);
+      const uint32_t exit_r4 = static_cast<uint32_t>(exit_context->r[4]);
+      XELOGI(
+          "XThread {:08X} '{}' exiting (code {}) at guest LR={:08X} "
+          "r1={:08X} r3={:08X} r4={:08X}",
+          handle(), name(), exit_code, exit_lr, exit_r1, exit_r3, exit_r4);
+      // Hex of the call site for offline disassembly.
+      if (exit_lr >= 16) {
+        const uint32_t dump_va = exit_lr - 16;
+        const auto* code_bytes =
+            kernel_state()->memory()->TranslateVirtual<const uint8_t*>(
+                dump_va);
+        if (code_bytes) {
+          XELOGI(
+              "XThread {:08X} exit-site code {:08X}: "
+              "{:02X}{:02X}{:02X}{:02X} {:02X}{:02X}{:02X}{:02X} "
+              "{:02X}{:02X}{:02X}{:02X} {:02X}{:02X}{:02X}{:02X}",
+              handle(), dump_va, code_bytes[0], code_bytes[1], code_bytes[2],
+              code_bytes[3], code_bytes[4], code_bytes[5], code_bytes[6],
+              code_bytes[7], code_bytes[8], code_bytes[9], code_bytes[10],
+              code_bytes[11], code_bytes[12], code_bytes[13], code_bytes[14],
+              code_bytes[15]);
+        }
+      }
+    } else {
+      XELOGI("XThread {:08X} '{}' exiting (code {})", handle(), name(),
+             exit_code);
+    }
+  }
   // TODO(chrispy): not sure if this order is correct, should it come after
   // apcs?
   auto kthread = guest_object<X_KTHREAD>();
@@ -507,23 +606,22 @@ X_STATUS XThread::Exit(int exit_code) {
   xe::Profiler::ThreadExit();
 
   running_ = false;
-  // ReleaseHandle() must NOT be called before Thread::Exit(). If refcount hits
-  // zero here, ~XThread() runs synchronously, deleting the PosixThread and its
-  // state_mutex_ — but Terminate() (called inside Thread::Exit) still needs to
-  // lock state_mutex_. Register ReleaseHandle as a pthread cleanup handler so
-  // it fires after pthread_exit() inside Terminate(), not before.
-  pthread_cleanup_push([](void* arg) {
-    static_cast<XThread*>(arg)->ReleaseHandle();
-  }, this);
+#if XE_PLATFORM_AX360E
+  // Balance the HostThreadLifetimeGuard reference taken in the host thread
+  // routine, keeping the object alive through the Thread::Exit() call below.
+  Retain();
+#endif
+  ReleaseHandle();
 
   // NOTE: this does not return!
   xe::threading::Thread::Exit(exit_code);
-
-  pthread_cleanup_pop(1);  // unreachable; balances push above
   return X_STATUS_SUCCESS;
 }
 
 X_STATUS XThread::Terminate(int exit_code) {
+  // Diagnostic: catch terminations.
+  XELOGI("XThread {:08X} '{}' TERMINATED (code {})", handle(), name(),
+         exit_code);
   // TODO(benvanik): inform the profiler that this thread is exiting.
 
   // Set exit code.
@@ -536,13 +634,13 @@ X_STATUS XThread::Terminate(int exit_code) {
 
   running_ = false;
   if (XThread::IsInThread(this)) {
-    // Same ordering hazard as XThread::Exit() — defer ReleaseHandle until
-    // after pthread_exit() fires inside Terminate().
-    pthread_cleanup_push([](void* arg) {
-      static_cast<XThread*>(arg)->ReleaseHandle();
-    }, this);
+#if XE_PLATFORM_AX360E
+    // Balance the HostThreadLifetimeGuard reference taken in the host thread
+    // routine, keeping the object alive through the Thread::Exit() call.
+    Retain();
+#endif
+    ReleaseHandle();
     xe::threading::Thread::Exit(exit_code);
-    pthread_cleanup_pop(1);  // unreachable; balances push above
   } else {
     thread_->Terminate(exit_code);
     ReleaseHandle();
@@ -583,23 +681,72 @@ void XThread::Execute() {
   // When Reenter() is called (e.g., by KeSetCurrentStackPointers), it
   // unwinds back here to re-enter at a new guest address.
   //
-  // On desktop Linux, C++ exceptions are used so that DWARF unwind info
-  // (registered for JIT code via __register_frame) allows proper
-  // destructor/RAII cleanup through both JIT and host C++ frames.
+  // On Linux, C++ exceptions are used so that DWARF unwind info (registered
+  // for JIT code via __register_frame) allows proper destructor/RAII cleanup
+  // through both JIT and host C++ frames.
   //
   // On Windows, setjmp/longjmp is used because MSVC's longjmp performs SEH
   // stack unwinding which already calls destructors.
-  //
-  // On AX360E (Android), setjmp/longjmp is used for the same reason as the
-  // exception-based approach was found unreliable there: __register_frame
-  // registered unwind info for JIT frames is not always found by the
-  // unwinder, causing an uncaught FiberReentryException crash on games that
-  // exercise this path (e.g. Halo 3). Guest JIT frames never have C++
-  // destructors, and the host frames between Execute() and the JIT call
-  // site hold no RAII guards across the boundary, so skipping unwind there
-  // is safe.
   uint32_t next_address;
-#if !XE_PLATFORM_WIN32 && !XE_PLATFORM_AX360E
+#if XE_PLATFORM_AX360E
+    // FiberReentryException has a low chance of not being caught, causing termination after.
+    // avoid error "terminating due to uncaught exception of type xe::kernel::FiberReentryException"
+
+    auto old_terminate = std::set_terminate(fiber_reentry_terminate_handler);
+    tls_fiber_reentry_jmpbuf = &reentry_jmp_buf_;
+
+    if (setjmp(reentry_jmp_buf_) == 0) {
+      try {
+        exit_code = static_cast<int>(kernel_state()->processor()->Execute(
+            thread_state_, address, args.data(), args.size()));
+        next_address = 0;
+      } catch (const FiberReentryException& e) {
+#if XE_PLATFORM_LINUX
+        // Ensure SIGRTMIN (used for thread suspend) is not left blocked.
+        sigset_t set;
+        sigemptyset(&set);
+        sigaddset(&set, SIGRTMIN);
+        pthread_sigmask(SIG_UNBLOCK, &set, nullptr);
+#endif
+        next_address = e.address;
+      }
+    }
+    else {
+      XELOGW("XThread::Execute longjmp FALLBACK: thread='{}', next_addr={:08X}",
+             thread_name_, pending_reenter_address_);
+      next_address = pending_reenter_address_;
+      pending_reenter_address_ = 0;
+    }
+
+    while (next_address != 0) {
+      if (setjmp(reentry_jmp_buf_) == 0) {
+        try {
+          kernel_state()->processor()->ExecuteRaw(thread_state_, next_address);
+          next_address = 0;
+          if (want_exit_code) {
+            exit_code = static_cast<int>(thread_state_->context()->r[3]);
+          }
+        } catch (const FiberReentryException& e) {
+#if XE_PLATFORM_LINUX
+          sigset_t set;
+          sigemptyset(&set);
+          sigaddset(&set, SIGRTMIN);
+          pthread_sigmask(SIG_UNBLOCK, &set, nullptr);
+#endif
+          next_address = e.address;
+        }
+      } else {
+        XELOGW("XThread::Execute longjmp FALLBACK: thread='{}', next_addr={:08X}",
+               thread_name_, pending_reenter_address_);
+        next_address = pending_reenter_address_;
+        pending_reenter_address_ = 0;
+      }
+    }
+
+    std::set_terminate(old_terminate);
+    tls_fiber_reentry_jmpbuf = nullptr;
+
+#elif !XE_PLATFORM_WIN32
   try {
     exit_code = static_cast<int>(kernel_state()->processor()->Execute(
         thread_state_, address, args.data(), args.size()));
@@ -634,13 +781,6 @@ void XThread::Execute() {
   }
 #else
   if (setjmp(reentry_jmp_buf_) != 0) {
-#if XE_PLATFORM_AX360E
-    // Ensure SIGRTMIN (used for thread suspend) is not left blocked.
-    sigset_t set;
-    sigemptyset(&set);
-    sigaddset(&set, SIGRTMIN);
-    pthread_sigmask(SIG_UNBLOCK, &set, nullptr);
-#endif
     next_address = reentry_address_;
   } else {
     exit_code = static_cast<int>(kernel_state()->processor()->Execute(
@@ -650,12 +790,6 @@ void XThread::Execute() {
 
   while (next_address != 0) {
     if (setjmp(reentry_jmp_buf_) != 0) {
-#if XE_PLATFORM_AX360E
-      sigset_t set;
-      sigemptyset(&set);
-      sigaddset(&set, SIGRTMIN);
-      pthread_sigmask(SIG_UNBLOCK, &set, nullptr);
-#endif
       next_address = reentry_address_;
     } else {
       kernel_state()->processor()->ExecuteRaw(thread_state_, next_address);
@@ -674,16 +808,19 @@ void XThread::Execute() {
 
 void XThread::Reenter(uint32_t address) {
   // Called when the game switches fiber stacks (e.g., via
-  // KeSetCurrentStackPointers in games like Forza Horizon 2 and Halo 3).
+  // KeSetCurrentStackPointers in games like Forza Horizon 2).
   // Must unwind through all frames between here and Execute().
-#if !XE_PLATFORM_WIN32 && !XE_PLATFORM_AX360E
+#if !XE_PLATFORM_WIN32
   // Throw a C++ exception that unwinds through JIT frames (using DWARF
   // .eh_frame info) and host frames (using compiler-generated DWARF),
   // calling destructors properly along the way.
+#if XE_PLATFORM_AX360E
+  pending_reenter_address_ = address;
+#endif
   throw FiberReentryException{address};
 #else
   reentry_address_ = address;
-  longjmp(reentry_jmp_buf_, 1);
+  std::longjmp(reentry_jmp_buf_, 1);
 #endif
 }
 
@@ -755,9 +892,13 @@ void XThread::SetPriority(int32_t increment) {
 }
 
 void XThread::CheckQuantumAndDecay() {
-  if (cvars::ignore_thread_priorities) return;
+  if (cvars::ignore_thread_priorities) {
+    return;
+  }
   // Real-time threads (current priority >= 0x12) don't decay on Xenon.
-  if (priority_ >= 18) return;
+  if (priority_ >= 18) {
+    return;
+  }
 
   uint64_t now = Clock::QueryHostUptimeMillis();
   uint64_t elapsed = now - quantum_start_ms_;
@@ -767,7 +908,9 @@ void XThread::CheckQuantumAndDecay() {
   // effective priority by exactly 1 and resets quantum.  We approximate
   // this by decaying 1 priority level per 20ms of elapsed wall-clock time.
   constexpr uint64_t kQuantumPeriodMs = 20;
-  if (elapsed < kQuantumPeriodMs) return;
+  if (elapsed < kQuantumPeriodMs) {
+    return;
+  }
 
   int32_t decay_steps = static_cast<int32_t>(elapsed / kQuantumPeriodMs);
   // On the first decay step, drain the accumulated priority boost as well.
@@ -792,7 +935,9 @@ void XThread::CheckQuantumAndDecay() {
 }
 
 void XThread::BoostOnWake(int32_t increment) {
-  if (cvars::ignore_thread_priorities) return;
+  if (cvars::ignore_thread_priorities) {
+    return;
+  }
 
   // Real-time threads (priority >= 0x12) just get their quantum reset.
   if (priority_ >= 18) {
@@ -916,6 +1061,17 @@ X_STATUS XThread::Resume(uint32_t* out_suspend_count) {
   uint32_t unused_host_suspend_count = 0;
 
 #if XE_PLATFORM_WIN32
+  // (Windows 修复) 与 posix 分支一致:读档恢复出的"已终止"线程没有宿主
+  // 线程(XThread::Restore 对 !is_running 的线程不创建 thread_),无判空
+  // 直接解引用会 AV —— 实测读档后 DW 主线程 NtResumeThread 一个存档时
+  // 已退出的 worker,顶层异常过滤器弹 "Unhandled Exception in Xenia"。
+  // 按 NT 语义返回 SUSPEND_COUNT_EXCEEDED,无副作用。
+  if (!thread_) {
+    if (out_suspend_count) {
+      *out_suspend_count = 0;
+    }
+    return X_STATUS_SUSPEND_COUNT_EXCEEDED;
+  }
   uint8_t previous_suspend_count =
       reinterpret_cast<std::atomic_uint8_t*>(&guest_thread->suspend_count)
           ->fetch_sub(1);
@@ -929,6 +1085,17 @@ X_STATUS XThread::Resume(uint32_t* out_suspend_count) {
     return X_STATUS_UNSUCCESSFUL;
   }
 #else
+  // A thread restored from a savestate as already-terminated has no
+  // host thread at all. Real NT semantics: resuming a terminated thread
+  // fails without side effects - and touching thread_/suspend_mutex_ here
+  // wedges the caller (observed: DW main thread parked forever in
+  // NtResumeThread on a dead-restored worker after loading a savestate).
+  if (!thread_) {
+    if (out_suspend_count) {
+      *out_suspend_count = 0;
+    }
+    return X_STATUS_SUSPEND_COUNT_EXCEEDED;
+  }
   // Use mutex to protect suspend_count access and coordinate with SelfSuspend.
   bool should_resume_host = false;
   {
@@ -953,6 +1120,13 @@ X_STATUS XThread::Resume(uint32_t* out_suspend_count) {
 }
 
 X_STATUS XThread::Suspend(uint32_t* out_suspend_count) {
+  // See Resume(): dead-restored threads have no host thread.
+  if (!thread_) {
+    if (out_suspend_count) {
+      *out_suspend_count = 0;
+    }
+    return X_STATUS_SUSPEND_COUNT_EXCEEDED;
+  }
   // this normally holds the apc lock for the thread, because it queues a kernel
   // mode apc that does the actual suspension
 
@@ -1009,6 +1183,26 @@ X_STATUS XThread::Delay(uint32_t processor_mode, uint32_t alertable,
   }
 
   timeout_ms = Clock::ScaleGuestDurationMillis(timeout_ms);
+  // Thaw grace: a thread parked at the Delay thunk replays the
+  // call with its FULL duration, re-sleeping time the game already spent
+  // before the pause. During the grace window treat the delay as expired
+  // (one immediate wake-up); the guest clock keeps the game's sense of
+  // time consistent. See xobject.h.
+  if (timeout_ms > 0 && consume_thaw_grace()) {
+    // One-shot per thread (see consume_thaw_grace): only the
+    // FIRST delay after a thaw is fast-forwarded.
+    const uint64_t grace_deadline = thaw_grace_deadline_host_ms.load(
+        std::memory_order_relaxed);
+    if (grace_deadline) {
+      const auto now_ms = static_cast<uint64_t>(
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now().time_since_epoch())
+              .count());
+      if (now_ms < grace_deadline) {
+        timeout_ms = 0;
+      }
+    }
+  }
   if (alertable) {
     auto result =
         xe::threading::AlertableSleep(std::chrono::milliseconds(timeout_ms));
@@ -1072,25 +1266,112 @@ bool XThread::Save(ByteStream* stream) {
     return false;
   }
 
-  XELOGD("XThread {:08X} serializing...", handle());
+  XELOGI("XThread {:08X} serializing (running={} guest={})...", handle(),
+         running_, guest_thread_);
+
+#if XE_PLATFORM_AX360E
+  // There is no win32-style stack walker on Android, so threads
+  // cannot be stepped to a safe point from outside. Instead the savestate
+  // flow parks every guest thread either at a guest-to-host thunk entry
+  // (savestate_parked) or suspends it while it is inside host code entered
+  // through the thunk (host_call_depth > 0). In both cases the live JIT
+  // register state was spilled into the backend context by the thunk itself,
+  // and the replay PC maps back from the thunk return address.
+  auto* a64_backend = static_cast<cpu::backend::a64::A64Backend*>(
+      emulator()->processor()->backend());
+  cpu::backend::a64::A64BackendContext* bc = nullptr;
+  if (thread_state_) {
+    bc = a64_backend->BackendContextForGuestContext(thread_state_->context());
+  }
 
   uint32_t pc = 0;
   if (running_) {
-    pc = emulator()->processor()->StepToGuestSafePoint(thread_id_);
-    if (!pc) {
-      XELOGE("XThread {:08X} failed to save: could not step to a safe point!",
+    if (!bc) {
+      XELOGE("XThread {:08X} failed to save: no thread state!", handle());
+      return false;
+    }
+    const bool parked =
+        bc->savestate_parked.load(std::memory_order_acquire) != 0;
+    if (!parked && bc->host_call_depth == 0) {
+      XELOGE("XThread {:08X} failed to save: not at a savestate safe point!",
              handle());
       assert_always();
       return false;
     }
+    if (parked && bc->savestate_park_kind == 2) {
+      // Frozen at a guest function entry: the JIT recorded the replay
+      // PC and all guest state is synchronized into the PPCContext here, so
+      // there is no live register spill to map or reload.
+      pc = bc->savestate_replay_pc;
+    } else {
+      pc = a64_backend->SavestateHostLrToGuestPc(bc->saved_host_lr);
+    }
+    if (!pc) {
+      XELOGE("XThread {:08X} failed to save: could not map replay PC!",
+             handle());
+      return false;
+    }
+    // Diagnostic: where each running thread was frozen.
+    XELOGI("XThread {:08X} '{}' save: park_kind={} replay_pc={:08X}", handle(),
+           thread_name_, parked ? bc->savestate_park_kind : 0, pc);
   }
+#else
+  uint32_t pc = 0;
+  // (Windows) x64 协作停靠优先:冻结编排保证每个运行中的 guest 线程要么
+  // 停在安全点(parked),要么经 thunk 进入宿主代码(host_call_depth>0,
+  // 寄存器溢出新鲜)。停靠不可用时回退到旧的步进路径(有跑真实 guest 代码
+  // 的固有风险,见 t 压测记录)。
+  auto* backend = emulator()->processor()->backend();
+  const bool parked_mode = backend->supports_savestate_park();
+  uint32_t park_kind = 0;
+  if (running_ && parked_mode) {
+    auto st = backend->savestate_thread(thread_state_->context());
+    const bool parked =
+        st.parked && st.parked->load(std::memory_order_acquire) != 0;
+    park_kind = st.park_kind ? *st.park_kind : 0;
+    if (parked && park_kind == 2) {
+      // 函数入口停靠:guest 状态已全部同步进 PPCContext,无寄存器溢出。
+      pc = st.replay_pc ? *st.replay_pc : 0;
+    } else if (st.host_call_depth && *st.host_call_depth != 0 &&
+               st.saved_host_lr && *st.saved_host_lr) {
+      pc = backend->savestate_host_lr_to_guest_pc(*st.saved_host_lr);
+    }
+    if (!pc) {
+      XELOGE("XThread {:08X} failed to save: not at a savestate safe point!",
+             handle());
+      return false;
+    }
+    XELOGI("XThread {:08X} '{}' save: park_kind={} replay_pc={:08X}", handle(),
+           thread_name_, park_kind, pc);
+  } else if (running_) {
+    XELOGI("savestate: thread {:08X} stepping to guest safe point...",
+           thread_id_);
+    pc = emulator()->processor()->StepToGuestSafePoint(thread_id_);
+    if (!pc) {
+      // (Windows 修复) 不能 assert_always:线程恰好卡在踩不到安全点的位置
+      // 是可重试状况(桌面 SaveToFile 有解冻-重冻结-重试循环),调试版的
+      // assert 直接弹 CRT abort 框把整个流程变成死挂(实测主线程
+      // F8000008 踩点失败即触发)。返回 false 交给上层重试。
+      XELOGE("XThread {:08X} failed to save: could not step to a safe point!",
+             handle());
+      return false;
+    }
+    XELOGI("savestate: thread {:08X} stepped to {:08X}", thread_id_, pc);
+  }
+#endif
 
+  const size_t dbg_obj_off = stream->offset();
   if (!SaveObject(stream)) {
     return false;
   }
-
+  const size_t dbg_sig_off = stream->offset();
   stream->Write(kThreadSaveSignature);
+  const size_t dbg_name_off = stream->offset();
   stream->Write(thread_name_);
+  XELOGD(
+      "XThread {:08X} save fields: obj_off={} sig_off={} name_off={} "
+      "after_name={}",
+      handle(), dbg_obj_off, dbg_sig_off, dbg_name_off, stream->offset());
 
   ThreadSavedState state;
   state.thread_id = thread_id_;
@@ -1130,6 +1411,51 @@ bool XThread::Save(ByteStream* stream) {
   }
 
   stream->Write(&state, sizeof(ThreadSavedState));
+#if XE_PLATFORM_AX360E
+  XELOGD(
+      "XThread {:08X} save: running={} name_len={} sizeof(state)={} "
+      "a64_off={}",
+      handle(), running_, thread_name_.size(), sizeof(ThreadSavedState),
+      stream->offset());
+  // Append the live JIT register snapshot spilled by the thunk.
+  // Exited threads (running_ == 0) carry zeroes; restore skips them.
+  {
+    const uint32_t kA64ThreadSavestateMagic = 0xA64A360Eu;
+    static const uint8_t kZeroGprs[7 * 8] = {};
+    static const uint8_t kZeroVecs[28 * 16] = {};
+    stream->Write(kA64ThreadSavestateMagic);
+    // park kind: 1 = guest->host thunk (register spill is live and
+    // must be reloaded on restore), 2 = guest function entry (guest state is
+    // fully in the PPCContext, spill must NOT be reloaded).
+    const uint32_t park_kind = (running_ && bc) ? bc->savestate_park_kind : 0u;
+    stream->Write<uint32_t>(park_kind);
+    if (running_ && bc && park_kind != 2) {
+      stream->Write(bc->saved_gprs, sizeof(bc->saved_gprs));
+      stream->Write(bc->saved_vecs, sizeof(bc->saved_vecs));
+    } else {
+      stream->Write(kZeroGprs, sizeof(kZeroGprs));
+      stream->Write(kZeroVecs, sizeof(kZeroVecs));
+    }
+  }
+#else
+  // (Windows) x64 停靠模式:附加溢出的活跃 JIT 寄存器快照(rbx/r10-r15 +
+  // xmm4-15)。步进回退模式不写 spill 块(restore 按旧语义处理)。
+  if (parked_mode) {
+    const uint32_t kX64ThreadSavestateMagic = 0x5864A360u;  // "x64A360"
+    static const uint8_t kZeroGprs[7 * 8] = {};
+    static const uint8_t kZeroVecs[12 * 16] = {};
+    stream->Write(kX64ThreadSavestateMagic);
+    stream->Write<uint32_t>(park_kind);
+    if (running_ && park_kind != 2) {
+      auto st = backend->savestate_thread(thread_state_->context());
+      stream->Write(st.saved_gprs, 7 * 8);
+      stream->Write(st.saved_vecs, st.saved_vec_count * 16);
+    } else {
+      stream->Write(kZeroGprs, sizeof(kZeroGprs));
+      stream->Write(kZeroVecs, sizeof(kZeroVecs));
+    }
+  }
+#endif
   return true;
 }
 
@@ -1140,21 +1466,80 @@ object_ref<XThread> XThread::Restore(KernelState* kernel_state,
   auto thread = new XThread(nullptr);
   thread->kernel_state_ = kernel_state;
 
+  const size_t dbg_obj_off = stream->offset();
   if (!thread->RestoreObject(stream)) {
     return nullptr;
   }
-
+  const size_t dbg_sig_off = stream->offset();
   if (stream->Read<uint32_t>() != kThreadSaveSignature) {
     XELOGE("Could not restore XThread - invalid magic!");
     return nullptr;
   }
+  const size_t dbg_name_off = stream->offset();
 
   XELOGD("XThread {:08X}", thread->handle());
 
   thread->thread_name_ = stream->Read<std::string>();
 
   ThreadSavedState state;
+  const size_t dbg_state_off = stream->offset();
   stream->Read(&state, sizeof(ThreadSavedState));
+#if XE_PLATFORM_AX360E
+  // Read back the live JIT register snapshot appended by Save.
+  uint8_t a64_saved_gprs[7 * 8] = {};
+  uint8_t a64_saved_vecs[28 * 16] = {};
+  uint32_t a64_park_kind = 0;
+  {
+    const uint32_t kA64ThreadSavestateMagic = 0xA64A360Eu;
+    const size_t dbg_magic_off = stream->offset();
+    const uint32_t got_magic = stream->Read<uint32_t>();
+    XELOGD(
+        "XThread restore: obj_off={} sig_off={} name_off={} state_off={} "
+        "name_len={} sizeof(state)={} magic_off={} got={:08X} want={:08X}",
+        dbg_obj_off, dbg_sig_off, dbg_name_off, dbg_state_off,
+        thread->thread_name_.size(), sizeof(ThreadSavedState), dbg_magic_off,
+        got_magic, kA64ThreadSavestateMagic);
+    if (got_magic != kA64ThreadSavestateMagic) {
+      XELOGE("Could not restore XThread - missing a64 savestate block!");
+      return nullptr;
+    }
+    a64_park_kind = stream->Read<uint32_t>();
+    stream->Read(a64_saved_gprs, sizeof(a64_saved_gprs));
+    stream->Read(a64_saved_vecs, sizeof(a64_saved_vecs));
+  }
+  // The thunk-park replay PC is mapped from the JIT return address
+  // (saved_host_lr) of the guest->host thunk call. For kernel import thunks
+  // ([sc; blr; nop; nop]) the SC's emitted code ends exactly at the BLR's
+  // source-map entry, so the mapping can land on the BLR (sc+4): replaying
+  // there executes a one-instruction function that skips the export call and
+  // "returns" to the caller with a stale r3. Every game thread parked inside
+  // NtWaitForSingleObjectEx etc. then took a bogus-status branch right after
+  // restore (audio worker threads exited; see the post-restore autopsies).
+  // Back the PC up so the SC re-executes the export with the restored
+  // registers - identical semantics to the pre-save call.
+#else
+  // (Windows) 读取 x64 停靠模式的寄存器溢出块;老档/步进模式没有该块
+  // (magic 不匹配时视为步进模式,按旧语义继续)。
+  uint8_t x64_saved_gprs[7 * 8] = {};
+  uint8_t x64_saved_vecs[12 * 16] = {};
+  uint32_t x64_park_kind = 0;
+  bool x64_spill_valid = false;
+  {
+    const uint32_t kX64ThreadSavestateMagic = 0x5864A360u;
+    const size_t magic_off = stream->offset();
+    const uint32_t got_magic = stream->Read<uint32_t>();
+    if (got_magic == kX64ThreadSavestateMagic) {
+      x64_park_kind = stream->Read<uint32_t>();
+      stream->Read(x64_saved_gprs, sizeof(x64_saved_gprs));
+      stream->Read(x64_saved_vecs, sizeof(x64_saved_vecs));
+      x64_spill_valid = true;
+    } else {
+      // 旧格式档(步进时代保存):回退读取位置,按旧语义继续。
+      stream->set_offset(magic_off);
+      XELOGW("XThread restore: no x64 spill block (legacy savestate)");
+    }
+  }
+#endif
   thread->thread_id_ = state.thread_id;
   thread->main_thread_ = state.is_main_thread;
   thread->running_ = state.is_running;
@@ -1170,9 +1555,65 @@ object_ref<XThread> XThread::Restore(KernelState* kernel_state,
   // Register now that we know our thread ID.
   kernel_state->RegisterThread(thread);
 
+  // A thread saved as not running has no host thread to wait on.
+  // On real hardware a terminated thread object stays signaled forever, and
+  // games join such handles (observed: DW's main thread KeWaitForSingleObject
+  // on an exited-at-save-time worker -> blocked forever because
+  // GetWaitHandle returned null). Stand in a permanently-signaled event.
+  if (!state.is_running) {
+    thread->terminated_event_ =
+        xe::threading::Event::CreateManualResetEvent(true);
+    XELOGI("XThread {:08X} restored as terminated (permanently signaled)",
+           thread->handle());
+  }
+
   thread->thread_state_ =
       new cpu::ThreadState(kernel_state->processor(), thread->thread_id_,
                            thread->stack_base_, thread->pcr_address_);
+
+#if XE_PLATFORM_AX360E
+  // Stash the saved live register snapshot; HostToGuestThunk
+  // reloads it once when the thread re-enters the guest at the replay PC.
+  if (state.is_running) {
+    auto* a64_backend = static_cast<cpu::backend::a64::A64Backend*>(
+        kernel_state->processor()->backend());
+    auto* bc = a64_backend->BackendContextForGuestContext(
+        thread->thread_state_->context());
+    // Restored threads are always guest threads, so enable the JIT
+    // guest-function-entry savestate park check for them (host workers keep a
+    // null flag address and never park).
+    bc->savestate_park_flag_addr =
+        &cpu::backend::a64::A64Backend::g_savestate_park_flag;
+    std::memcpy(bc->saved_gprs, a64_saved_gprs, sizeof(bc->saved_gprs));
+    std::memcpy(bc->saved_vecs, a64_saved_vecs, sizeof(bc->saved_vecs));
+    bc->savestate_park_kind = a64_park_kind;
+    // Only a guest->host thunk park (kind 1) carries a live JIT register spill
+    // that must be reloaded before replaying. A guest-function-entry park
+    // (kind 2) re-enters with all guest state already in the PPCContext, so
+    // reloading the (zeroed) spill would corrupt the register allocator.
+    bc->savestate_restore_pending = (a64_park_kind == 2) ? 0u : 1u;
+  }
+#else
+  // (Windows) x64 同款:stash 溢出快照,置可停靠;kind 1(thunk 停靠)
+  // 需要 HostToGuestThunk 重载溢出寄存器,kind 2(函数入口)全部状态在
+  // PPCContext,不重载。
+  if (state.is_running && x64_spill_valid) {
+    auto* backend = kernel_state->processor()->backend();
+    auto st = backend->savestate_thread(thread->thread_state_->context());
+    if (st.park_flag_addr) {
+      *st.park_flag_addr = backend->savestate_park_flag();
+      std::memcpy(st.saved_gprs, x64_saved_gprs, 7 * 8);
+      std::memcpy(st.saved_vecs, x64_saved_vecs, 12 * 16);
+      *st.park_kind = x64_park_kind;
+      *st.host_call_depth = 0;
+      *st.replay_pc = 0;
+      *st.saved_host_lr = 0;
+      st.parked->store(0, std::memory_order_relaxed);
+      // restore_pending:仅 kind 1(thunk 停靠)需要重载寄存器。
+      *st.restore_pending = (x64_park_kind == 2) ? 0u : 1u;
+    }
+  }
+#endif
 
   if (state.is_running) {
     auto context = thread->thread_state_->context();
@@ -1225,9 +1666,108 @@ object_ref<XThread> XThread::Restore(KernelState* kernel_state,
 
       // Execute user code.
       thread->running_ = true;
+      XELOGI("XThread {:08X} '{}' replay begin at {:08X}", thread->handle(),
+             thread->name(), state.context.pc);
 
       uint32_t pc = state.context.pc;
-      thread->kernel_state_->processor()->ExecuteRaw(thread->thread_state_, pc);
+#if XE_PLATFORM_AX360E || XE_PLATFORM_WIN32
+      // The thunk-park replay PC is mapped from the JIT return
+      // address of the guest->host thunk call. For kernel import thunks
+      // ([sc; blr; nop; nop]) the mapping can land on the BLR (sc+4):
+      // replaying there executes a one-instruction function that skips the
+      // export call and "returns" to the caller with a stale r3 - every
+      // thread parked inside a blocking export then took a bogus-status
+      // branch right after restore (observed: audio workers exited en
+      // masse; post-restore autopsies). The lambda runs after Memory::
+      // Restore, so the SC bytes are readable - back the PC up and re-execute
+      // the export with the restored registers, matching the pre-save call.
+      {
+        const auto* code = static_cast<const uint32_t*>(
+            thread->kernel_state_->memory()->TranslateVirtual<const uint32_t*>(
+                pc - 4));
+        if (code && xe::load_and_swap<uint32_t>(code) == 0x44000042u) {
+          XELOGI("XThread {:08X} replay pc {:08X} -> {:08X} (re-execute SC)",
+                 thread->handle(), pc, pc - 4);
+          pc -= 4;
+        }
+      }
+#if XE_PLATFORM_AX360E
+      // Restored threads replay guest code that may call
+      // KeSetCurrentStackPointers -> XThread::Reenter throws
+      // FiberReentryException to unwind to the fiber loop. Without the
+      // same setjmp/terminate guard XThread::Execute installs, the throw
+      // terminates the process (observed on Super Robot Taisen XO).
+      auto old_terminate = std::set_terminate(fiber_reentry_terminate_handler);
+      tls_fiber_reentry_jmpbuf = &thread->reentry_jmp_buf_;
+
+      uint32_t next_address = 0;
+      if (setjmp(thread->reentry_jmp_buf_) == 0) {
+        try {
+          thread->kernel_state_->processor()->ExecuteRaw(thread->thread_state_,
+                                                         pc);
+        } catch (const FiberReentryException& e) {
+#if XE_PLATFORM_LINUX
+          sigset_t set;
+          sigemptyset(&set);
+          sigaddset(&set, SIGRTMIN);
+          pthread_sigmask(SIG_UNBLOCK, &set, nullptr);
+#endif
+          next_address = e.address;
+        }
+      } else {
+        next_address = thread->pending_reenter_address_;
+        thread->pending_reenter_address_ = 0;
+      }
+      while (next_address != 0) {
+        if (setjmp(thread->reentry_jmp_buf_) == 0) {
+          try {
+            thread->kernel_state_->processor()->ExecuteRaw(
+                thread->thread_state_, next_address);
+            next_address = 0;
+          } catch (const FiberReentryException& e) {
+#if XE_PLATFORM_LINUX
+            sigset_t set;
+            sigemptyset(&set);
+            sigaddset(&set, SIGRTMIN);
+            pthread_sigmask(SIG_UNBLOCK, &set, nullptr);
+#endif
+            next_address = e.address;
+          }
+        } else {
+          next_address = thread->pending_reenter_address_;
+          thread->pending_reenter_address_ = 0;
+        }
+      }
+
+      std::set_terminate(old_terminate);
+      tls_fiber_reentry_jmpbuf = nullptr;
+#else
+      // (Windows 修复) 重放的 guest 代码可能调用 KeSetCurrentStackPointers
+      // -> XThread::Reenter -> longjmp(reentry_jmp_buf_)(如 FCCD67BE 实测:
+      // 无 setjmp 时 GSF 崩溃)。与 XThread::Execute 的 Win32 分支同款:
+      // 安装 setjmp 缓冲,Reenter 跳回后从新地址继续执行。
+      {
+        uint32_t next_address = 0;
+        if (setjmp(thread->reentry_jmp_buf_) != 0) {
+          next_address = thread->reentry_address_;
+          thread->reentry_address_ = 0;
+        } else {
+          thread->kernel_state_->processor()->ExecuteRaw(thread->thread_state_,
+                                                         pc);
+        }
+        while (next_address != 0) {
+          if (setjmp(thread->reentry_jmp_buf_) != 0) {
+            next_address = thread->reentry_address_;
+            thread->reentry_address_ = 0;
+          } else {
+            thread->kernel_state_->processor()->ExecuteRaw(
+                thread->thread_state_, next_address);
+            next_address = 0;
+          }
+        }
+      }
+#endif
+#endif
 
       current_thread_ = nullptr;
       current_xthread_tls_ = nullptr;

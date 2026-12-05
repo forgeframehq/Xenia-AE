@@ -86,6 +86,7 @@ public class EmulatorSettings extends AppCompatActivity {
         final PreferenceDataStore data_store=new PreferenceDataStore(){
 
             public void putString(String key, @Nullable String value) {
+                if(config==null) return;
                 config.save_config_entry(key,value);
             }
 
@@ -94,6 +95,7 @@ public class EmulatorSettings extends AppCompatActivity {
             }
 
             public void putInt(String key, int value) {
+                if(config==null) return;
                 config.save_config_entry(key,Integer.toString(value));
             }
 
@@ -106,11 +108,13 @@ public class EmulatorSettings extends AppCompatActivity {
             }
 
             public void putBoolean(String key, boolean value) {
+                if(config==null) return;
                 config.save_config_entry(key,Boolean.toString(value));
             }
 
             @Nullable
             public String getString(String key, @Nullable String defValue) {
+                if(config==null) return defValue;
                 return config.load_config_entry(key);
             }
 
@@ -121,6 +125,7 @@ public class EmulatorSettings extends AppCompatActivity {
             }
 
             public int getInt(String key, int defValue) {
+                if(config==null) return defValue;
                 String v=config.load_config_entry(key);
                 return v!=null?Integer.parseInt(v):defValue;
             }
@@ -134,6 +139,7 @@ public class EmulatorSettings extends AppCompatActivity {
             }
 
             public boolean getBoolean(String key, boolean defValue) {
+                if(config==null) return defValue;
                 String v=config.load_config_entry(key);
                 return v!=null?Boolean.parseBoolean(v):defValue;
             }
@@ -142,6 +148,7 @@ public class EmulatorSettings extends AppCompatActivity {
         Preference reset_as_default_pref(File _config_file){
             Preference p=new Preference(requireContext());
             p.setTitle(R.string.reset_as_default);
+            p.setIconSpaceReserved(false);
             p.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener(){
                 public boolean onPreferenceClick(@NonNull Preference preference) {
                     new AlertDialog.Builder(requireContext())
@@ -172,6 +179,7 @@ public class EmulatorSettings extends AppCompatActivity {
         Preference reset_as_global_pref(){
             Preference p=new Preference(requireContext());
             p.setTitle(R.string.use_global_config);
+            p.setIconSpaceReserved(false);
             p.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener(){
                 public boolean onPreferenceClick(@NonNull Preference preference) {
                     new AlertDialog.Builder(requireContext())
@@ -215,7 +223,7 @@ public class EmulatorSettings extends AppCompatActivity {
         public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
 
             if(rootKey!=null) throw new RuntimeException();
-
+            getPreferenceManager().setPreferenceDataStore(data_store);
             setPreferencesFromResource(R.xml.emulator_settings, rootKey);
             root_pref=getPreferenceScreen();
 
@@ -247,146 +255,185 @@ public class EmulatorSettings extends AppCompatActivity {
 
 
             final String[] BOOL_KEYS={
-                    "Vulkan|vulkan_sparse_shared_memory",
-                    "Vulkan|vulkan_log_debug_messages",
-                    "Vulkan|vulkan_validation",
-                    "Vulkan|vulkan_allow_present_mode_immediate",
-                    "Vulkan|vulkan_allow_present_mode_mailbox",
-                    "Vulkan|vulkan_allow_present_mode_fifo_relaxed",
-                    "Video|widescreen",
-                    "Video|use_50Hz_mode",
-                    "Video|interlaced",
-                    "Video|enable_3d_mode",
-                    "UI|show_profiler",
-                    "UI|show_achievement_notification",
-                    "UI|profiler_dpi_scaling",
-                    "UI|storage_selection_dialog",
-                    "UI|headless",
-                    "Storage|mount_scratch",
-                    "Storage|mount_cache",
-                    "Kernel|staging_mode",
-                    "Kernel|log_high_frequency_kernel_calls",
-                    "Kernel|ignore_thread_affinities",
-                    "Kernel|kernel_pix",
-                    "Kernel|kernel_cert_monitor",
-                    "Kernel|ignore_thread_priorities",
-                    "Kernel|allow_incompatible_title_update",
-                    "Kernel|apply_title_update",
-                    "Kernel|kernel_debug_monitor",
-                    "Kernel|Allow_nui_initialization",
-                    "Memory|scribble_heap",
-                    "Memory|protect_zero",
-                    "Memory|writable_executable_memory",
-                    "Memory|protect_on_release",
-                    "Memory|ignore_offset_for_ranged_allocations",
-                    "Display|present_letterbox",
-                    "Display|postprocess_dither",
-                    "Display|present_render_pass_clear",
-                    "Display|host_present_from_non_ui_thread",
-                    "Display|fullscreen",
-                    "GPU|vsync",
-                    "GPU|store_shaders",
-                    "GPU|resolve_resolution_scale_fill_half_pixel_offset",
-                    "GPU|readback_resolve",
-                    "GPU|snorm16_render_target_full_range",
-                    "GPU|native_2x_msaa",
-                    "GPU|half_pixel_offset",
-                    "GPU|log_ringbuffer_kickoff_initiator_bts",
-                    "GPU|gpu_allow_invalid_fetch_constants",
-                    "GPU|log_guest_driven_gpu_register_written_values",
-                    "GPU|trace_gpu_stream",
-                    "GPU|force_convert_quad_lists_to_triangle_lists",
-                    "GPU|ignore_32bit_vertex_index_support",
-                    "GPU|execute_unclipped_draw_vs_on_cpu_with_scissor",
-                    "GPU|mrt_edram_used_range_clamp_to_min",
-                    "GPU|gamma_render_target_as_srgb",
-                    "GPU|execute_unclipped_draw_vs_on_cpu",
-                    "GPU|readback_memexport",
-                    "GPU|force_convert_triangle_fans_to_lists",
-                    "GPU|disassemble_pm4",
-                    "GPU|non_seamless_cube_map",
-                    "GPU|depth_float24_round",
-                    "GPU|clear_memory_page_state",
-                    "GPU|depth_transfer_not_equal_test",
-                    "GPU|native_stencil_value_output",
-                    "GPU|force_convert_line_loops_to_strips",
-                    "GPU|execute_unclipped_draw_vs_on_cpu_for_psi_render_backend",
-                    "GPU|draw_resolution_scaled_texture_offsets",
-                    "GPU|depth_float24_convert_in_pixel_shader",
-                    "CPU|validate_hir",
-                    "CPU|trace_function_references",
-                    "CPU|trace_functions",
-                    "CPU|trace_function_coverage",
-                    "CPU|store_all_context_values",
-                    "CPU|ignore_undefined_externs",
-                    "CPU|debugprint_trap_log",
-                    "CPU|break_condition_truncate",
-                    "CPU|clock_source_raw",
-                    "CPU|disassemble_functions",
-                    "CPU|break_on_unimplemented_instructions",
-                    "CPU|break_on_start",
-                    "CPU|inline_mmio_access",
-                    "CPU|disable_global_lock",
-                    "CPU|break_on_debugbreak",
-                    "CPU|clock_no_scaling",
-                    "Logging|log_to_stdout",
-                    "Logging|log_to_debugprint",
-                    "Logging|log_string_format_kernel_calls",
-                    "Logging|flush_log",
-                    "General|allow_plugins",
-                    "General|debug",
-                    "General|discord",
-                    "General|apply_patches",
-                    "APU|ffmpeg_verbose",
-                    "APU|mute",
-                    "APU|enable_xmp",
-                    "APU|use_new_decoder",
-                    "APU|use_dedicated_xma_thread",
-                    "Vulkan|adrenotools_force_max_clocks",
+                "APU|enable_xmp",
+                "APU|ffmpeg_verbose",
+                "APU|mute",
+                "APU|use_dedicated_xma_thread",
+                "CPU|break_condition_truncate",
+                "CPU|break_on_debugbreak",
+                "CPU|break_on_start",
+                "CPU|break_on_unimplemented_instructions",
+                "CPU|clock_no_scaling",
+                "CPU|clock_source_raw",
+                "CPU|disable_context_promotion",
+                "CPU|disable_instruction_infocache",
+                "CPU|disable_prefetch_and_cachecontrol",
+                "CPU|disassemble_functions",
+                "CPU|dump_translated_hir_functions",
+                "CPU|emit_inline_mmio_checks",
+                "CPU|emit_mmio_aware_stores_for_recorded_exception_addresses",
+                "CPU|enable_early_precompilation",
+                "CPU|full_optimization_even_with_debug",
+                "CPU|ignore_trap_instructions",
+                "CPU|inline_mmio_access",
+                "CPU|no_reserved_ops",
+                "CPU|permit_float_constant_evaluation",
+                "CPU|record_mmio_access_exceptions",
+                "CPU|store_all_context_values",
+                "CPU|trace_function_coverage",
+                "CPU|trace_function_data",
+                "CPU|trace_function_references",
+                "CPU|trace_functions",
+                "CPU|validate_hir",
+                "CPU|writable_code_segments",
+                "Display|fullscreen",
+                "Display|host_present_from_non_ui_thread",
+                "Display|postprocess_dither",
+                "Display|present_letterbox",
+                "Display|present_render_pass_clear",
+                "GPU|async_shader_compilation",
+                "GPU|clear_memory_page_state",
+                "GPU|depth_bias_shader_offset",
+                "GPU|depth_float24_convert_in_pixel_shader",
+                "GPU|depth_float24_round",
+                "GPU|depth_transfer_not_equal_test",
+                "GPU|disassemble_pm4",
+                "GPU|draw_resolution_scaled_texture_offsets",
+                "GPU|execute_unclipped_draw_vs_on_cpu",
+                "GPU|execute_unclipped_draw_vs_on_cpu_for_psi_render_backend",
+                "GPU|execute_unclipped_draw_vs_on_cpu_with_scissor",
+                "GPU|force_convert_line_loops_to_strips",
+                "GPU|force_convert_quad_lists_to_triangle_lists",
+                "GPU|force_convert_triangle_fans_to_lists",
+                "GPU|force_depth_clamp",
+                "GPU|gamma_decode_pwl_resolve",
+                "GPU|gamma_render_target_as_unorm16",
+                "GPU|gpu_3d_to_2d_texture",
+                "GPU|gpu_allow_invalid_fetch_constants",
+                "GPU|gpu_allow_invalid_upload_range",
+                "GPU|half_pixel_offset",
+                "GPU|ignore_32bit_vertex_index_support",
+                "GPU|log_guest_driven_gpu_register_written_values",
+                "GPU|log_ringbuffer_kickoff_initiator_bts",
+                "GPU|mrt_edram_used_range_clamp_to_min",
+                "GPU|native_2x_msaa",
+                "GPU|native_stencil_value_output",
+                "GPU|no_discard_stencil_in_transfer_pipelines",
+                "GPU|non_seamless_cube_map",
+                "GPU|readback_memexport",
+                "GPU|readback_resolve_half_pixel_offset",
+                "GPU|resolve_check_number_format",
+                "GPU|resolve_resolution_scale_fill_half_pixel_offset",
+                "GPU|snorm16_render_target_full_range",
+                "GPU|store_shaders",
+                "GPU|tiled_shared_memory",
+                "GPU|trace_gpu_stream",
+                "GPU|vsync",
+                "General|allow_game_relative_writes",
+                "General|allow_plugins",
+                "General|apply_patches",
+                "General|controller_hotkeys",
+                "General|debug",
+                "General|disable_doubleclick_fullscreen",
+                "General|discord",
+                "HACKS|ac6_ground_fix",
+                "HID|guide_button",
+                "HID|vibration",
+                "Kernel|allow_avatar_initialization",
+                "Kernel|allow_incompatible_title_update",
+                "Kernel|apply_title_update",
+                "Kernel|ignore_thread_affinities",
+                "Kernel|ignore_thread_priorities",
+                "Kernel|kernel_cert_monitor",
+                "Kernel|kernel_debug_monitor",
+                "Kernel|kernel_pix",
+                "Kernel|staging_mode",
+                "Logging|flush_log",
+                "Logging|log_high_frequency_kernel_calls",
+                "Logging|log_string_format_kernel_calls",
+                "Logging|log_to_debugprint",
+                "Logging|log_to_stdout",
+                "Memory|ignore_offset_for_ranged_allocations",
+                "Memory|protect_on_release",
+                "Memory|protect_zero",
+                "Memory|scribble_heap",
+                "Memory|writable_executable_memory",
+                "Storage|force_mount_devkit",
+                "Storage|mount_cache",
+                "Storage|mount_memory_unit",
+                "Storage|mount_scratch",
+                "UI|headless",
+                "UI|profiler_dpi_scaling",
+                "UI|show_achievement_notification",
+                "UI|show_fps_overlay",
+                "UI|show_profiler",
+                "UI|storage_selection_dialog",
+                "Video|enable_3d_mode",
+                "Video|interlaced",
+                "Vulkan|adrenotools_force_max_clocks",
+                "Vulkan|vulkan_allow_present_mode_fifo_relaxed",
+                "Vulkan|vulkan_allow_present_mode_immediate",
+                "Vulkan|vulkan_allow_present_mode_mailbox",
+                "Vulkan|vulkan_log_debug_messages",
+                "Vulkan|vulkan_semaphore_reuse_workaround",
+                "Vulkan|vulkan_sparse_shared_memory",
+                "Vulkan|vulkan_validation",
+                "a64|a64_enable_host_guest_stack_synchronization",
             };
             final String[] INT_KEYS={
-                    "Memory|mmap_address_high",
-                    "GPU|texture_cache_memory_limit_soft",
-                    "GPU|texture_cache_memory_limit_hard",
-                    "General|time_scalar",
-                    "APU|xmp_default_volume",
-                    "APU|apu_max_queued_frames",
+                "GPU|texture_cache_memory_limit_hard",
+                "GPU|texture_cache_memory_limit_soft",
+                "General|priority_class",
+                "General|recent_titles_entry_amount",
+                "General|time_scalar",
+                "Memory|mmap_address_high",
+                "Memory|scribble_heap_value",
+                "UI|font_size",
+                "UI|window_size_x",
+                "UI|window_size_y",
+                "Video|custom_internal_display_resolution_x",
+                "Video|custom_internal_display_resolution_y",
             };
             final String[] STRING_ARR_KEYS={
-                    "Video|video_standard",
-                    "Video|internal_display_resolution",
-                    "Video|avpack",
-                    "Kernel|kernel_display_gamma_type",
-                    "HID|hid",
-                    "XConfig|user_language",
-                    "XConfig|user_country",
-                    "Display|postprocess_scaling_and_sharpening",
-                    "Display|postprocess_antialiasing",
-                    "GPU|render_target_path_vulkan",
-                    "GPU|gpu",
-                    "CPU|cpu",
-                    "Logging|log_level",
-                    "Content|license_mask",
-                    "APU|apu",
+                "APU|apu",
+                "APU|xma_decoder",
+                "CPU|cpu",
+                "Content|license_mask",
+                "Display|postprocess_antialiasing",
+                "Display|postprocess_scaling_and_sharpening",
+                "GPU|anisotropic_override",
+                "GPU|gpu",
+                "GPU|occlusion_query",
+                "GPU|readback_resolve",
+                "GPU|render_target_path_vulkan",
+                "HID|hid",
+                "Kernel|console_type",
+                "Kernel|kernel_display_gamma_type",
+                "Logging|log_level",
+                "UI|fps_overlay_position",
+                "Video|avpack",
             };
 
 
             final String[] NODE_KEYS={
-                    "Vulkan",
-                    "UI",
-                    "Storage",
-                    "Kernel",
-                    "HID",
-                    "Memory",
-                    "XConfig",
-                    "Display",
-                    "GPU",
-                    "Logging",
-                    "APU",
-                    "Content",
-                    "CPU",
-                    "General",
-                    "Video"
+                "APU",
+                "CPU",
+                "Config",
+                "Content",
+                "Display",
+                "GPU",
+                "General",
+                "HACKS",
+                "HID",
+                "Kernel",
+                "Logging",
+                "Memory",
+                "Profiles",
+                "Storage",
+                "UI",
+                "Video",
+                "Vulkan",
+                "a64",
             };
 
 
@@ -461,8 +508,10 @@ public class EmulatorSettings extends AppCompatActivity {
             setup_costom_driver_library_path(config.load_config_entry(Vulkan$vulkan_lib_path));
             if(!Emulator.get.support_custom_driver()){
                 findPreference(Vulkan$vulkan_lib_path).setEnabled(false);
+            }
+            //强制最大频率是adrenotools的功能,Mali等设备上无效
+            if(!Emulator.get.is_adreno_device()){
                 findPreference("Vulkan|adrenotools_force_max_clocks").setEnabled(false);
-                //return;
             }
         }
 
@@ -540,26 +589,7 @@ public class EmulatorSettings extends AppCompatActivity {
             String  items[]=new String[files.length+2];
             items[0]=getString(R.string._default);
             for(int i=0;i<files.length;i++){
-                if(files[i].isFile())
-                    items[i+1]=files[i].getName();
-                else{
-                    File[] sub_files=files[i].listFiles();
-                    if(sub_files.length==1)
-                        items[i+1]=files[i].getName()+"/"+sub_files[0].getName();
-                    else{
-                        File json_f=new File(files[i], "meta.json");
-                        if(json_f.exists()){
-                            try {
-                                JSONObject json = new JSONObject(Utils.read_file_as_str(json_f));
-                                items[i+1]=files[i].getName()+"/"+json.getString("libraryName");
-                            } catch (Exception e) {
-                                items[i+1]="";
-                            }
-                        }
-                        else
-                            items[i+1]="";
-                    }
-                }
+                items[i+1]=driver_item_name(files[i]);
             }
             items[files.length+1]=getString(R.string.driver_library_path_dialog_add_hint);
             create_list_dialog(getString(R.string.es_vulkan_vulkan_lib_path), items, new DialogInterface.OnClickListener() {
@@ -573,11 +603,52 @@ public class EmulatorSettings extends AppCompatActivity {
                     else if(which==files.length+1){
                         request_select_custom_driver_file();
                     }else{
-                        File f=new File(files[which-1].getParentFile(),items[which]);
+                        String item=items[which];
+                        // 条目为空表示该目录内没有可识别的驱动库:
+                        // 不能new File(parent,""),那会回退成父目录被存进配置
+                        if(item==null||item.isEmpty())
+                            return;
+                        File f=new File(files[which-1].getParentFile(),item);
                         setup_costom_driver_library_path(f.getAbsolutePath());
                     }
                 }
             });
+        }
+
+        // 驱动目录在列表中的显示名("目录名/驱动文件名");找不到驱动库文件时返回空串
+        // (列表项不能为null,否则对话框适配器崩)
+        String driver_item_name(File driver_entry){
+            if(driver_entry.isFile())
+                return driver_entry.getName();
+
+            File[] sub_files=driver_entry.listFiles();
+            if(sub_files==null||sub_files.length==0)
+                return "";
+            if(sub_files.length==1&&!sub_files[0].getName().equals("meta.json"))
+                return driver_entry.getName()+"/"+sub_files[0].getName();
+
+            File json_f=new File(driver_entry, "meta.json");
+            if(json_f.exists()){
+                try {
+                    JSONObject json = new JSONObject(Utils.read_file_as_str(json_f));
+                    return driver_entry.getName()+"/"+json.getString("libraryName");
+                } catch (Exception e) {
+                    // meta.json无效,继续按文件名挑
+                }
+            }
+
+            // 多文件且无(或无效的)meta.json,如手动放入的驱动目录:挑Vulkan驱动.so。
+            // 优先libvulkan*,其次Mesa系命名(mali-panvk的libvulkan_panfrost.so等)
+            String pick=null;
+            for(File sf:sub_files){
+                String n=sf.getName();
+                if(sf.isFile()&&n.endsWith(".so")&&n.startsWith("libvulkan")){pick=n;break;}
+            }
+            if(pick==null)for(File sf:sub_files){
+                String n=sf.getName().toLowerCase();
+                if(sf.isFile()&&n.endsWith(".so")&&(n.contains("panvk")||n.contains("panfrost"))){pick=sf.getName();break;}
+            }
+            return pick!=null?driver_entry.getName()+"/"+pick:"";
         }
         void request_select_custom_driver_file(){
             Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -585,21 +656,26 @@ public class EmulatorSettings extends AppCompatActivity {
             intent.setType("*/*");
             ((Activity)requireActivity()).startActivityForResult(intent, REQUEST_CODE_SELECT_CUSTOM_DRIVER);
         }
+        //键可能不在默认配置里，load 返回 null 时按隐含默认值处理
+        boolean is_config_value_modify(String key,String cur_val){
+            if(original_config==null) return false;
+            String orig=original_config.load_config_entry(key);
+            if(orig==null)
+                return cur_val!=null&&Boolean.parseBoolean(cur_val);
+            return !orig.equals(cur_val);
+        }
         void setup_pref_title_color(Preference preference,String cur_val){
             if(preference instanceof CheckBoxPreference){
                 CheckBoxPreference pref=(CheckBoxPreference) preference;
-                boolean modify=!original_config.load_config_entry(pref.getKey()).equals((cur_val));
-                pref.set_is_modify_color(modify);
+                pref.set_is_modify_color(is_config_value_modify(pref.getKey(),cur_val));
             }
             else if(preference instanceof SeekBarPreference){
                 SeekBarPreference pref=(SeekBarPreference) preference;
-                boolean modify=!original_config.load_config_entry(pref.getKey()).equals((cur_val));
-                pref.set_is_modify_color(modify);
+                pref.set_is_modify_color(is_config_value_modify(pref.getKey(),cur_val));
             }
             else if(preference instanceof ListPreference){
                 ListPreference pref=(ListPreference) preference;
-                boolean modify=!original_config.load_config_entry(pref.getKey()).equals((cur_val));
-                pref.set_is_modify_color(modify);
+                pref.set_is_modify_color(is_config_value_modify(pref.getKey(),cur_val));
             }
         }
         void setup_costom_driver_library_path(String new_path) {
@@ -658,6 +734,8 @@ public class EmulatorSettings extends AppCompatActivity {
 
         supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
         super.onCreate(savedInstanceState);
+
+        Utils.setup_system_bars_appearance(this);
 
         setContentView(R.layout.activity_emulator_settings);
 

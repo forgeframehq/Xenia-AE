@@ -1,6 +1,205 @@
 <resources>
-    <string name="app_name">Xenia AE</string>
+    <string name="app_name">Xenia Claude</string>
 
+    <string name="phone_vibration">Phone Vibration</string>
+
+    <string name="save_state">Save State</string>
+    <string name="load_state">Load State</string>
+    <string name="delete_state">Delete State</string>
+    <string name="slot">Slot</string>
+    <string name="empty">Empty</string>
+    <string name="saving">Saving...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Pausing...</string>
+    <string name="resuming">Resuming...</string>
+    <string name="frozen">Frozen</string>
+    <string name="failed">Failed</string>
+
+    <string name="console_settings">Console Settings</string>
+    <string name="xbox_settings">Xbox Settings</string>
+    <string name="xbox_settings_profiles_hint">Gamertags: create, rename, delete and sign-in on boot</string>
+    <string name="xbox_settings_console_hint">Language, region and audio/video settings (console-wide)</string>
+    <string name="profiles">Profiles</string>
+    <string name="profile_create">Create Profile</string>
+    <string name="profile_rename">Rename</string>
+    <string name="profile_delete">Delete</string>
+    <string name="profile_delete_confirm">Delete profile \"%s\"? Its saves and data will be lost.</string>
+    <string name="profile_auto_login">Sign in on boot</string>
+    <string name="profile_none">None</string>
+    <string name="profile_empty_list">No profiles</string>
+    <string name="profile_invalid_gamertag">Invalid gamertag: must start with a letter and contain only letters, numbers and single spaces (max 15 characters)</string>
+    <string name="profile_op_failed">Operation failed</string>
+    <string name="profile_unreadable">(unreadable)</string>
+
+    <string name="xcs_cat_user">User</string>
+    <string name="xcs_cat_video">Video</string>
+    <string name="xcs_cat_audio">Audio</string>
+    <string name="xcs_cat_network">Network</string>
+    <string name="xcs_language">Language</string>
+    <string name="xcs_country">Country</string>
+    <string name="xcs_av_region">AV Region</string>
+    <string name="xcs_resolution">Resolution (HDMI)</string>
+    <string name="xcs_widescreen">Widescreen</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Low Latency (unsupported)</string>
+    <string name="xcs_music_volume">Music Volume</string>
+    <string name="xcs_mac_address">MAC Address</string>
+    <string name="xcs_mac_format">Format: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>English</item>
+        <item>Japanese</item>
+        <item>German</item>
+        <item>French</item>
+        <item>Spanish</item>
+        <item>Italian</item>
+        <item>Korean</item>
+        <item>Traditional Chinese</item>
+        <item>Portuguese</item>
+        <item>Polish</item>
+        <item>Russian</item>
+        <item>Swedish</item>
+        <item>Turkish</item>
+        <item>Norwegian</item>
+        <item>Dutch</item>
+        <item>Simplified Chinese</item>
+    </string-array>
+
+    <string name="es_config">Config</string>
+    <string name="es_config_defaults_date">Defaults Date</string>
+    <string name="es_gpu_anisotropic_override">Anisotropic Override</string>
+    <string name="es_gpu_async_shader_compilation">Async Shader Compilation</string>
+    <string name="es_gpu_depth_bias_shader_offset">Depth Bias Shader Offset</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Draw Resolution Scale Threshold</string>
+    <string name="es_gpu_force_depth_clamp">Force Depth Clamp</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Gamma Decode Pwl Resolve</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Gamma Render Target As Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">Gpu 3d To 2d Texture</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">No Discard Stencil In Transfer Pipelines</string>
+    <string name="es_gpu_occlusion_query">Occlusion Query</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Occlusion Query Fake Lower Threshold</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Occlusion Query Fake Upper Threshold</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Occlusion Query Querybatch Range</string>
+    <string name="es_gpu_occlusion_query_saturation">Occlusion Query Saturation</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Readback Resolve Half Pixel Offset</string>
+    <string name="es_gpu_resolve_check_number_format">Resolve Check Number Format</string>
+    <string name="es_gpu_tiled_shared_memory">Tiled Shared Memory</string>
+    <string name="es_general_priority_class">Priority Class</string>
+    <string name="es_general_recent_titles_entry_amount">Recent Titles Entry Amount</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">Ac6 Ground Fix</string>
+    <string name="es_kernel_console_type">Console Type</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Log High Frequency Kernel Calls</string>
+    <string name="es_memory_scribble_heap_value">Scribble Heap Value</string>
+    <string name="es_ui_font_size">Font Size</string>
+    <string name="es_ui_fps_overlay_position">Fps Overlay Position</string>
+    <string name="es_ui_show_fps_overlay">Show Fps Overlay</string>
+    <string name="es_ui_window_size_x">Window Size X</string>
+    <string name="es_ui_window_size_y">Window Size Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Custom Internal Display Resolution X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Custom Internal Display Resolution Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Vulkan Pipeline Creation Threads</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Vulkan Semaphore Reuse Workaround</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 Enable Host Guest Stack Synchronization</string>
+    <string name="es_a64_a64_max_stackpoints">A64 Max Stackpoints</string>
+
+    <string name="es_hint_apu_xma_decoder">Decoder version used to process XMA audio.\nUse: [fake, master, old, new]\nfake:\nNo audio will be decoded.\nmaster:\nVersion of decoder exactly like on base version of Xenia.\nold:\nDecoder based on master version of decoder with few improvements.\nnew:\nNew version of decoder. Provides highest stability, but isn\'t yet finished.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Disables Context Promotion optimizations, this may be needed for some sports games, but will reduce performance.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Disables caching records of called instructions/mmio accesses.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">Disables translating ppc prefetch/cache flush instructions to host prefetch/cacheflush instructions. This may improve performance as these instructions were written with the Xbox 360\'s cache in mind, and modern processors do their own automatic prefetching.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">dumps translated hir</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">Emit inline MMIO range checks for all I32 loads/stores instead of relying on exception-based MMIO detection.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Uses info gathered via record_mmio_access_exceptions to emit special stores that are faster than trapping the exception</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Enable pre-compiling guest functions that we know we\'ve called/that we\'ve recognized as being functions via simple heuristics, good for error finding/stress testing with the JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">For developer use to analyze the quality of the generated code, not intended for actual debugging of the code</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">Generate no code for powerpc trap instructions, can result in better performance in games that aggressively check with trap.</string>
+    <string name="es_hint_cpu_no_reserved_ops">For testing whether a game may have races with a broken reserved load/store impl</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Allow float constant evaluation, may produce incorrect results and break games math</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">For guest addresses records whether we caught any mmio accesses for them. This info can then be used on a subsequent run to instruct the recompiler to emit checks</string>
+    <string name="es_hint_cpu_writable_code_segments">Enables a program to write to its own code segments in memory.</string>
+    <string name="es_hint_config_defaults_date">Do not modify - internal version of the default values in the config, for seamless updates if default value of any option is changed.</string>
+    <string name="es_hint_gpu_anisotropic_override">Forces anisotropic filtering (AF) for eligible textures.\nHigher values keep textures sharper at oblique angles at the cost of GPU bandwidth, though most GPUs handle up to 16x fine.\nIn rare cases, forcing AF can introduce visual artifacts.\n-1 = No override\n0 = Disable anisotropic filtering\n1 = Force 1x anisotropic filtering\n2 = Force 2x anisotropic filtering\n3 = Force 4x anisotropic filtering\n4 = Force 8x anisotropic filtering\n5 = Force 16x anisotropic filtering</string>
+    <string name="es_hint_gpu_async_shader_compilation">Compile shaders and create pipelines asynchronously in background threads. Eliminates shader compilation stutter but may cause brief rendering artifacts while pipelines are being created. When disabled, pipelines are created synchronously which causes stutter but no visual artifacts.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Route decal host render target draws with polygon offset through shader depth. This avoids Z-fighting in games that rely on tiny depth bias values that host fixed function depth bias cannot reproduce reliably.This likely causes some minor performance penalty, but the cost should be minimal if only a small portion of the scene is affected.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Surface pitch in pixels at or below render targets skip being upscaled by draw_resolution_scale_x/y. 0 disables it.\nSmall offscreen surfaces like bloom or depth of field buffers often break when upscaled and keeping them native avoids that. The pitch is compared after alignment to 80 pixel EDRAM tiles, so prefer conservative values, only as high as the broken effects need.\nHost render targets only.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Use host depth clamping instead of near and far plane clipping when guest clipping is enabled. X/Y/W clipping is unaffected. On Vulkan, this requires depthClamp support.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">During 8_8_8_8_GAMMA MSAA color resolves, average the samples in linear space instead of averaging the encoded PWL gamma values directly.\nThis is separate from gamma_render_target_as_unorm16. It only applies when a full shader resolve reads an 8_8_8_8_GAMMA EDRAM color source. Compatible 8_8_8_8 destinations are written back as PWL gamma.\nLeave enabled for games that otherwise look overexposed after gamma MSAA resolves. Disable only if it causes a title-specific regression.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">When the host can\'t write 8 bits per component pixels with piecewise linear gamma encoding directly with correct blending, use the 16-bit unsigned normalized format, if supported, for conceptually correct 8_8_8_8_GAMMA render target format blending in linear color space. Greatly increases accuracy for this format, but may result in render target copying costs if the game switches between 8_8_8_8_GAMMA and 8_8_8_8 views for the same EDRAM render target.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Handle shaders that sample 3D textures as 2D by creating a 2D texture from slice 0 of the guest memory.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Allows games to read data from pages that are marked as no access.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Skip stencil bit discard in render target transfer pipelines. May improve performance on some GPUs.</string>
+    <string name="es_hint_gpu_occlusion_query">Controls hardware occlusion query behavior for EVENT_WRITE_ZPD.\nUsed for effects like lens flares, object culling, and auto-exposure.\nfake: Write a fake result without asking the GPU. Safe for most games,\nthough some effects may look slightly wrong.\nfast: Ask the GPU but don\'t wait for the answer. Writes a cached\nresult immediately and updates it when the GPU catches up.\nCached results bias toward visible when guessing. (default)\nfast-alt: Variant of fast mode that keeps cached zero results for\nunresolved reports. May improve effects relying on precise\nvisibility, but may be less stable for occlusion culling.\nstrict: Ask the GPU and wait for the real result before continuing.\nMost accurate, but may be somewhat less performant.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Lower end of the fake sample count value written on EVENT_WRITE_ZPD when real occlusion queries are disabled.\n-1 writes nothing, resulting in some games that sit and hang.\n0 means the fake result stays fully occluded.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Upper end of the fake sample count value written on EVENT_WRITE_ZPD when real occlusion queries are disabled.\nKeep this higher than occlusion_query_fake_lower_threshold.\nIgnored if occlusion_query_fake_lower_threshold is -1.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">Range of fake sample count values to walk for titles using the D3D QueryBatch standard before wrapping back to occlusion_query_fake_lower_threshold.\nThis shouldn\'t be changed from the default value of 0 (disabled) unless necessary for a specific title.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Compress higher occlusion query sample counts before guest writeback.\nThis can be useful if effects such as lens flares appear too strong.\n1.0 = default behavior\n0.0 = collapse all nonzero sample counts to 1\nValues around 0.90 are a good starting point for subtle tuning.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">When resolution scaling and readback resolve are enabled, resolve downscaling keeps one supersample out of each scaled pixel block.\nThis selects the center of the block instead of the top-left corner, which can be closer to where the GPU would have sampled the original pixel, and can help with thin features and edge coverage.\nBoth choices give a real rendered value, but they can disagree where geometry edges fall inside a pixel block.\nThis matters when the CPU reads the resolve as data instead of an image, such as for gamma correction readbacks, occlusion checks, and GPU buffers reused later in the frame.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Require the destination number format to match before using fast color resolves.\nFast resolves copy the exact EDRAM bits. If a title resolves unsigned color data to a signed or integer destination, enabling this forces full resolves in the shader so the destination gets repacked instead.</string>
+    <string name="es_hint_gpu_target_trace_file">Specifies the trace file to load.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Enable tiled/sparse resources for efficient large address space support. Disable for graphics debugger compatibility.</string>
+    <string name="es_hint_gpu_trace_dump_path">Output path for dumped files.</string>
+    <string name="es_hint_general_allow_game_relative_writes">Not useful to non-developers. Allows code to write to paths relative to game://. Used for generating test data to compare with original hardware.</string>
+    <string name="es_hint_general_controller_hotkeys">Hotkeys for Xbox and PS controllers.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Allows the user to disable the behavior where a fast double-click causes Xenia to enter fullscreen mode.</string>
+    <string name="es_hint_general_priority_class">Forces Xenia to use different process priority than default one. It might affect performance and cause unexpected bugs. Possible values: 0 - Normal, 1 - Above normal, 2 - High</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Allows user to define how many titles is saved in list of recently played titles.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">This fixes(hide) issues with black ground in AC6. Use only in AC6. Might cause issues in other titles.</string>
+    <string name="es_hint_hid_guide_button">Forward guide button presses to guest.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Enable Avatar Initialization\nOnly set true when testing Avatar games. Certain games may crash due to requirement of full avatar implementation.</string>
+    <string name="es_hint_kernel_console_type">Console Type Identifier: -1 - Retail, 0 - Development Kit, 1 - Test Kit</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">Log kernel calls with the kHighFrequency tag.</string>
+    <string name="es_hint_memory_scribble_heap_value">Value used to fill all allocated heap memory. 0 - Random value. Valid range: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Force devkit mount</string>
+    <string name="es_hint_storage_mount_memory_unit">Enable memory unit (MU) mount</string>
+    <string name="es_hint_ui_custom_font_path">Allows user to load custom font and use it instead of default one.</string>
+    <string name="es_hint_ui_font_size">Allows user to set custom font size.</string>
+    <string name="es_hint_ui_fps_overlay_position">Position of the FPS overlay: 0 = top-left, 1 = top-right, 2 = bottom-left, 3 = bottom-right.</string>
+    <string name="es_hint_ui_show_fps_overlay">Show a frame rate overlay drawn with ImGui.</string>
+    <string name="es_hint_ui_window_size_x">Xenia window width</string>
+    <string name="es_hint_ui_window_size_y">Xenia window height</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Custom width. See internal_display_resolution. Range 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Custom height. See internal_display_resolution. Range 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Custom Driver Force Max Clocks</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Custom Driver Library Path</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Number of threads used for graphics pipeline creation. -1 to calculate automatically (75% of logical CPU cores), a positive number to specify the number of threads explicitly (up to the number of logical CPU cores), 0 to disable multithreaded pipeline creation.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Wait for presentation queue idle before each frame to prevent semaphore reuse. May fix rendering issues but causes significant performance loss.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Records entries for guest/host stack mappings at function starts and checks for reentry at return sites. Has slight performance impact, but fixes crashes in games that use setjmp/longjmp.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Max number of host-&gt;guest stack mappings we can record.</string>
+
+    <string name="edit_custom_config">Edit Custom Config</string>
+    <string name="game_patches">Game Patches</string>
+    <string name="patches_no_match">No patches found for this game</string>
+    <string name="apply">Apply</string>
+    <string name="game_info">Game Info</string>
+    <string name="patch_settings_saved">Patch settings saved</string>
+
+    <string name="es_apu_xma_decoder">Xma Decoder</string>
+    <string name="es_cpu_disable_context_promotion">Disable Context Promotion</string>
+    <string name="es_cpu_disable_instruction_infocache">Disable Instruction Infocache</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Disable Prefetch And Cachecontrol</string>
+    <string name="es_cpu_dump_translated_hir_functions">Dump Translated Hir Functions</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Emit Inline Mmio Checks</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Emit Mmio Aware Stores For Recorded Exception Addresses</string>
+    <string name="es_cpu_enable_early_precompilation">Enable Early Precompilation</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Full Optimization Even With Debug</string>
+    <string name="es_cpu_ignore_trap_instructions">Ignore Trap Instructions</string>
+    <string name="es_cpu_no_reserved_ops">No Reserved Ops</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Permit Float Constant Evaluation</string>
+    <string name="es_cpu_record_mmio_access_exceptions">Record Mmio Access Exceptions</string>
+    <string name="es_cpu_writable_code_segments">Writable Code Segments</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">Gpu Allow Invalid Upload Range</string>
+    <string name="es_gpu_target_trace_file">Target Trace File</string>
+    <string name="es_gpu_trace_dump_path">Trace Dump Path</string>
+    <string name="es_general_allow_game_relative_writes">Allow Game Relative Writes</string>
+    <string name="es_general_controller_hotkeys">Controller Hotkeys</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Disable Doubleclick Fullscreen</string>
+    <string name="es_hid_guide_button">Guide Button</string>
+    <string name="es_kernel_allow_avatar_initialization">Allow Avatar Initialization</string>
+    <string name="es_storage_force_mount_devkit">Force Mount Devkit</string>
+    <string name="es_storage_mount_memory_unit">Mount Memory Unit</string>
+    <string name="es_ui_custom_font_path">Custom Font Path</string>
 
     <string name="_default">Default</string>
     <string name="driver_library_path_dialog_add_hint">Add Custom Driver(*.zip)</string>

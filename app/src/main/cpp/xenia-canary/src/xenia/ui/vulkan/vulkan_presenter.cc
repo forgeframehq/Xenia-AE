@@ -48,6 +48,11 @@ DEFINE_bool(
     "may present with tearing if frames don't meet the host display refresh "
     "rate.",
     "Vulkan");
+DEFINE_bool(
+    vulkan_semaphore_reuse_workaround, false,
+    "Wait for presentation queue idle before each frame to prevent semaphore "
+    "reuse. May fix rendering issues but causes significant performance loss.",
+    "Vulkan");
 
 namespace xe {
 namespace ui {
@@ -75,9 +80,6 @@ VulkanPresenter::PaintContext::Submission::~Submission() {
     dfn.vkDestroyCommandPool(device, draw_command_pool_, nullptr);
   }
 
-  if (present_semaphore_ != VK_NULL_HANDLE) {
-    dfn.vkDestroySemaphore(device, present_semaphore_, nullptr);
-  }
   if (acquire_semaphore_ != VK_NULL_HANDLE) {
     dfn.vkDestroySemaphore(device, acquire_semaphore_, nullptr);
   }
@@ -95,13 +97,6 @@ bool VulkanPresenter::PaintContext::Submission::Initialize() {
                             &acquire_semaphore_) != VK_SUCCESS) {
     XELOGE(
         "VulkanPresenter: Failed to create a swapchain image acquisition "
-        "semaphore");
-    return false;
-  }
-  if (dfn.vkCreateSemaphore(device, &semaphore_create_info, nullptr,
-                            &present_semaphore_) != VK_SUCCESS) {
-    XELOGE(
-        "VulkanPresenter: Failed to create a swapchain image presentation "
         "semaphore");
     return false;
   }
@@ -153,8 +148,8 @@ VulkanPresenter::~VulkanPresenter() {
   // (paint submission completion already awaited).
   // From most likely the latest to most likely the earliest to be signaled, so
   // just one sleep will likely be needed.
-  ui_submission_tracker_.Shutdown();
-  guest_output_image_refresher_submission_tracker_.Shutdown();
+  ui_completion_timeline_.AwaitAllSubmissions();
+  guest_output_image_refresher_completion_timeline_.AwaitAllSubmissions();
 
   const VulkanDevice::Functions& dfn = vulkan_device_->functions();
   const VkDevice device = vulkan_device_->device();
@@ -227,6 +222,12 @@ Surface::TypeFlags VulkanPresenter::GetSurfaceTypesSupportedByInstance(
 }
 
 Surface::TypeFlags VulkanPresenter::GetSupportedSurfaceTypes() const {
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  if (vulkan_device_->extensions().ext_ANDROID_native_buffer) {
+    // 无WSI的驱动:经VK_ANDROID_native_buffer直接对ANativeWindow呈现
+    return Surface::kTypeFlag_AndroidNativeWindow;
+  }
+#endif
   if (!vulkan_device_->extensions().ext_KHR_swapchain) {
     return 0;
   }
@@ -377,51 +378,24 @@ bool VulkanPresenter::CaptureGuestOutput(RawImage& image_out) {
       return false;
     }
 
-    VkSubmitInfo submit_info = {};
-    submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submit_info.commandBufferCount = 1;
-    submit_info.pCommandBuffers = &command_buffer;
-    VulkanSubmissionTracker submission_tracker(vulkan_device_);
     {
-      VulkanSubmissionTracker::FenceAcquisition fence_acqusition(
-          submission_tracker.AcquireFenceToAdvanceSubmission());
-      if (!fence_acqusition.fence()) {
-        XELOGE(
-            "VulkanPresenter: Failed to acquire a fence for guest output "
-            "capturing");
-        fence_acqusition.SubmissionFailedOrDropped();
-        dfn.vkDestroyCommandPool(device, command_pool, nullptr);
-        dfn.vkDestroyBuffer(device, buffer, nullptr);
-        dfn.vkFreeMemory(device, buffer_memory, nullptr);
-        return false;
-      }
-      VkResult submit_result;
-      {
-        const VulkanDevice::Queue::Acquisition queue_acquisition =
-            vulkan_device_->AcquireQueue(
-                vulkan_device_->queue_family_graphics_compute(), 0);
-        submit_result =
-            dfn.vkQueueSubmit(queue_acquisition.queue(), 1, &submit_info,
-                              fence_acqusition.fence());
-      }
+      VulkanGPUCompletionTimeline completion_timeline(vulkan_device_);
+      VkSubmitInfo submit_info = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
+      submit_info.commandBufferCount = 1;
+      submit_info.pCommandBuffers = &command_buffer;
+      const VkResult submit_result = completion_timeline.AcquireFenceAndSubmit(
+          vulkan_device_->queue_family_graphics_compute(), 0, 1, &submit_info);
       if (submit_result != VK_SUCCESS) {
         XELOGE(
             "VulkanPresenter: Failed to submit the guest output capturing "
-            "command buffer");
-        fence_acqusition.SubmissionFailedOrDropped();
+            "command buffer: {}",
+            vk::to_string(vk::Result(submit_result)));
         dfn.vkDestroyCommandPool(device, command_pool, nullptr);
         dfn.vkDestroyBuffer(device, buffer, nullptr);
         dfn.vkFreeMemory(device, buffer_memory, nullptr);
         return false;
       }
-    }
-    if (!submission_tracker.AwaitAllSubmissionsCompletion()) {
-      XELOGE(
-          "VulkanPresenter: Failed to await the guest output capturing fence");
-      dfn.vkDestroyCommandPool(device, command_pool, nullptr);
-      dfn.vkDestroyBuffer(device, buffer, nullptr);
-      dfn.vkFreeMemory(device, buffer_memory, nullptr);
-      return false;
+      // Destroying the completion timeline causes the submission to be awaited.
     }
 
     dfn.vkDestroyCommandPool(device, command_pool, nullptr);
@@ -474,8 +448,8 @@ VkCommandBuffer VulkanPresenter::AcquireUISetupCommandBufferFromUIThread() {
 
   // Try to reuse an existing command buffer.
   if (!paint_context_.ui_setup_command_buffers.empty()) {
-    uint64_t submission_index_completed =
-        ui_submission_tracker_.UpdateAndGetCompletedSubmission();
+    const uint64_t submission_index_completed =
+        ui_completion_timeline_.UpdateAndGetCompletedSubmission();
     for (size_t i = 0; i < paint_context_.ui_setup_command_buffers.size();
          ++i) {
       PaintContext::UISetupCommandBuffer& ui_setup_command_buffer =
@@ -498,7 +472,7 @@ VkCommandBuffer VulkanPresenter::AcquireUISetupCommandBufferFromUIThread() {
       }
       paint_context_.ui_setup_command_buffer_current_index = i;
       ui_setup_command_buffer.last_usage_submission_index =
-          ui_submission_tracker_.GetCurrentSubmission();
+          ui_completion_timeline_.GetUpcomingSubmission();
       return ui_setup_command_buffer.command_buffer;
     }
   }
@@ -541,7 +515,7 @@ VkCommandBuffer VulkanPresenter::AcquireUISetupCommandBufferFromUIThread() {
       paint_context_.ui_setup_command_buffers.size();
   paint_context_.ui_setup_command_buffers.emplace_back(
       new_command_pool, new_command_buffer,
-      ui_submission_tracker_.GetCurrentSubmission());
+      ui_completion_timeline_.GetUpcomingSubmission());
   return new_command_buffer;
 }
 
@@ -559,6 +533,13 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
 
   VkFormat new_swapchain_format;
 
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  // 驱动无VK_KHR_swapchain(如Mesa系的mali-panvk):不经VkSurface/WSI交换链,
+  // 经VK_ANDROID_native_buffer直接对ANativeWindow呈现
+  const bool use_native_buffer =
+      vulkan_device_->extensions().ext_ANDROID_native_buffer;
+#endif
+
   // ConnectOrReconnectToSurfaceFromUIThread may be called only for the
   // ui::Surface of the current swapchain or when the old swapchain and
   // VkSurface have, if the ui::Surface is the same, try using the existing
@@ -567,7 +548,12 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
   // The retirement or destruction of the swapchain here will also cause
   // awaiting completion of the usage of the swapchain and the surface on the
   // GPU.
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  if (!use_native_buffer &&
+      paint_context_.vulkan_surface != VK_NULL_HANDLE) {
+#else
   if (paint_context_.vulkan_surface != VK_NULL_HANDLE) {
+#endif
     VkSwapchainKHR old_swapchain =
         paint_context_.PrepareForSwapchainRetirement();
     bool surface_unusable;
@@ -601,6 +587,33 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
           "unsupported Xenia surface type");
       return SurfacePaintConnectResult::kFailureSurfaceUnusable;
     }
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+    if (use_native_buffer) {
+      // Mesa ICD等无WSI的驱动:经VK_ANDROID_native_buffer直接对ANativeWindow呈现。
+      // 无法像WSI那样从旧交换链平滑过渡(尺寸变化/连接过期):退休旧的再重建
+      paint_context_.DestroySwapchainAndVulkanSurface();
+      assert_true(surface_type == Surface::kTypeIndex_AndroidNativeWindow);
+      // 与WSI交换链一样,不超过设备的最大帧缓冲尺寸
+      const VkExtent2D max_framebuffer_extent =
+          util::GetMax2DFramebufferExtent(vulkan_device_->properties());
+      paint_context_.native_buffer_swapchain = NativeBufferSwapchain::Create(
+          vulkan_device_->device(), ifn.vkGetDeviceProcAddr,
+          static_cast<const AndroidNativeWindowSurface&>(new_surface).window(),
+          std::min(new_surface_width, max_framebuffer_extent.width),
+          std::min(new_surface_height, max_framebuffer_extent.height));
+      if (!paint_context_.native_buffer_swapchain) {
+        return SurfacePaintConnectResult::kFailure;
+      }
+      // 上屏用图形队列;BufferQueue按显示刷新率归还缓冲,与FIFO等效
+      paint_context_.present_queue_family =
+          vulkan_device_->queue_family_graphics_compute();
+      paint_context_.swapchain_extent =
+          paint_context_.native_buffer_swapchain->extent();
+      paint_context_.swapchain_is_fifo = true;
+      new_swapchain_format = NativeBufferSwapchain::kImageFormat;
+    } else
+#endif
+    {
     VkResult vulkan_surface_create_result = VK_ERROR_UNKNOWN;
     switch (surface_type) {
 #if XE_PLATFORM_ANDROID||XE_PLATFORM_AX360E
@@ -675,6 +688,7 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
       return surface_unusable
                  ? SurfacePaintConnectResult::kFailureSurfaceUnusable
                  : SurfacePaintConnectResult::kFailure;
+    }
     }
     // Successfully attached (at least for now).
   }
@@ -765,6 +779,17 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
 
   // Get the swapchain images.
   paint_context_.swapchain_images.clear();
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  if (paint_context_.native_buffer_swapchain) {
+    paint_context_.swapchain_images =
+        paint_context_.native_buffer_swapchain->images();
+    if (paint_context_.swapchain_images.empty()) {
+      paint_context_.DestroySwapchainAndVulkanSurface();
+      return SurfacePaintConnectResult::kFailure;
+    }
+  } else
+#endif
+  {
   VkResult swapchain_images_get_result;
   for (;;) {
     uint32_t swapchain_image_count =
@@ -792,17 +817,32 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
     paint_context_.DestroySwapchainAndVulkanSurface();
     return SurfacePaintConnectResult::kFailure;
   }
+  }
 
-  // Create the image views and the framebuffers.
+  // Create the image views, the framebuffers and the present semaphores.
   assert_true(paint_context_.swapchain_framebuffers.empty());
+  assert_true(paint_context_.swapchain_image_present_semaphores.empty());
   paint_context_.swapchain_framebuffers.reserve(
       paint_context_.swapchain_images.size());
+  if (!CreateSwapchainImageObjects()) {
+    paint_context_.DestroySwapchainAndVulkanSurface();
+    return SurfacePaintConnectResult::kFailure;
+  }
+
+  is_vsync_implicit_out = paint_context_.swapchain_is_fifo;
+  return SurfacePaintConnectResult::kSuccess;
+}
+
+bool VulkanPresenter::CreateSwapchainImageObjects() {
+  const VulkanDevice::Functions& dfn = vulkan_device_->functions();
+  const VkDevice device = vulkan_device_->device();
+
   VkImageViewCreateInfo image_view_create_info;
   image_view_create_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
   image_view_create_info.pNext = nullptr;
   image_view_create_info.flags = 0;
   image_view_create_info.viewType = VK_IMAGE_VIEW_TYPE_2D;
-  image_view_create_info.format = new_swapchain_format;
+  image_view_create_info.format = paint_context_.swapchain_render_pass_format;
   image_view_create_info.components.r = VK_COMPONENT_SWIZZLE_IDENTITY;
   image_view_create_info.components.g = VK_COMPONENT_SWIZZLE_IDENTITY;
   image_view_create_info.components.b = VK_COMPONENT_SWIZZLE_IDENTITY;
@@ -813,38 +853,57 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
   image_view_create_info.subresourceRange.levelCount = 1;
   image_view_create_info.subresourceRange.baseArrayLayer = 0;
   image_view_create_info.subresourceRange.layerCount = 1;
-  VkImageView image_view;
   VkFramebufferCreateInfo framebuffer_create_info;
   framebuffer_create_info.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
   framebuffer_create_info.pNext = nullptr;
   framebuffer_create_info.flags = 0;
   framebuffer_create_info.renderPass = paint_context_.swapchain_render_pass;
   framebuffer_create_info.attachmentCount = 1;
-  framebuffer_create_info.pAttachments = &image_view;
   framebuffer_create_info.width = paint_context_.swapchain_extent.width;
   framebuffer_create_info.height = paint_context_.swapchain_extent.height;
   framebuffer_create_info.layers = 1;
-  for (VkImage image : paint_context_.swapchain_images) {
-    image_view_create_info.image = image;
+  // Per-swapchain-image present semaphores to avoid
+  // VUID-vkQueueSubmit-pSignalSemaphores-00067 (semaphore reuse before the
+  // previous present completes).
+  VkSemaphoreCreateInfo present_semaphore_create_info;
+  present_semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+  present_semaphore_create_info.pNext = nullptr;
+  present_semaphore_create_info.flags = 0;
+
+  while (paint_context_.swapchain_framebuffers.size() <
+         paint_context_.swapchain_images.size()) {
+    image_view_create_info.image =
+        paint_context_.swapchain_images
+            [paint_context_.swapchain_framebuffers.size()];
+    VkImageView image_view;
     if (dfn.vkCreateImageView(device, &image_view_create_info, nullptr,
                               &image_view) != VK_SUCCESS) {
       XELOGE("VulkanPresenter: Failed to create a swapchain image view");
-      paint_context_.DestroySwapchainAndVulkanSurface();
-      return SurfacePaintConnectResult::kFailure;
+      return false;
     }
+    framebuffer_create_info.pAttachments = &image_view;
     VkFramebuffer framebuffer;
     if (dfn.vkCreateFramebuffer(device, &framebuffer_create_info, nullptr,
                                 &framebuffer) != VK_SUCCESS) {
       XELOGE("VulkanPresenter: Failed to create a swapchain framebuffer");
       dfn.vkDestroyImageView(device, image_view, nullptr);
-      paint_context_.DestroySwapchainAndVulkanSurface();
-      return SurfacePaintConnectResult::kFailure;
+      return false;
+    }
+    VkSemaphore present_semaphore;
+    if (dfn.vkCreateSemaphore(device, &present_semaphore_create_info, nullptr,
+                              &present_semaphore) != VK_SUCCESS) {
+      XELOGE(
+          "VulkanPresenter: Failed to create a per-swapchain-image present "
+          "semaphore");
+      dfn.vkDestroyFramebuffer(device, framebuffer, nullptr);
+      dfn.vkDestroyImageView(device, image_view, nullptr);
+      return false;
     }
     paint_context_.swapchain_framebuffers.emplace_back(image_view, framebuffer);
+    paint_context_.swapchain_image_present_semaphores.push_back(
+        present_semaphore);
   }
-
-  is_vsync_implicit_out = paint_context_.swapchain_is_fifo;
-  return SurfacePaintConnectResult::kSuccess;
+  return true;
 }
 
 void VulkanPresenter::DisconnectPaintingFromSurfaceFromUIThreadImpl() {
@@ -872,8 +931,9 @@ bool VulkanPresenter::RefreshGuestOutputImpl(
   if (image_instance.image &&
       (image_instance.image->extent().width != frontbuffer_width ||
        image_instance.image->extent().height != frontbuffer_height)) {
-    guest_output_image_refresher_submission_tracker_.AwaitSubmissionCompletion(
-        image_instance.last_refresher_submission);
+    guest_output_image_refresher_completion_timeline_
+        .AwaitSubmissionAndUpdateCompleted(
+            image_instance.last_refresher_submission);
     image_instance.image.reset();
   }
   if (!image_instance.image) {
@@ -899,26 +959,21 @@ bool VulkanPresenter::RefreshGuestOutputImpl(
   // signal and wait slightly longer, for nothing important, while shutting down
   // than to destroy the image while it's still in use.
   image_instance.last_refresher_submission =
-      guest_output_image_refresher_submission_tracker_.GetCurrentSubmission();
+      guest_output_image_refresher_completion_timeline_.GetUpcomingSubmission();
   // No need to make the refresher signal the fence by itself - signal it here
   // instead to have more control:
   // "Fence signal operations that are defined by vkQueueSubmit additionally
   //  include in the first synchronization scope all commands that occur earlier
   //  in submission order."
-  const VulkanDevice::Functions& dfn = vulkan_device_->functions();
-  {
-    VulkanSubmissionTracker::FenceAcquisition fence_acqusition(
-        guest_output_image_refresher_submission_tracker_
-            .AcquireFenceToAdvanceSubmission());
-    const VulkanDevice::Queue::Acquisition queue_acquisition =
-        vulkan_device_->AcquireQueue(
-            vulkan_device_->queue_family_graphics_compute(), 0);
-    if (dfn.vkQueueSubmit(queue_acquisition.queue(), 0, nullptr,
-                          fence_acqusition.fence()) != VK_SUCCESS) {
-      fence_acqusition.SubmissionSucceededSignalFailed();
-    }
+  const VkResult submit_result =
+      guest_output_image_refresher_completion_timeline_.AcquireFenceAndSubmit(
+          vulkan_device_->queue_family_graphics_compute(), 0, 0, nullptr);
+  if (submit_result != VK_SUCCESS) {
+    XELOGE(
+        "VulkanPresenter: Failed to submit the guest output image refresh "
+        "fence signal: {}",
+        vk::to_string(vk::Result(submit_result)));
   }
-
   return refresher_succeeded;
 }
 
@@ -1155,6 +1210,22 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
   VkSwapchainCreateInfoKHR swapchain_create_info;
   swapchain_create_info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
   swapchain_create_info.pNext = nullptr;
+
+#if XE_PLATFORM_WIN32
+  // On Windows, use VK_EXT_full_screen_exclusive to explicitly disallow
+  // fullscreen exclusive mode. This prevents HDR state corruption when
+  // entering/exiting fullscreen, as the Windows compositor remains in control
+  // of the display state throughout the transition.
+  VkSurfaceFullScreenExclusiveInfoEXT full_screen_exclusive_info;
+  if (vulkan_device->extensions().ext_EXT_full_screen_exclusive) {
+    full_screen_exclusive_info.sType =
+        VK_STRUCTURE_TYPE_SURFACE_FULL_SCREEN_EXCLUSIVE_INFO_EXT;
+    full_screen_exclusive_info.pNext = nullptr;
+    full_screen_exclusive_info.fullScreenExclusive =
+        VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT;
+    swapchain_create_info.pNext = &full_screen_exclusive_info;
+  }
+#endif
   swapchain_create_info.flags = 0;
   swapchain_create_info.surface = surface;
   swapchain_create_info.minImageCount =
@@ -1222,20 +1293,22 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
   // variable refresh rate may be used where it's available.
   // Note: If the priorities here are changes, update the cvar descriptions.
   if (cvars::vulkan_allow_present_mode_immediate &&
-      std::find(present_modes.cbegin(), present_modes.cend(),
-                VK_PRESENT_MODE_IMMEDIATE_KHR) != present_modes.cend()) {
+      std::ranges::find(std::as_const(present_modes),
+                        VK_PRESENT_MODE_IMMEDIATE_KHR) !=
+          present_modes.cend()) {
     // Allowing tearing to reduce latency, and possibly variable refresh rate
     // (though on Windows with borderless fullscreen, GDI copying is used
     // instead of independent flip, so it's not supported there).
     swapchain_create_info.presentMode = VK_PRESENT_MODE_IMMEDIATE_KHR;
   } else if (cvars::vulkan_allow_present_mode_mailbox &&
-             std::find(present_modes.cbegin(), present_modes.cend(),
-                       VK_PRESENT_MODE_MAILBOX_KHR) != present_modes.cend()) {
+             std::ranges::find(std::as_const(present_modes),
+                               VK_PRESENT_MODE_MAILBOX_KHR) !=
+                 present_modes.cend()) {
     // Allowing dropping frames to reduce latency, but no tearing.
     swapchain_create_info.presentMode = VK_PRESENT_MODE_MAILBOX_KHR;
   } else if (cvars::vulkan_allow_present_mode_fifo_relaxed &&
-             std::find(present_modes.cbegin(), present_modes.cend(),
-                       VK_PRESENT_MODE_FIFO_RELAXED_KHR) !=
+             std::ranges::find(std::as_const(present_modes),
+                               VK_PRESENT_MODE_FIFO_RELAXED_KHR) !=
                  present_modes.cend()) {
     // Limiting the frame rate, but lets too long frames cause tearing not to
     // make the latency even worse.
@@ -1271,8 +1344,21 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
 }
 
 VkSwapchainKHR VulkanPresenter::PaintContext::PrepareForSwapchainRetirement() {
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  if (native_buffer_swapchain) {
+    // 等待使用交换链图像及其信号量的提交完成
+    completion_timeline.AwaitAllSubmissions();
+  }
+#endif
   if (swapchain != VK_NULL_HANDLE) {
-    submission_tracker.AwaitAllSubmissionsCompletion();
+    completion_timeline.AwaitAllSubmissions();
+    // Also wait for the presentation queue since vkQueuePresentKHR doesn't
+    // signal a fence, and the present semaphores may still be in use.
+    if (present_queue_family != UINT32_MAX) {
+      const VulkanDevice::Queue::Acquisition queue_acquisition =
+          vulkan_device->AcquireQueue(present_queue_family, 0);
+      vulkan_device->functions().vkQueueWaitIdle(queue_acquisition.queue());
+    }
   }
   const VulkanDevice::Functions& dfn = vulkan_device->functions();
   const VkDevice device = vulkan_device->device();
@@ -1281,9 +1367,17 @@ VkSwapchainKHR VulkanPresenter::PaintContext::PrepareForSwapchainRetirement() {
     dfn.vkDestroyImageView(device, framebuffer.image_view, nullptr);
   }
   swapchain_framebuffers.clear();
+  for (VkSemaphore present_semaphore : swapchain_image_present_semaphores) {
+    dfn.vkDestroySemaphore(device, present_semaphore, nullptr);
+  }
+  swapchain_image_present_semaphores.clear();
   swapchain_images.clear();
   swapchain_extent.width = 0;
   swapchain_extent.height = 0;
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  // 图像的视图/帧缓冲已销毁且GPU已完成,可以释放交换链(连同其VkImage与窗口缓冲)
+  native_buffer_swapchain.reset();
+#endif
   // The old swapchain must be destroyed externally.
   VkSwapchainKHR old_swapchain = swapchain;
   swapchain = nullptr;
@@ -1380,13 +1474,11 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
     bool execute_ui_drawers) {
   // Begin the submission in place of the one not currently potentially used on
   // the GPU.
-  uint64_t current_paint_submission_index =
-      paint_context_.submission_tracker.GetCurrentSubmission();
+  const uint64_t current_paint_submission_index =
+      paint_context_.completion_timeline.GetUpcomingSubmission();
   uint64_t paint_submission_count = uint64_t(paint_context_.submissions.size());
-  if (current_paint_submission_index >= paint_submission_count) {
-    paint_context_.submission_tracker.AwaitSubmissionCompletion(
-        current_paint_submission_index - paint_submission_count);
-  }
+  paint_context_.completion_timeline
+      .AwaitMaxSubmissionsPendingAndUpdateCompleted(paint_submission_count);
   const PaintContext::Submission& paint_submission =
       *paint_context_.submissions[current_paint_submission_index %
                                   paint_submission_count];
@@ -1419,10 +1511,44 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
   // safe to return early from this function in case of an error.
 
   VkSemaphore acquire_semaphore = paint_submission.acquire_semaphore();
+
+  // WORKAROUND: Wait for presentation queue to be idle to ensure semaphore
+  // from previous present is not in use. This prevents
+  // VUID-vkQueueSubmit-pSignalSemaphores-00067.
+  // The semaphore is unsignaled by vkQueuePresentKHR, not by submission fences,
+  // so we must wait for the present queue specifically.
+  // TODO(has207): Proper fix requires per-swapchain-image semaphores.
+  // See https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html
+  if (cvars::vulkan_semaphore_reuse_workaround) {
+    const VulkanDevice::Queue::Acquisition queue_acquisition =
+        vulkan_device_->AcquireQueue(paint_context_.present_queue_family, 0);
+    dfn.vkQueueWaitIdle(queue_acquisition.queue());
+  }
+
   uint32_t swapchain_image_index;
-  VkResult acquire_result = dfn.vkAcquireNextImageKHR(
-      device, paint_context_.swapchain, UINT64_MAX, acquire_semaphore,
-      VK_NULL_HANDLE, &swapchain_image_index);
+  VkResult acquire_result;
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  if (paint_context_.native_buffer_swapchain) {
+    acquire_result = paint_context_.native_buffer_swapchain->AcquireNextImage(
+        acquire_semaphore, swapchain_image_index);
+    // BufferQueue扩容会引入新图像:同步图像集合并为其补建视图/帧缓冲/呈现信号量。
+    // (命令缓冲已在录制中:重置命令池可从录制状态恢复,此时返回是安全的)
+    const std::vector<VkImage>& native_buffer_images =
+        paint_context_.native_buffer_swapchain->images();
+    if (native_buffer_images.size() >
+        paint_context_.swapchain_images.size()) {
+      paint_context_.swapchain_images = native_buffer_images;
+      if (!CreateSwapchainImageObjects()) {
+        return PaintResult::kNotPresentedConnectionOutdated;
+      }
+    }
+  } else
+#endif
+  {
+    acquire_result = dfn.vkAcquireNextImageKHR(
+        device, paint_context_.swapchain, UINT64_MAX, acquire_semaphore,
+        VK_NULL_HANDLE, &swapchain_image_index);
+  }
   switch (acquire_result) {
     case VK_SUCCESS:
     case VK_SUBOPTIMAL_KHR:
@@ -1550,7 +1676,7 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
           }
           // Await the completion of the usage of the old guest output image and
           // its descriptors.
-          paint_context_.submission_tracker.AwaitSubmissionCompletion(
+          paint_context_.completion_timeline.AwaitSubmissionAndUpdateCompleted(
               paint_context_
                   .guest_output_image_paint_refs
                       [guest_output_image_paint_ref_new_index]
@@ -1612,9 +1738,10 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
             // Need to replace immediately as a new image with the requested
             // size is needed.
             if (intermediate_image_ptr_ref) {
-              paint_context_.submission_tracker.AwaitSubmissionCompletion(
-                  paint_context_
-                      .guest_output_intermediate_image_last_submission);
+              paint_context_.completion_timeline
+                  .AwaitSubmissionAndUpdateCompleted(
+                      paint_context_
+                          .guest_output_intermediate_image_last_submission);
               intermediate_image_ptr_ref.reset();
               util::DestroyAndNullHandle(
                   dfn.vkDestroyFramebuffer, device,
@@ -1691,7 +1818,7 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
           } else {
             // Was previously needed, but not anymore - destroy when possible.
             if (intermediate_image_ptr_ref &&
-                paint_context_.submission_tracker
+                paint_context_.completion_timeline
                         .UpdateAndGetCompletedSubmission() >=
                     paint_context_
                         .guest_output_intermediate_image_last_submission) {
@@ -1726,7 +1853,7 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
         if (swapchain_effect_pipeline.swapchain_pipeline != VK_NULL_HANDLE &&
             swapchain_effect_pipeline.swapchain_format !=
                 paint_context_.swapchain_render_pass_format) {
-          paint_context_.submission_tracker.AwaitSubmissionCompletion(
+          paint_context_.completion_timeline.AwaitSubmissionAndUpdateCompleted(
               paint_context_.guest_output_image_paint_last_submission);
           util::DestroyAndNullHandle(
               dfn.vkDestroyPipeline, device,
@@ -1954,10 +2081,10 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
 
   // Release main target guest output image references that aren't needed
   // anymore (this is done after various potential guest-output-related main
-  // target submission tracker waits so the completed submission value is the
+  // target completion timeline waits so the completed submission index is the
   // most actual).
   uint64_t completed_paint_submission =
-      paint_context_.submission_tracker.UpdateAndGetCompletedSubmission();
+      paint_context_.completion_timeline.UpdateAndGetCompletedSubmission();
   for (std::pair<uint64_t, std::shared_ptr<GuestOutputImage>>&
            guest_output_image_paint_ref :
        paint_context_.guest_output_image_paint_refs) {
@@ -1996,8 +2123,8 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
     VulkanUIDrawContext ui_draw_context(
         *this, paint_context_.swapchain_extent.width,
         paint_context_.swapchain_extent.height, draw_command_buffer,
-        ui_submission_tracker_.GetCurrentSubmission(),
-        ui_submission_tracker_.UpdateAndGetCompletedSubmission(),
+        ui_completion_timeline_.GetUpcomingSubmission(),
+        ui_completion_timeline_.UpdateAndGetCompletedSubmission(),
         paint_context_.swapchain_render_pass,
         paint_context_.swapchain_render_pass_format);
     ExecuteUIDrawersFromUIThread(ui_draw_context);
@@ -2029,7 +2156,8 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
     paint_context_.ui_setup_command_buffer_current_index = SIZE_MAX;
   }
   command_buffers[command_buffer_count++] = draw_command_buffer;
-  VkSemaphore present_semaphore = paint_submission.present_semaphore();
+  VkSemaphore present_semaphore =
+      paint_context_.swapchain_image_present_semaphores[swapchain_image_index];
   VkSubmitInfo submit_info;
   submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
   submit_info.pNext = nullptr;
@@ -2040,48 +2168,35 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
   submit_info.pCommandBuffers = command_buffers;
   submit_info.signalSemaphoreCount = 1;
   submit_info.pSignalSemaphores = &present_semaphore;
-  {
-    VulkanSubmissionTracker::FenceAcquisition fence_acqusition(
-        paint_context_.submission_tracker.AcquireFenceToAdvanceSubmission());
-    // Also update the submission tracker giving submission indices to UI draw
-    // callbacks if submission is successful.
-    VulkanSubmissionTracker::FenceAcquisition ui_fence_acquisition;
-    if (execute_ui_drawers) {
-      ui_fence_acquisition =
-          ui_submission_tracker_.AcquireFenceToAdvanceSubmission();
+  const VkResult submit_result =
+      paint_context_.completion_timeline.AcquireFenceAndSubmit(
+          vulkan_device_->queue_family_graphics_compute(), 0, 1, &submit_info);
+  if (submit_result != VK_SUCCESS) {
+    XELOGE(
+        "VulkanPresenter: Failed to submit the presentation command buffer: {}",
+        vk::to_string(vk::Result(submit_result)));
+    if (ui_setup_command_buffer_index != SIZE_MAX) {
+      // If failed to submit, make the UI setup command buffer available for
+      // immediate reuse, as the completed submission index won't be updated to
+      // the current index, and failing submissions with setup command buffer
+      // over and over will result in never reusing the setup command buffers.
+      paint_context_.ui_setup_command_buffers[ui_setup_command_buffer_index]
+          .last_usage_submission_index = 0;
     }
-    VkResult submit_result;
-    {
-      const VulkanDevice::Queue::Acquisition queue_acquisition =
-          vulkan_device_->AcquireQueue(
-              vulkan_device_->queue_family_graphics_compute(), 0);
-      submit_result = dfn.vkQueueSubmit(queue_acquisition.queue(), 1,
-                                        &submit_info, fence_acqusition.fence());
-      if (ui_fence_acquisition.fence() != VK_NULL_HANDLE &&
-          submit_result == VK_SUCCESS) {
-        if (dfn.vkQueueSubmit(queue_acquisition.queue(), 0, nullptr,
-                              ui_fence_acquisition.fence()) != VK_SUCCESS) {
-          ui_fence_acquisition.SubmissionSucceededSignalFailed();
-        }
-      }
-    }
-    if (submit_result != VK_SUCCESS) {
-      XELOGE("VulkanPresenter: Failed to submit command buffers");
-      fence_acqusition.SubmissionFailedOrDropped();
-      ui_fence_acquisition.SubmissionFailedOrDropped();
-      if (ui_setup_command_buffer_index != SIZE_MAX) {
-        // If failed to submit, make the UI setup command buffer available for
-        // immediate reuse, as the completed submission index won't be updated
-        // to the current index, and failing submissions with setup command
-        // buffer over and over will result in never reusing the setup command
-        // buffers.
-        paint_context_.ui_setup_command_buffers[ui_setup_command_buffer_index]
-            .last_usage_submission_index = 0;
-      }
-      // The image is in an acquired state - but now, it will be in it forever.
-      // To avoid that, recreate the swapchain - don't return just
-      // kNotPresented.
-      return PaintResult::kNotPresentedConnectionOutdated;
+    // The image is in an acquired state - but now, it will be in it forever.
+    // To avoid that, recreate the swapchain - don't return just kNotPresented.
+    return PaintResult::kNotPresentedConnectionOutdated;
+  }
+  if (execute_ui_drawers) {
+    // Also update the completion timeline providing submission indices to UI
+    // draw callbacks if submission is successful.
+    const VkResult ui_signal_submit_result =
+        ui_completion_timeline_.AcquireFenceAndSubmit(
+            vulkan_device_->queue_family_graphics_compute(), 0, 0, nullptr);
+    if (ui_signal_submit_result != VK_SUCCESS) {
+      XELOGE(
+          "VulkanPresenter: Failed to submit the UI drawing fence signal: {}",
+          vk::to_string(vk::Result(ui_signal_submit_result)));
     }
   }
 
@@ -2098,8 +2213,16 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
   {
     const VulkanDevice::Queue::Acquisition queue_acquisition =
         vulkan_device_->AcquireQueue(paint_context_.present_queue_family, 0);
-    present_result =
-        dfn.vkQueuePresentKHR(queue_acquisition.queue(), &present_info);
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+    if (paint_context_.native_buffer_swapchain) {
+      present_result = paint_context_.native_buffer_swapchain->Present(
+          queue_acquisition.queue(), present_semaphore, swapchain_image_index);
+    } else
+#endif
+    {
+      present_result =
+          dfn.vkQueuePresentKHR(queue_acquisition.queue(), &present_info);
+    }
   }
   switch (present_result) {
     case VK_SUCCESS:

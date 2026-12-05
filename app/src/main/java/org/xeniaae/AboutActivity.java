@@ -63,7 +63,21 @@ public class AboutActivity extends AppCompatActivity {
                 +"1.16(2026-05-15)\n"
                 + " *切换至xenia canary\n"
                 + " *部分修正\n"
-                + " \n";
+                +"1.17(2026-06-20)\n"
+                + " *部分修正\n"
+                +"1.18(2026-07-19)\n"
+                + " *部分修正与优化\n"
+                + " *自定义配置\n"
+                + " *补丁支持\n"
+                +"1.19(2026-08-16)\n"
+                + " *同步xenia canary的更新\n"
+                + " *覆盖层（imgui）显示时，劫持输入\n"
+                + " *部分修正与优化\n"
+                +"1.20(2026-10-27)\n"
+                + " *同步xenia canary的更新\n"
+                + " *部分修正与优化\n"
+                +"1.21(2026-11-29)\n"
+                + " *部分修正与优化\n";
 
         return log;
     }
@@ -74,6 +88,8 @@ public class AboutActivity extends AppCompatActivity {
     {
         supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
         super.onCreate(savedInstanceState);
+
+        Utils.setup_system_bars_appearance(this);
 
         setContentView(R.layout.activity_about);
         
@@ -118,7 +134,9 @@ public class AboutActivity extends AppCompatActivity {
             }
         });
 
-        text.setText(Emulator.get.simple_device_info());
+        text.setText(Emulator.get.simple_device_info(
+                Application.get_global_config_file().getAbsolutePath(),
+                getApplicationInfo().nativeLibraryDir));
         text.setTextIsSelectable(true);
         text.setLongClickable(true);
     }

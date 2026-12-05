@@ -228,6 +228,37 @@ bool X64Emitter::Emit(HIRBuilder* builder, EmitFunctionInfo& func_info) {
 
   mov(qword[rsp + StackLayout::GUEST_CALL_RET_ADDR], rax);  // 0
 
+  // Savestate 停靠检查(guest 函数入口 = 安全点):此时 rcx/rax 已
+  // 存入栈,其余活跃寄存器(rsi/rdi/rbx/r12-r15/xmm6-15)全部是 WinABI 被
+  // 调用者保存的,一次普通 C++ 调用天然安全;guest 参数(r3-r10)与全部
+  // guest 状态已同步进 PPCContext(恢复时无需重载寄存器,park kind 2)。
+  // 热路径只是一次后端上下文加载 + 比较。位置在 sub(rsp) 之后,符合
+  // X64CodeCache 生成的 unwind 模型(与体内其他 call 一致)。
+  {
+    Xbyak::Label no_park;
+    mov(rax, GetBackendCtxPtr(
+                 offsetof(X64BackendContext, savestate_park_flag_addr)));
+    test(rax, rax);
+    jz(no_park, CodeGenerator::T_NEAR);
+    cmp(dword[rax], 0);
+    je(no_park, CodeGenerator::T_NEAR);
+    // 记录重放 PC(本函数 guest 地址)与 park kind 2。
+    mov(edx, 2);
+    mov(GetBackendCtxPtr(offsetof(X64BackendContext, savestate_park_kind)),
+        edx);
+    mov(edx, current_guest_function_);
+    mov(GetBackendCtxPtr(offsetof(X64BackendContext, savestate_replay_pc)),
+        edx);
+    // SavestateParkHost(context, seen_gen):标记停靠并自挂起,直到解冻。
+    mov(rcx, GetContextReg());
+    mov(rax, reinterpret_cast<uintptr_t>(&X64Backend::g_savestate_park_gen));
+    mov(edx, dword[rax]);
+    mov(rax, reinterpret_cast<uintptr_t>(&X64Backend::SavestateParkHost));
+    call(rax);
+    vzeroupper();
+    L(no_park);
+  }
+
 #if XE_X64_PROFILER_AVAILABLE == 1
   if (cvars::instrument_call_times) {
     mov(rdx, 0x7ffe0014);  // load pointer to kusershared systemtime
@@ -865,12 +896,13 @@ void X64Emitter::SetReturnAddress(uint64_t value) {
 }
 
 Xbyak::Reg64 X64Emitter::GetNativeParam(uint32_t param) {
-  if (param == 0)
+  if (param == 0) {
     return rdx;
-  else if (param == 1)
+  } else if (param == 1) {
     return r8;
-  else if (param == 2)
+  } else if (param == 2) {
     return r9;
+  }
 
   assert_always();
   return r9;
@@ -1112,6 +1144,8 @@ static const vec128_t xmm_consts[] = {
     /* XMMInt127              */ vec128i(0x7Fu),
     /* XMM2To32               */ vec128f(0x1.0p32f),
     /* XMMFloatInf */ vec128i(0x7f800000),
+    /* XMMDoubleInf */
+    vec128i(0x00000000u, 0x7FF00000u, 0x00000000u, 0x7FF00000u),
 
     /* XMMIntsToBytes*/
     v128_setr_bytes(0, 4, 8, 12, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,

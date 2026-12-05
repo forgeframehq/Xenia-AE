@@ -11,6 +11,11 @@
 #include "xenia/ui/virtual_key.h"
 #include "xenia/base/logging.h"
 
+namespace ae {
+    // Defined in ax360e_emu.cpp: forwards rumble to Java (gamepad/phone vibrators).
+    void notify_gamepad_rumble(uint16_t left_motor_speed, uint16_t right_motor_speed);
+}
+
 namespace xe {
     namespace hid {
         namespace android {
@@ -60,13 +65,18 @@ namespace xe {
                 out_caps->type = 0x01;      // XINPUT_DEVTYPE_GAMEPAD
                 out_caps->sub_type = 0x01;  // XINPUT_DEVSUBTYPE_GAMEPAD
                 out_caps->flags = 0;
-                out_caps->gamepad.buttons = 0xFFFF;
+                // NOTE: must NOT report buttons == 0xFFFF with zero vibration
+                // motors - that exact combination is the "keyboard passed
+                // through as a gamepad" marker that ImGuiDrawer::UpdateGamepads
+                // skips, which would leave ImGui without gamepad navigation.
+                // 0xF3FF = all supported buttons except GUIDE.
+                out_caps->gamepad.buttons = 0xF3FF;
                 out_caps->gamepad.left_trigger = 0xFF;
                 out_caps->gamepad.right_trigger = 0xFF;
-                out_caps->gamepad.thumb_lx = (int16_t)0xFFFFu;
-                out_caps->gamepad.thumb_ly = (int16_t)0xFFFFu;
-                out_caps->gamepad.thumb_rx = (int16_t)0xFFFFu;
-                out_caps->gamepad.thumb_ry = (int16_t)0xFFFFu;
+                out_caps->gamepad.thumb_lx = 32767;
+                out_caps->gamepad.thumb_ly = 32767;
+                out_caps->gamepad.thumb_rx = 32767;
+                out_caps->gamepad.thumb_ry = 32767;
                 out_caps->vibration.left_motor_speed = 0;
                 out_caps->vibration.right_motor_speed = 0;
                 return X_ERROR_SUCCESS;
@@ -91,6 +101,16 @@ namespace xe {
 
                 if (/*window()->HasFocus() && */1) {
                     //XELOGI("AID:GetState:HasFocus");
+                    const auto now = std::chrono::steady_clock::now();
+                    for (size_t i = 0; i < key_status_.size(); ++i) {
+                        // Release deferred taps once their minimum
+                        // hold window has elapsed.
+                        if (key_release_pending_[i] &&
+                            now >= key_hold_until_[i]) {
+                            key_status_[i].pressed = false;
+                            key_release_pending_[i] = false;
+                        }
+                    }
                     for (const KeyStatus& ks : key_status_) {
                         if (!ks.pressed) continue;
                         switch (ks.id) {
@@ -188,6 +208,25 @@ namespace xe {
                     return X_ERROR_DEVICE_NOT_CONNECTED;
                 }
 
+                if (vibration != nullptr) {
+                    const uint16_t left = (uint16_t) vibration->left_motor_speed;
+                    const uint16_t right = (uint16_t) vibration->right_motor_speed;
+                    const bool active = left != 0 || right != 0;
+                    const bool was_active =
+                            last_rumble_left_ != 0 || last_rumble_right_ != 0;
+                    // 10Hz max while rumbling (games re-send every frame),
+                    // but a stop (->0) must be forwarded immediately.
+                    const bool due = std::chrono::steady_clock::now() -
+                                             last_rumble_notify_ >=
+                                     std::chrono::milliseconds(100);
+                    if ((active && due) || (!active && was_active)) {
+                        last_rumble_left_ = left;
+                        last_rumble_right_ = right;
+                        last_rumble_notify_ = std::chrono::steady_clock::now();
+                        ae::notify_gamepad_rumble(left, right);
+                    }
+                }
+
                 return X_ERROR_SUCCESS;
             }
 
@@ -259,7 +298,19 @@ namespace xe {
                 auto global_lock = global_critical_region_.Acquire();
                 prev_key_status_[key_index] = key_status_[key_index];
 
-                key_status_[key_index].pressed = pressed;
+                const auto now = std::chrono::steady_clock::now();
+                if (pressed) {
+                    key_status_[key_index].pressed = true;
+                    key_hold_until_[key_index] =
+                        now + std::chrono::milliseconds(kMinKeyHoldMs);
+                    key_release_pending_[key_index] = false;
+                } else if (now < key_hold_until_[key_index]) {
+                    // Up arrived inside the minimum hold window: defer the
+                    // release to the next GetState poll after the window.
+                    key_release_pending_[key_index] = true;
+                } else {
+                    key_status_[key_index].pressed = false;
+                }
                 key_status_[key_index].value = value;
 
                 key_status_mask_ |= (1 << key_index);

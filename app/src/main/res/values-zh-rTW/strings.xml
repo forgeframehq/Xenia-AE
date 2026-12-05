@@ -1,5 +1,206 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <string name="phone_vibration">設備模擬手柄震動</string>
+
+    <string name="save_state">即時存檔</string>
+    <string name="load_state">即時讀檔</string>
+    <string name="delete_state">刪除存檔</string>
+    <string name="slot">存檔位</string>
+    <string name="empty">空</string>
+    <string name="saving">儲存中...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">暫停中...</string>
+    <string name="resuming">恢復中...</string>
+    <string name="frozen">已凍結</string>
+    <string name="failed">失敗</string>
+
+    <string name="console_settings">主機設定</string>
+    <string name="xbox_settings">Xbox 設定</string>
+    <string name="xbox_settings_profiles_hint">玩家帳號：建立、重新命名、刪除與開機登入</string>
+    <string name="xbox_settings_console_hint">語言、地區與音視訊等主機設定</string>
+    <string name="profiles">使用者檔案</string>
+    <string name="profile_create">建立檔案</string>
+    <string name="profile_rename">重新命名</string>
+    <string name="profile_delete">刪除</string>
+    <string name="profile_delete_confirm">刪除檔案 \"%s\"？其存檔和資料將遺失。</string>
+    <string name="profile_auto_login">開機自動登入</string>
+    <string name="profile_none">無</string>
+    <string name="profile_empty_list">暫無使用者檔案</string>
+    <string name="profile_invalid_gamertag">玩家代號無效：須以字母開頭，只能包含字母、數字和單一空格，最長15個字元</string>
+    <string name="profile_op_failed">操作失敗</string>
+    <string name="profile_unreadable">（無法讀取）</string>
+
+    <string name="xcs_cat_user">使用者</string>
+    <string name="xcs_cat_video">影像</string>
+    <string name="xcs_cat_audio">音訊</string>
+    <string name="xcs_cat_network">網路</string>
+    <string name="xcs_language">語言</string>
+    <string name="xcs_country">國家/地區</string>
+    <string name="xcs_av_region">AV 區域</string>
+    <string name="xcs_resolution">解析度 (HDMI)</string>
+    <string name="xcs_widescreen">寬螢幕</string>
+    <string name="xcs_dolby_digital">杜比數位</string>
+    <string name="xcs_dolby_pro_logic">杜比定向邏輯</string>
+    <string name="xcs_analog_mono">類比單聲道</string>
+    <string name="xcs_wma_pro">杜比數位 WMA PRO</string>
+    <string name="xcs_low_latency">低延遲（不支援）</string>
+    <string name="xcs_music_volume">音樂音量</string>
+    <string name="xcs_mac_address">MAC 位址</string>
+    <string name="xcs_mac_format">格式：AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>英語</item>
+        <item>日語</item>
+        <item>德語</item>
+        <item>法語</item>
+        <item>西班牙語</item>
+        <item>義大利語</item>
+        <item>韓語</item>
+        <item>繁體中文</item>
+        <item>葡萄牙語</item>
+        <item>波蘭語</item>
+        <item>俄語</item>
+        <item>瑞典語</item>
+        <item>土耳其語</item>
+        <item>挪威語</item>
+        <item>荷蘭語</item>
+        <item>簡體中文</item>
+    </string-array>
+
+    <string name="es_config">設定</string>
+    <string name="es_config_defaults_date">預設日期</string>
+    <string name="es_gpu_anisotropic_override">各向異性覆寫</string>
+    <string name="es_gpu_async_shader_compilation">非同步著色器編譯</string>
+    <string name="es_gpu_depth_bias_shader_offset">深度偏置著色器偏移</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">繪製解析度縮放閾值</string>
+    <string name="es_gpu_force_depth_clamp">強制深度鉗制</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Gamma 解碼 Pwl 解析</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Gamma 渲染目標作為 Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU 3d 轉 2d 紋理</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">傳輸管線中不丟棄模板</string>
+    <string name="es_gpu_occlusion_query">遮蔽查詢</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">遮蔽查詢偽造下限閾值</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">遮蔽查詢偽造上限閾值</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">遮蔽查詢 Querybatch 範圍</string>
+    <string name="es_gpu_occlusion_query_saturation">遮蔽查詢飽和度</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">回讀解析半像素偏移</string>
+    <string name="es_gpu_resolve_check_number_format">解析檢查數字格式</string>
+    <string name="es_gpu_tiled_shared_memory">分塊共用記憶體</string>
+    <string name="es_general_priority_class">優先權類別</string>
+    <string name="es_general_recent_titles_entry_amount">最近遊戲條目數量</string>
+    <string name="es_hacks">修改</string>
+    <string name="es_hacks_ac6_ground_fix">AC6 地面修復</string>
+    <string name="es_kernel_console_type">主機類型</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">記錄高頻核心呼叫</string>
+    <string name="es_memory_scribble_heap_value">Scribble 堆積值</string>
+    <string name="es_ui_font_size">字型大小</string>
+    <string name="es_ui_fps_overlay_position">FPS 疊層位置</string>
+    <string name="es_ui_show_fps_overlay">顯示 FPS 疊層</string>
+    <string name="es_ui_window_size_x">視窗大小 X</string>
+    <string name="es_ui_window_size_y">視窗大小 Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">自訂內部顯示解析度 X</string>
+    <string name="es_video_custom_internal_display_resolution_y">自訂內部顯示解析度 Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Vulkan 管線建立執行緒</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Vulkan 信號量重用因應對策</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 啟用主機/來賓堆疊同步</string>
+    <string name="es_a64_a64_max_stackpoints">A64 最大堆疊點</string>
+
+    <string name="es_hint_apu_xma_decoder">用於處理 XMA 音訊的解碼器版本。\n使用：[fake, master, old, new]\nfake：\n不會解碼任何音訊。\nmaster：\n與 Xenia 基礎版本完全相同的解碼器版本。\nold：\n基於解碼器 master 版本並帶少量改進的解碼器。\nnew：\n解碼器的新版本。提供最高的穩定性，但尚未完成。</string>
+    <string name="es_hint_cpu_disable_context_promotion">停用內容提升最佳化，某些體育遊戲可能需要此功能，但會降低效能。</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">停用對已呼叫指令/mmio 存取記錄進行快取。</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">停用將 ppc 預取/快取清除指令轉換為主機的預取/快取清除指令。由於這些指令是針對 Xbox 360 的快取編寫的，而現代處理器會自行進行自動預取，因此這可能提高效能。</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">匯出已翻譯的 hir</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">為所有 I32 載入/儲存發出內嵌 MMIO 範圍檢查，而不是依賴基於例外的 MMIO 偵測。</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">使用透過 record_mmio_access_exceptions 收集的資訊發出特殊儲存，其速度比捕捉例外更快</string>
+    <string name="es_hint_cpu_enable_early_precompilation">透過簡單的啟發式方法預先編譯我們已知呼叫過/識別為函式的來賓函式，有利於使用 JIT 進行錯誤查找/壓力測試</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">供開發人員分析產生程式碼的品質，並非用於對程式碼進行實際除錯</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">不為 powerpc 陷阱指令產生程式碼，在激進使用陷阱檢查的遊戲中可以提高效能。</string>
+    <string name="es_hint_cpu_no_reserved_ops">用於測試遊戲是否可能與損壞的保留載入/儲存實作存在競爭</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">允許浮點常數求值，可能產生不正確的結果並破壞遊戲數學運算</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">記錄來賓位址是否捕捉到任何 mmio 存取。此資訊可在後續執行中用於指示重新編譯器發出檢查</string>
+    <string name="es_hint_cpu_writable_code_segments">允許程式寫入記憶體中自己的程式碼區段。</string>
+    <string name="es_hint_config_defaults_date">請勿修改 - 設定中預設值的內部版本，用於在變更任何選項的預設值時實現無縫更新。</string>
+    <string name="es_hint_gpu_anisotropic_override">對符合條件的紋理強制使用各向異性過濾（AF）。\n更高的值可以在斜角下保持紋理更清晰，但會消耗 GPU 頻寬，不過大多數 GPU 可以輕鬆處理 16x。\n在極少數情況下，強制 AF 可能會引入視覺假影。\n-1 = 不覆寫\n0 = 停用各向異性過濾\n1 = 強制 1x 各向異性過濾\n2 = 強制 2x 各向異性過濾\n3 = 強制 4x 各向異性過濾\n4 = 強制 8x 各向異性過濾\n5 = 強制 16x 各向異性過濾</string>
+    <string name="es_hint_gpu_async_shader_compilation">在背景執行緒中非同步編譯著色器並建立管線。可消除著色器編譯卡頓，但在建立管線時可能導致短暫的渲染假影。停用後，管線將同步建立，這會導致卡頓但不會出現視覺假影。</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">將透過多邊形偏移的貼花主機渲染目標繪製路由到著色器深度。這可以避免依賴極小深度偏置值的遊戲出現 Z 衝突，而主機的固定功能深度偏置無法可靠地重現這些值。這可能會導致一些輕微的效能損失，但如果只有一小部分場景受到影響，成本應該是最小的。</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">以像素為單位、間距處於或低於此值的渲染目標將跳過由 draw_resolution_scale_x/y 進行的放大。0 將停用此功能。\n像 bloom 或景深緩衝區這樣的小型離螢幕表面在放大時經常出問題，保持其原始解析度可以避免這個問題。間距會在對齊到 80 像素 EDRAM 區塊後進行比較，因此請優先選擇保守的值，僅高到出問題的效果所需的程度。\n僅限主機渲染目標。</string>
+    <string name="es_hint_gpu_force_depth_clamp">當啟用來賓裁剪時，使用主機深度鉗制代替近平面和遠平面裁剪。X/Y/W 裁剪不受影響。在 Vulkan 上，這需要 depthClamp 支援。</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">在 8_8_8_8_GAMMA MSAA 顏色解析期間，在線性空間中平均樣本，而不是直接平均編碼的 PWL 伽馬值。\n這與 gamma_render_target_as_unorm16 無關。它僅適用於完整著色器解析讀取 8_8_8_8_GAMMA EDRAM 顏色來源的情況。相容的 8_8_8_8 目標將寫回為 PWL 伽馬。\n對於在伽馬 MSAA 解析後看起來過度曝光的遊戲，請保持啟用。僅當它導致特定遊戲迴歸時才停用。</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">當主機無法以正確的混合直接寫入具有分段線性伽馬編碼的每元件 8 位元像素時，如果支援，請使用 16 位元無符號正規化格式，以在線性色彩空間中實現概念上正確的 8_8_8_8_GAMMA 渲染目標格式混合。這大大提高了此格式的準確性，但如果遊戲對同一 EDRAM 渲染目標在 8_8_8_8_GAMMA 和 8_8_8_8 檢視之間切換，可能會導致渲染目標複製成本。</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">透過從來賓記憶體的第 0 個切片建立 2D 紋理來處理將 3D 紋理取樣為 2D 的著色器。</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">允許遊戲從標記為無存取權限的頁面讀取資料。</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">在渲染目標傳輸管線中跳過模板位元丟棄。可能提高某些 GPU 上的效能。</string>
+    <string name="es_hint_gpu_occlusion_query">控制 EVENT_WRITE_ZPD 的硬體遮蔽查詢行為。\n用於鏡頭光暈、物件剔除和自動曝光等效果。\nfake：不詢問 GPU 直接寫入偽造結果。對大多數遊戲安全，\n儘管某些效果可能看起來略有錯誤。\nfast：詢問 GPU 但不等待回答。立即寫入快取\n結果並在 GPU 趕上時更新。\n猜測時快取結果傾向於可見。（預設）\nfast-alt：fast 模式的變體，為\n未解決的報告保留快取零結果。可能改善依賴精確\n可見性的效果，但可能對遮蔽剔除不太穩定。\nstrict：詢問 GPU 並在繼續前等待真實結果。\n最準確，但效能可能略低。</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">當真實遮蔽查詢被停用時，寫入 EVENT_WRITE_ZPD 的偽造樣本計數值的下限。\n-1 不寫入任何內容，導致某些遊戲卡住。\n0 表示偽造結果保持完全遮蔽。</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">當真實遮蔽查詢被停用時，寫入 EVENT_WRITE_ZPD 的偽造樣本計數值的上限。\n請將其保持高於 occlusion_query_fake_lower_threshold。\n如果 occlusion_query_fake_lower_threshold 為 -1，則忽略。</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">對於使用 D3D QueryBatch 標準的遊戲，在迴繞到 occlusion_query_fake_lower_threshold 之前遍歷的偽造樣本計數值範圍。\n除非特定遊戲需要，否則不應變更預設值 0（停用）。</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">在來賓回寫前壓縮較高的遮蔽查詢樣本計數。\n如果鏡頭光暈等效果看起來過強，這會很有用。\n1.0 = 預設行為\n0.0 = 將所有非零樣本計數摺疊為 1\n0.90 左右的值是進行微調的良好起點。</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">當啟用解析度縮放和回讀解析時，解析降取樣會從每個縮放的像素區塊中保留一個超取樣。\n這選擇區塊的中心而不是左上角，這可能更接近 GPU 取樣原始像素的位置，並有助於處理細小特徵和邊緣覆蓋。\n兩種選擇都給出真實的渲染值，但在幾何邊緣落入像素區塊內部時它們可能不一致。\n當 CPU 將解析作為資料而非影像讀取時，這一點很重要，例如用於伽馬校正回讀、遮蔽檢查和影格中稍後重用的 GPU 緩衝區。</string>
+    <string name="es_hint_gpu_resolve_check_number_format">在使用快速顏色解析前要求目標數字格式相符。\n快速解析會複製精確的 EDRAM 位元。如果遊戲將無符號顏色資料解析到有符號或整數目標，啟用此選項將強制在著色器中進行完整解析，以便目標被重新封裝。</string>
+    <string name="es_hint_gpu_target_trace_file">指定要載入的追蹤檔案。</string>
+    <string name="es_hint_gpu_tiled_shared_memory">啟用分塊/稀疏資源以高效支援大位址空間。為相容圖形除錯器請停用。</string>
+    <string name="es_hint_gpu_trace_dump_path">匯出檔案的輸出路徑。</string>
+    <string name="es_hint_general_allow_game_relative_writes">對非開發人員無用。允許程式碼寫入相對於 game:// 的路徑。用於產生測試資料以與原始硬體進行比較。</string>
+    <string name="es_hint_general_controller_hotkeys">Xbox 和 PS 控制器的快速鍵。</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">允許使用者停用快速雙擊導致 Xenia 進入全螢幕模式的行為。</string>
+    <string name="es_hint_general_priority_class">強制 Xenia 使用與預設不同的處理序優先權。它可能影響效能並導致意外錯誤。可能的值：0 - 一般，1 - 高於一般，2 - 高</string>
+    <string name="es_hint_general_recent_titles_entry_amount">允許使用者定義最近遊玩清單中有多少個遊戲被儲存。</string>
+    <string name="es_hint_hacks_ac6_ground_fix">修復（隱藏）AC6 中黑色地面的問題。僅在 AC6 中使用。可能導致其他遊戲出現問題。</string>
+    <string name="es_hint_hid_guide_button">將導覽鍵按下轉發給來賓。</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">啟用虛擬人偶初始化\n僅在測試虛擬人偶遊戲時設定為 true。某些遊戲可能因需要完整的虛擬人偶實作而當機。</string>
+    <string name="es_hint_kernel_console_type">主機類型識別碼：-1 - 零售版，0 - 開發套件，1 - 測試套件</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">使用 kHighFrequency 標籤記錄核心呼叫。</string>
+    <string name="es_hint_memory_scribble_heap_value">用於填滿所有已配置堆積記憶體的值。0 - 隨機值。有效範圍：[1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">強制掛載 devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">啟用記憶體單元（MU）掛載</string>
+    <string name="es_hint_ui_custom_font_path">允許使用者載入自訂字型並代替預設字型使用。</string>
+    <string name="es_hint_ui_font_size">允許使用者設定自訂字型大小。</string>
+    <string name="es_hint_ui_fps_overlay_position">FPS 疊層的位置：0 = 左上，1 = 右上，2 = 左下，3 = 右下。</string>
+    <string name="es_hint_ui_show_fps_overlay">顯示使用 ImGui 繪製的影格率疊層。</string>
+    <string name="es_hint_ui_window_size_x">Xenia 視窗寬度</string>
+    <string name="es_hint_ui_window_size_y">Xenia 視窗高度</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">自訂寬度。請參閱 internal_display_resolution。範圍 1-1920。</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">自訂高度。請參閱 internal_display_resolution。範圍 1-1080。</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">自訂驅動程式強制最大時脈</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">自訂驅動程式程式庫路徑</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">用於圖形管線建立的執行緒數。-1 自動計算（邏輯 CPU 核心的 75%），正數明確指定執行緒數（最多為邏輯 CPU 核心數），0 停用多執行緒管線建立。</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">在每影格前等待呈現佇列閒置以防止信號量重用。可能修復渲染問題，但會導致顯著的效能損失。</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">在函式開始時記錄來賓/主機堆疊對映條目，並在返回點檢查重入。對效能有輕微影響，但可修復使用 setjmp/longjmp 的遊戲的當機。</string>
+    <string name="es_hint_a64_a64_max_stackpoints">我們可以記錄的主機-&gt;來賓堆疊對映的最大數量。</string>
+
+    <string name="edit_custom_config">編輯自訂設定</string>
+    <string name="game_patches">遊戲修補</string>
+    <string name="patches_no_match">未找到此遊戲的修補</string>
+    <string name="apply">套用</string>
+    <string name="game_info">遊戲資訊</string>
+    <string name="patch_settings_saved">修補設定已儲存</string>
+
+    <string name="es_apu_xma_decoder">Xma 解碼器</string>
+    <string name="es_cpu_disable_context_promotion">停用上下文提升</string>
+    <string name="es_cpu_disable_instruction_infocache">停用指令資訊快取</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">停用預取與快取控制</string>
+    <string name="es_cpu_dump_translated_hir_functions">傾印已翻譯的 HIR 函式</string>
+    <string name="es_cpu_emit_inline_mmio_checks">內聯 MMIO 檢查</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">為已記錄的例外位址生成 MMIO 感知儲存</string>
+    <string name="es_cpu_enable_early_precompilation">啟用早期預編譯</string>
+    <string name="es_cpu_full_optimization_even_with_debug">即使在除錯模式下也進行完整最佳化</string>
+    <string name="es_cpu_ignore_trap_instructions">忽略陷阱指令</string>
+    <string name="es_cpu_no_reserved_ops">無保留操作</string>
+    <string name="es_cpu_permit_float_constant_evaluation">允許浮點常量求值</string>
+    <string name="es_cpu_record_mmio_access_exceptions">記錄 MMIO 存取例外</string>
+    <string name="es_cpu_writable_code_segments">可寫入程式碼區段</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">允許無效的 GPU 上傳範圍</string>
+    <string name="es_gpu_target_trace_file">目標追蹤檔案</string>
+    <string name="es_gpu_trace_dump_path">追蹤傾印路徑</string>
+    <string name="es_general_allow_game_relative_writes">允許遊戲相對寫入</string>
+    <string name="es_general_controller_hotkeys">控制器快捷鍵</string>
+    <string name="es_general_disable_doubleclick_fullscreen">停用雙擊全螢幕</string>
+    <string name="es_hid_guide_button">導覽按鈕</string>
+    <string name="es_kernel_allow_avatar_initialization">允許 Avatar 初始化</string>
+    <string name="es_storage_force_mount_devkit">強制掛載 Devkit</string>
+    <string name="es_storage_mount_memory_unit">掛載儲存單元</string>
+    <string name="es_ui_custom_font_path">自訂字型路徑</string>
+
     <string name="_default">預設</string>
     <string name="driver_library_path_dialog_add_hint">新增自訂驅動程式 (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">自訂驅動程式庫路徑</string>

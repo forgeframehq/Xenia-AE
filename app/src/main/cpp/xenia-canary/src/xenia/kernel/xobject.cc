@@ -9,12 +9,15 @@
 
 #include "xenia/kernel/xobject.h"
 
+#include <atomic>
+
 #include "xenia/base/byte_stream.h"
 #include "xenia/kernel/kernel_state.h"
 #include "xenia/kernel/util/shim_utils.h"
 #include "xenia/kernel/xboxkrnl/xboxkrnl_private.h"
 #include "xenia/kernel/xenumerator.h"
 #include "xenia/kernel/xevent.h"
+#include "xenia/kernel/xtimer.h"
 #include "xenia/kernel/xfile.h"
 #include "xenia/kernel/xmodule.h"
 #include "xenia/kernel/xmutant.h"
@@ -26,6 +29,50 @@
 
 namespace xe {
 namespace kernel {
+
+// See xobject.h. Zero = no grace window open.
+std::atomic<uint64_t> thaw_grace_deadline_host_ms{0};
+
+// Wait-diagnostic budget for thread-object waits (see
+// XObject::Wait); restored-to-full by ResetWaitDiag around restores.
+std::atomic<uint32_t> waitdiag_budget{0};
+
+void ResetWaitDiag() {
+  waitdiag_budget.store(32, std::memory_order_relaxed);
+}
+
+namespace {
+bool InThawGrace() {
+  const uint64_t deadline =
+      thaw_grace_deadline_host_ms.load(std::memory_order_relaxed);
+  if (!deadline) {
+    return false;
+  }
+  const auto now_ms = static_cast<uint64_t>(
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::steady_clock::now().time_since_epoch())
+          .count());
+  return now_ms < deadline;
+}
+// During the thaw grace window a timed wait returns TIMEOUT at
+// once: the replayed call carries its FULL original timeout, and waiting it
+// out again stalls the game after every resume (polling threads).
+std::chrono::milliseconds AdjustWaitTimeout(
+    XThread* current_thread, std::chrono::milliseconds timeout_ms) {
+  if (timeout_ms == std::chrono::milliseconds::max() ||
+      !InThawGrace()) {
+    return timeout_ms;
+  }
+  // One fast iteration per thread per thaw window - see
+  // XThread::consume_thaw_grace. Threads without an XThread context
+  // (host workers running guest code) skip the grace entirely: they cannot
+  // be tracked one-shot and burning their queues is fatal.
+  if (current_thread && current_thread->consume_thaw_grace()) {
+    return std::chrono::milliseconds(0);
+  }
+  return timeout_ms;
+}
+}  // namespace
 
 XObject::XObject(Type type)
     : kernel_state_(nullptr), pointer_ref_count_(1), type_(type) {
@@ -103,6 +150,7 @@ X_STATUS XObject::Delete() {
 bool XObject::SaveObject(ByteStream* stream) {
   stream->Write<uint32_t>(allocated_guest_object_);
   stream->Write<uint32_t>(guest_object_ptr_);
+  stream->Write<uint32_t>(guest_object_type_ptr_.load());
 
   stream->Write(uint32_t(handles_.size()));
   stream->Write(&handles_[0], handles_.size() * sizeof(X_HANDLE));
@@ -113,6 +161,7 @@ bool XObject::SaveObject(ByteStream* stream) {
 bool XObject::RestoreObject(ByteStream* stream) {
   allocated_guest_object_ = stream->Read<uint32_t>() > 0;
   guest_object_ptr_ = stream->Read<uint32_t>();
+  guest_object_type_ptr_.store(stream->Read<uint32_t>());
 
   handles_.resize(stream->Read<uint32_t>());
   stream->Read(&handles_[0], handles_.size() * sizeof(X_HANDLE));
@@ -123,6 +172,18 @@ bool XObject::RestoreObject(ByteStream* stream) {
   }
 
   return true;
+}
+
+void XObject::SetNativeType() {
+  // Use the host object type for these objects.
+  if (allocated_guest_object_) {
+    return;
+  }
+
+  auto header = memory()->TranslateVirtual<X_OBJECT_HEADER*>(
+      guest_object_ptr_ - sizeof(X_OBJECT_HEADER));
+
+  guest_object_type_ptr_.store(header->object_type_ptr);
 }
 
 object_ref<XObject> XObject::Restore(KernelState* kernel_state, Type type,
@@ -153,7 +214,8 @@ object_ref<XObject> XObject::Restore(KernelState* kernel_state, Type type,
     case Type::Thread:
       return XThread::Restore(kernel_state, stream);
     case Type::Timer:
-      break;
+      // timers are savable now (see XTimer::Save)
+      return XTimer::Restore(kernel_state, stream);
     case Type::Undefined:
       break;
   }
@@ -195,11 +257,27 @@ X_STATUS XObject::Wait(uint32_t wait_reason, uint32_t processor_mode,
     // Object doesn't support waiting.
     return X_STATUS_SUCCESS;
   }
+#if XE_PLATFORM_AX360E
+  // Diagnostic: DW post-restore livelock - the main thread parks in
+  // a 1ms poll loop (KeWaitForSingleObjectEx on a thread handle, timeout
+  // -10000 = 1ms). Log thread-object waits so the poll target and timeout
+  // are visible; ResetWaitDiag() re-arms the cap around a restore so
+  // the boot-time budget doesn't hide the post-restore waits.
+  if (type() == XObject::Type::Thread) {
+    if (waitdiag_budget.load(std::memory_order_relaxed) > 0 &&
+        waitdiag_budget.fetch_sub(1, std::memory_order_relaxed) > 0) {
+      XELOGW("ax360e waitdiag: thread wait on {:08X} timeout={} ticks",
+             handle(), opt_timeout ? int64_t(*opt_timeout) : -1);
+    }
+  }
+#endif
 
   auto timeout_ms =
       opt_timeout ? std::chrono::milliseconds(Clock::ScaleGuestDurationMillis(
                         TimeoutTicksToMs(*opt_timeout)))
                   : std::chrono::milliseconds::max();
+  timeout_ms = AdjustWaitTimeout(XThread::GetCurrentThread(),
+                                       timeout_ms);
 
   auto result =
       xe::threading::Wait(wait_handle, alertable ? true : false, timeout_ms);
@@ -234,6 +312,8 @@ X_STATUS XObject::SignalAndWait(XObject* signal_object, XObject* wait_object,
       opt_timeout ? std::chrono::milliseconds(Clock::ScaleGuestDurationMillis(
                         TimeoutTicksToMs(*opt_timeout)))
                   : std::chrono::milliseconds::max();
+  timeout_ms = AdjustWaitTimeout(XThread::GetCurrentThread(),
+                                       timeout_ms);
 
   auto result = xe::threading::SignalAndWait(
       signal_object->GetWaitHandle(), wait_object->GetWaitHandle(),
@@ -277,6 +357,8 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects,
       opt_timeout ? std::chrono::milliseconds(Clock::ScaleGuestDurationMillis(
                         TimeoutTicksToMs(*opt_timeout)))
                   : std::chrono::milliseconds::max();
+  timeout_ms = AdjustWaitTimeout(XThread::GetCurrentThread(),
+                                       timeout_ms);
 
   X_STATUS status;
   uint32_t boost_increment = 0;
@@ -395,7 +477,8 @@ void XObject::SetNativePointer(uint32_t native_ptr, bool uninitialized) {
 }
 
 object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state,
-                                             void* native_ptr, int32_t as_type,
+                                             void* native_ptr,
+                                             X_OBJECT_TYPES as_type,
                                              bool already_locked) {
   assert_not_null(native_ptr);
 
@@ -411,11 +494,13 @@ object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state,
     global_critical_region::mutex().lock();
   }
 
-  XObject* result;
+  XObject* result = nullptr;
 
   auto header = reinterpret_cast<X_DISPATCH_HEADER*>(native_ptr);
-  if (as_type == -1) {
-    as_type = header->type;
+  X_OBJECT_TYPES type = as_type;
+
+  if (as_type == X_OBJECT_TYPES::UndefinedObject) {
+    type = header->type;
   }
 
   if (header->wait_list.flink_ptr == kXObjSignature) {
@@ -425,55 +510,54 @@ object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state,
     result = kernel_state->object_table()
                  ->LookupObject<XObject>(handle, true)
                  .release();
+    if (result) {
+      // The only place the guest hands us a raw dispatch header, so the only
+      // place a direct write to it can be picked up.
+      result->SyncFromGuest();
+    }
   } else {
     // First use, create new.
     // https://www.nirsoft.net/kernel_struct/vista/KOBJECTS.html
-    XObject* object = nullptr;
-    switch (as_type) {
-      case 0:  // EventNotificationObject
-      case 1:  // EventSynchronizationObject
-      {
+    switch (type) {
+      case X_OBJECT_TYPES::EventNotificationObject:
+      case X_OBJECT_TYPES::EventSynchronizationObject: {
         auto ev = new XEvent(kernel_state);
         ev->InitializeNative(native_ptr, header);
-        object = ev;
+        result = ev;
       } break;
-      case 2:  // MutantObject
-      {
+      case X_OBJECT_TYPES::MutantObject: {
         auto mutant = new XMutant(kernel_state);
         mutant->InitializeNative(native_ptr, header);
-        object = mutant;
+        result = mutant;
       } break;
-      case 5:  // SemaphoreObject
-      {
+      case X_OBJECT_TYPES::SemaphoreObject: {
         auto sem = new XSemaphore(kernel_state);
         auto success = sem->InitializeNative(native_ptr, header);
         // Can't report failure to the guest at late initialization:
         assert_true(success);
-        object = sem;
+        result = sem;
       } break;
-      case 3:   // ProcessObject
-      case 4:   // QueueObject
-      case 6:   // ThreadObject
-      case 7:   // GateObject
-      case 8:   // TimerNotificationObject
-      case 9:   // TimerSynchronizationObject
-      case 18:  // ApcObject
-      case 19:  // DpcObject
-      case 20:  // DeviceQueueObject
-      case 21:  // EventPairObject
-      case 22:  // InterruptObject
-      case 23:  // ProfileObject
-      case 24:  // ThreadedDpcObject
+      case X_OBJECT_TYPES::ProcessObject:
+      case X_OBJECT_TYPES::QueueObject:
+      case X_OBJECT_TYPES::ThreadObject:
+      case X_OBJECT_TYPES::Spare1Object:
+      case X_OBJECT_TYPES::TimerNotificationObject:
+      case X_OBJECT_TYPES::TimerSynchronizationObject:
+      case X_OBJECT_TYPES::ApcObject:
+      case X_OBJECT_TYPES::DpcObject:
+      case X_OBJECT_TYPES::DeviceQueueObject:
+      case X_OBJECT_TYPES::EventPairObject:
+      case X_OBJECT_TYPES::InterruptObject:
+      case X_OBJECT_TYPES::ProfileObject:
       default:
         assert_always();
         result = nullptr;
     }
     // Stash pointer in struct.
     // FIXME: This assumes the object contains a dispatch header (some don't!)
-    if (object) {
-      StashHandle(header, object->handle());
+    if (result) {
+      StashHandle(header, result->handle());
     }
-    result = object;
   }
 
   if (!already_locked) {

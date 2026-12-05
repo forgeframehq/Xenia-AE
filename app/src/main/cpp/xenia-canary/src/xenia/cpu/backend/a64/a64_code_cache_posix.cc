@@ -16,7 +16,6 @@
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
 #include "xenia/cpu/backend/a64/a64_stack_layout.h"
-#include "xenia/base/platform.h"
 
 // libgcc/libunwind APIs for registering DWARF .eh_frame unwind info.
 extern "C" void __register_frame(void*);
@@ -25,6 +24,10 @@ extern "C" void __deregister_frame(void*);
 #if XE_PLATFORM_AX360E
 #include "../aarch64_disasm.h"
 #include <unwind.h>
+#include <android/log.h>
+#include <android/log.h>
+#define EHLOGI(...) __android_log_print(ANDROID_LOG_INFO, "eh_frame", __VA_ARGS__)
+#define EHLOGW(...) __android_log_print(ANDROID_LOG_WARN, "eh_frame", __VA_ARGS__)
 extern "C" _Unwind_Reason_Code __gxx_personality_v0(
         int version,
         _Unwind_Action actions,
@@ -46,31 +49,37 @@ static _Unwind_Reason_Code __jit_personality(
         uint64_t exceptionClass,
         _Unwind_Exception* exceptionObject,
         _Unwind_Context* context){
-    uint64_t ip = reinterpret_cast<uint64_t>(_Unwind_GetIP(context));
-    _Unwind_Reason_Code result = __gxx_personality_v0(
-            version, actions, exceptionClass, exceptionObject, context);
-    XELOGI(
-        "JIT_PERSONALITY ip={:16X} actions={:X} search={} cleanup={} "
-        "handler_frame={} force_unwind={} -> result={}",
-        ip, static_cast<unsigned>(actions),
-        (actions & _UA_SEARCH_PHASE) ? 1 : 0,
-        (actions & _UA_CLEANUP_PHASE) ? 1 : 0,
-        (actions & _UA_HANDLER_FRAME) ? 1 : 0,
-        (actions & _UA_FORCE_UNWIND) ? 1 : 0,
-        static_cast<int>(result));
-    if (actions & _UA_CLEANUP_PHASE) {
-        _Unwind_Backtrace(trace, nullptr);
+    EHLOGI("PERSONALITY called version=%d actions=0x%x exceptionClass=0x%llx",
+           version, (unsigned)actions, (unsigned long long)exceptionClass);
+    XELOGI("PERSONALITY {} {:x}",uint32_t( actions),(unsigned long long)exceptionClass);
+    if(actions&_UA_CLEANUP_PHASE){
+        EHLOGI("_UA_CLEANUP_PHASE IP=0x%llx",
+               (unsigned long long)reinterpret_cast<uint64_t>(_Unwind_GetIP(context)));
+        XELOGI("_UA_CLEANUP_PHASE IPs={:16X}",reinterpret_cast<uint64_t>(_Unwind_GetIP(context)));
+        _Unwind_Backtrace(trace,nullptr);
     }
+    _Unwind_Reason_Code result = __gxx_personality_v0(version,actions,exceptionClass,exceptionObject,context);
+    EHLOGI("PERSONALITY result=%d", (int)result);
+    XELOGI("PERSONALITY result={}",(int)result);
     return result;
 }
 #endif
+
+#if XE_PLATFORM_AX360E
+//-stdlib=libc++
+#define USE_LLVM_CXXABI 1
+#else
+//-stdlib=libstdc++
+#define USE_LLVM_CXXABI 0
+#endif
+
 namespace xe {
 namespace cpu {
 namespace backend {
 namespace a64 {
 
 // Maximum size of DWARF .eh_frame data per function (CIE + FDE + terminator).
-static constexpr uint32_t kMaxUnwindInfoSize = 128;
+static constexpr uint32_t kMaxUnwindInfoSize = 256;
 
 // DWARF register numbers for AArch64.
 static constexpr uint8_t kDwarfRegX19 = 19;
@@ -98,34 +107,29 @@ static constexpr uint8_t kDwarfRegD15 = 79;
 // DWARF CFA opcodes.
 static constexpr uint8_t kDW_CFA_advance_loc1 = 0x02;
 static constexpr uint8_t kDW_CFA_advance_loc2 = 0x03;
-static constexpr uint8_t kDW_CFA_advance_loc4 = 0x04;
 static constexpr uint8_t kDW_CFA_def_cfa = 0x0c;
 static constexpr uint8_t kDW_CFA_def_cfa_offset = 0x0e;
 static constexpr uint8_t kDW_CFA_nop = 0x00;
 
-// DWARF pointer encoding constants.
-static constexpr uint8_t kDW_EH_PE_pcrel = 0x10;
-static constexpr uint8_t kDW_EH_PE_sdata4 = 0x0b;
-static constexpr uint8_t kDW_EH_PE_udata8 = 0x04;
-static constexpr uint8_t kDW_EH_PE_absptr = 0x00;
+static constexpr uint8_t kDW_CFA_offset_extended=0x05;
+// DWARF pointer encoding constants.s
 
-
+    static constexpr uint8_t kDW_EH_PE_pcrel = 0x10;
+    static constexpr uint8_t kDW_EH_PE_sdata4 = 0x0b;
+    static constexpr uint8_t kDW_EH_PE_udata8 = 0x04;
+    static constexpr uint8_t kDW_EH_PE_absptr = 0x00;
 
 static size_t WriteULEB128(uint8_t* p, uint64_t value) {
   size_t count = 0;
   do {
     uint8_t byte = value & 0x7F;
     value >>= 7;
-    if (value) byte |= 0x80;
+    if (value) {
+      byte |= 0x80;
+    }
     p[count++] = byte;
   } while (value);
   return count;
-}
-
-static std::vector<uint8_t> encode_uleb128(uint64_t value) {
-  std::vector<uint8_t> result(10);  // max 10 bytes for uint64_t ULEB128
-  result.resize(WriteULEB128(result.data(), value));
-  return result;
 }
 
 static size_t WriteSLEB128(uint8_t* p, int64_t value) {
@@ -163,14 +167,13 @@ class PosixA64CodeCache : public A64CodeCache {
                              void* code_execute_address,
                              const EmitFunctionInfo& func_info);
 
+#if USE_LLVM_CXXABI
+  static constexpr uint32_t kFrameOffset=36;
+#else
+  static constexpr uint32_t kFrameOffset=0;
+#endif
   std::vector<void*> registered_frames_;
   uint32_t unwind_table_count_ = 0;
-
-#if XE_PLATFORM_AX360E
-  uint8_t* eh_frame_table_;
-  uint8_t* eh_frame_table_base_ = nullptr;
-  size_t eh_frame_table_size_ = 0;
-#endif
 };
 
 std::unique_ptr<A64CodeCache> A64CodeCache::Create() {
@@ -181,42 +184,14 @@ PosixA64CodeCache::PosixA64CodeCache() = default;
 
 PosixA64CodeCache::~PosixA64CodeCache() {
   for (auto frame : registered_frames_) {
-    __deregister_frame(frame);
+    __deregister_frame(reinterpret_cast<uint8_t*>(frame)+kFrameOffset);
   }
-
-#if XE_PLATFORM_AX360E
-  // eh_frame_table_ itself is advanced as a write cursor over the object's
-  // lifetime (see InitializeUnwindEntry) — delete the original allocation
-  // base, not wherever the cursor currently points.
-  delete[] eh_frame_table_base_;
-#endif
 }
 
 bool PosixA64CodeCache::Initialize() {
   if (!A64CodeCache::Initialize()) {
     return false;
   }
-
-#if XE_PLATFORM_AX360E
-  // Sized for the worst case: kMaximumFunctionCount (1,000,000) functions,
-  // each potentially needing a full CIE+FDE with every callee-saved GPR/NEON
-  // register offset encoded (~150-250 bytes for a "thunk"-sized frame) — up
-  // to ~250MB. The previous fixed 64MB budget had NO bounds check, so once a
-  // large/complex game (e.g. Halo 3, which JIT-compiles far more unique
-  // functions than a simpler game like NFS Carbon) filled it, later entries
-  // silently overflowed into unrelated heap memory, corrupting unwind info
-  // for whichever JIT function got compiled next — surfacing as an
-  // unrecoverable crash (uncaught FiberReentryException, unwinder unable to
-  // find unwind info for the current JIT frame) the first time that
-  // corrupted function needed to unwind (e.g. via KeSetCurrentStackPointers).
-  eh_frame_table_size_ = 256 * 1024 * 1024;  // 256MB
-  eh_frame_table_ = new uint8_t[eh_frame_table_size_];
-  eh_frame_table_base_ = eh_frame_table_;
-  if(reinterpret_cast<uint64_t>(eh_frame_table_)%4!=0){
-      xe::FatalError("Unwind table is not 4-byte aligned!");
-  }
-#endif
-
   registered_frames_.reserve(kMaximumFunctionCount);
   return true;
 }
@@ -249,11 +224,8 @@ void PosixA64CodeCache::PlaceCode(uint32_t guest_address, void* machine_code,
   void* unwind_execute_address = unwind_reservation.entry_address -
                                  generated_code_write_base_ +
                                  generated_code_execute_base_;
-
-#if !XE_PLATFORM_AX360E
-  __register_frame(unwind_execute_address);
+  __register_frame(reinterpret_cast<uint8_t*>(unwind_execute_address)+kFrameOffset);
   registered_frames_.push_back(unwind_execute_address);
-#endif
 }
 
 void PosixA64CodeCache::InitializeUnwindEntry(
@@ -264,226 +236,9 @@ void PosixA64CodeCache::InitializeUnwindEntry(
                                  generated_code_write_base_ +
                                  generated_code_execute_base_;
 
-  uint8_t* p = eh_frame_table_;
+  uint8_t* p = unwind_entry_address;
   uint8_t* cie_start = p;
-#if XE_PLATFORM_AX360E
-    // Bounds check: a single CIE+FDE (worst case, a "thunk"-sized frame with
-    // every callee-saved GPR/NEON register offset encoded) never exceeds a
-    // few hundred bytes — 512 is a generous upper bound. Fail loudly instead
-    // of silently writing past the allocation into unrelated heap memory.
-    if (static_cast<size_t>(p - eh_frame_table_base_) + 512 >
-        eh_frame_table_size_) {
-      xe::FatalError(
-          "JIT unwind info table exhausted! This game has compiled more "
-          "unique functions than the reserved eh_frame_table_ budget. "
-          "Please report this to Xenia developers.");
-    }
-    struct cie_t{
-        uint32_t len;
-        uint32_t id;
-        uint8_t version; //1 or 3
-        uint8_t augmentation[5]; //zPLR\0
-        uint8_t code_alignment_factor;
-        uint8_t data_alignment_factor;
-        uint8_t return_address_register;
-        uint8_t augmentation_data_size; //
-        uint8_t augmentation_data[3+8];
-        uint8_t program[3];
-    } cie={
-            .len=sizeof(cie_t)-4,
-            .id=0,
-            .version=1,
-            .augmentation={'z','P','L','R','\0'},
-            .code_alignment_factor=1,//ULEB128 1
-            .data_alignment_factor=0x78,//SLEB128 -8
-            .return_address_register=30,
-            .augmentation_data_size=11,
-            .augmentation_data={
-                kDW_EH_PE_absptr|kDW_EH_PE_udata8,
-                0,0,0,0,0,0,0,0,
-                kDW_EH_PE_pcrel|kDW_EH_PE_sdata4,
-                kDW_EH_PE_absptr|kDW_EH_PE_udata8,
-            },
-            .program={
-                    kDW_CFA_def_cfa,31,0,//DW_CFA_def_cfa: reg31(SP) +0
-            }
 
-    };
-
-    {
-        uint64_t p__jit_personality=reinterpret_cast<uint64_t>(__jit_personality);
-        memcpy(&cie.augmentation_data[0+1],&p__jit_personality,8);
-    }
-
-    memcpy(p,&cie, sizeof(cie_t));
-    p+=sizeof(cie_t);
-
-    struct fde_t{
-        uint32_t len;
-        uint32_t cie_pointer;
-        uint64_t pc_start;
-        uint64_t pc_range;
-        uint8_t augmentation_data_size;
-        uint8_t augmentation_data[4];
-        uint8_t program[0];//pad 3
-    } fde={
-            .len=sizeof(fde_t)-4,
-            .cie_pointer=4+cie.len+4,
-            .pc_start=reinterpret_cast<uint64_t>(code_execute_address),
-            .pc_range=func_info.code_size.total,
-            .augmentation_data_size=4,
-            .augmentation_data={0,0,0,0,},//LSDA
-            .program={}
-    };
-    std::vector<uint8_t> fde_program;
-    constexpr uint8_t DW_CFA_advance_loc = 0x40;
-// FDE instructions.
-    if (func_info.stack_size > 0) {
-        // Advance to the instruction after the stack allocation.
-        size_t alloc_offset = func_info.prolog_stack_alloc_offset;
-        if (alloc_offset > 0) {
-            // ARM64 code alignment factor is 4, so divide by 4.
-            uint32_t factored_offset = alloc_offset;
-            if (factored_offset < 64) {
-                fde_program.push_back(DW_CFA_advance_loc | static_cast<uint8_t>(factored_offset));
-            } else if (factored_offset < 256) {
-                fde_program.push_back(kDW_CFA_advance_loc1);
-                fde_program.push_back(static_cast<uint8_t>(factored_offset));
-            } else if (factored_offset < 65536){
-                fde_program.push_back(kDW_CFA_advance_loc2);
-                uint16_t factored_offset_u16 = static_cast<uint16_t>(factored_offset);
-                //little endian
-                fde_program.push_back(*(reinterpret_cast<uint8_t*>(&factored_offset_u16)+0));
-                fde_program.push_back(*(reinterpret_cast<uint8_t*>(&factored_offset_u16)+1));
-            }
-            else {
-                fde_program.push_back(kDW_CFA_advance_loc4);
-                //little endian
-                fde_program.push_back(*(reinterpret_cast<uint8_t*>(&factored_offset)+0));
-                fde_program.push_back(*(reinterpret_cast<uint8_t*>(&factored_offset)+1));
-                fde_program.push_back(*(reinterpret_cast<uint8_t*>(&factored_offset)+2));
-                fde_program.push_back(*(reinterpret_cast<uint8_t*>(&factored_offset)+3));
-            }
-        }
-
-        // DW_CFA_def_cfa_offset: CFA = SP + stack_size.
-        fde_program.push_back(kDW_CFA_def_cfa_offset);
-        //p += WriteULEB128(p, func_info.stack_size);
-        std::vector uleb128_stack_size = encode_uleb128(func_info.stack_size);
-        fde_program.insert(fde_program.end(), uleb128_stack_size.begin(), uleb128_stack_size.end());
-
-        if (func_info.stack_size == StackLayout::THUNK_STACK_SIZE) {
-            // Thunk: encode all callee-saved register save locations.
-            // See a64_stack_layout.h for the layout.
-            size_t cfa = func_info.stack_size;  // 224
-
-            // GPRs: x19-x28 saved as stp pairs at sp+0x00..0x48
-            constexpr uint8_t DW_CFA_offset=0x80;
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX19);
-            std::vector uleb128_x19_offset = encode_uleb128((func_info.stack_size - 0x000)/8);
-            fde_program.insert(fde_program.end(), uleb128_x19_offset.begin(), uleb128_x19_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX20);
-            std::vector uleb128_x20_offset = encode_uleb128((func_info.stack_size - 0x008)/8);
-            fde_program.insert(fde_program.end(), uleb128_x20_offset.begin(), uleb128_x20_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX21);
-            std::vector uleb128_x21_offset = encode_uleb128((func_info.stack_size - 0x010)/8);
-            fde_program.insert(fde_program.end(), uleb128_x21_offset.begin(), uleb128_x21_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX22);
-            std::vector uleb128_x22_offset = encode_uleb128((func_info.stack_size - 0x018)/8);
-            fde_program.insert(fde_program.end(), uleb128_x22_offset.begin(), uleb128_x22_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX23);
-            std::vector uleb128_x23_offset = encode_uleb128((func_info.stack_size - 0x020)/8);
-            fde_program.insert(fde_program.end(), uleb128_x23_offset.begin(), uleb128_x23_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX24);
-            std::vector uleb128_x24_offset = encode_uleb128((func_info.stack_size - 0x028)/8);
-            fde_program.insert(fde_program.end(), uleb128_x24_offset.begin(), uleb128_x24_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX25);
-            std::vector uleb128_x25_offset = encode_uleb128((func_info.stack_size - 0x030)/8);
-            fde_program.insert(fde_program.end(), uleb128_x25_offset.begin(), uleb128_x25_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX26);
-            std::vector uleb128_x26_offset = encode_uleb128((func_info.stack_size - 0x038)/8);
-            fde_program.insert(fde_program.end(), uleb128_x26_offset.begin(), uleb128_x26_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX27);
-            std::vector uleb128_x27_offset = encode_uleb128((func_info.stack_size - 0x040)/8);
-            fde_program.insert(fde_program.end(), uleb128_x27_offset.begin(), uleb128_x27_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegX28);
-            std::vector uleb128_x28_offset = encode_uleb128((func_info.stack_size - 0x048)/8);
-            fde_program.insert(fde_program.end(), uleb128_x28_offset.begin(), uleb128_x28_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegFP);
-            std::vector uleb128_fp_offset = encode_uleb128((func_info.stack_size - 0x050)/8);
-            fde_program.insert(fde_program.end(), uleb128_fp_offset.begin(), uleb128_fp_offset.end());
-            fde_program.push_back(DW_CFA_offset | kDwarfRegLR);
-            std::vector uleb128_lr_offset = encode_uleb128((func_info.stack_size - 0x058)/8);
-            fde_program.insert(fde_program.end(), uleb128_lr_offset.begin(), uleb128_lr_offset.end());
-            // NEON: d8-d15 saved as full q8-q15 via stp pairs at sp+0x060..0xDF.
-            // Each Q is 16 bytes; d8-d15 are the low 64 bits of q8-q15.
-            // stp q8,q9 at sp+0x060: d8=sp+0x060, d9=sp+0x070
-            // stp q10,q11 at sp+0x080: d10=sp+0x080, d11=sp+0x090
-            // stp q12,q13 at sp+0x0A0: d12=sp+0x0A0, d13=sp+0x0B0
-            // stp q14,q15 at sp+0x0C0: d14=sp+0x0C0, d15=sp+0x0D0
-            constexpr uint8_t DW_CFA_offset_extended=0x05;
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD8);
-            std::vector uleb128_d8_offset = encode_uleb128((func_info.stack_size - 0x060)/8);
-            fde_program.insert(fde_program.end(), uleb128_d8_offset.begin(), uleb128_d8_offset.end());
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD9);
-            std::vector uleb128_d9_offset = encode_uleb128((func_info.stack_size - 0x070)/8);
-            fde_program.insert(fde_program.end(), uleb128_d9_offset.begin(), uleb128_d9_offset.end());
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD10);
-            std::vector uleb128_d10_offset = encode_uleb128((func_info.stack_size - 0x080)/8);
-            fde_program.insert(fde_program.end(), uleb128_d10_offset.begin(), uleb128_d10_offset.end());
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD11);
-            std::vector uleb128_d11_offset = encode_uleb128((func_info.stack_size - 0x090)/8);
-            fde_program.insert(fde_program.end(), uleb128_d11_offset.begin(), uleb128_d11_offset.end());
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD12);
-            std::vector uleb128_d12_offset = encode_uleb128((func_info.stack_size - 0x0A0)/8);
-            fde_program.insert(fde_program.end(), uleb128_d12_offset.begin(), uleb128_d12_offset.end());
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD13);
-            std::vector uleb128_d13_offset = encode_uleb128((func_info.stack_size - 0x0B0)/8);
-            fde_program.insert(fde_program.end(), uleb128_d13_offset.begin(), uleb128_d13_offset.end());
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD14);
-            std::vector uleb128_d14_offset = encode_uleb128((func_info.stack_size - 0x0C0)/8);
-            fde_program.insert(fde_program.end(), uleb128_d14_offset.begin(), uleb128_d14_offset.end());
-            fde_program.push_back(DW_CFA_offset_extended);
-            fde_program.push_back(kDwarfRegD15);
-            std::vector uleb128_d15_offset = encode_uleb128((func_info.stack_size - 0x0D0)/8);
-            fde_program.insert(fde_program.end(), uleb128_d15_offset.begin(), uleb128_d15_offset.end());
-
-        } else if (func_info.lr_save_offset > 0) {
-            // Record where x30 (LR / return address) is saved.
-            // Without this, the unwinder cannot find the return address.
-            fde_program.push_back(0x80 | kDwarfRegLR);
-            std::vector uleb128_lr_offset = encode_uleb128((func_info.stack_size - func_info.lr_save_offset)/8);
-            fde_program.insert(fde_program.end(), uleb128_lr_offset.begin(), uleb128_lr_offset.end());
-        }
-    }
-
-    // Pad FDE.
-
-    int len=sizeof(fde_t)+fde_program.size()-3-4;
-    int pad=len%4;
-    len+=pad;
-    for(;pad>0;pad--){
-        fde_program.push_back(kDW_CFA_nop);
-    }
-    fde.len=len;
-    memcpy(p,&fde,sizeof(fde_t));
-    p+=sizeof(fde_t)-3;
-    memcpy(p,fde_program.data(),fde_program.size());
-    p+=fde_program.size();
-    // Null-terminate the EH frame section so __register_frame stops scanning here.
-    *reinterpret_cast<uint32_t*>(p) = 0;
-    __register_frame(eh_frame_table_);
-    registered_frames_.push_back(eh_frame_table_);
-    eh_frame_table_=p;
-
-#else
   // === CIE (Common Information Entry) ===
   uint8_t* cie_length_ptr = p;
   p += 4;
@@ -497,10 +252,19 @@ void PosixA64CodeCache::InitializeUnwindEntry(
   // Version = 1.
   *p++ = 1;
 
+#if !USE_LLVM_CXXABI
   // Augmentation string "zR".
   *p++ = 'z';
   *p++ = 'R';
   *p++ = '\0';
+#else
+  // Augmentation string "zPLR"
+  *p++ = 'z';
+  *p++ = 'P';
+  *p++ = 'L';
+  *p++ = 'R';
+  *p++ = '\0';
+#endif
 
   // Code alignment factor = 4 (ARM64 instructions are 4 bytes).
   p += WriteULEB128(p, 4);
@@ -511,11 +275,33 @@ void PosixA64CodeCache::InitializeUnwindEntry(
   // Return address register = x30 (LR).
   p += WriteULEB128(p, kDwarfRegLR);
 
+#if !USE_LLVM_CXXABI
   // Augmentation data length = 1.
   p += WriteULEB128(p, 1);
 
   // FDE pointer encoding: pc-relative, signed 32-bit.
   *p++ = kDW_EH_PE_pcrel | kDW_EH_PE_sdata4;
+#else
+    // Augmentation data for "zPLR":
+    //   [personality ptr encoding][personality ptr][LSDA encoding][FDE encoding]
+    // Augmentation data length
+    p += WriteULEB128(p, 11); // 1 + 8 + 1 + 1 = 11
+
+    // Personality routine pointer encoding: absolute, 8-byte
+    *p++ = kDW_EH_PE_absptr | kDW_EH_PE_udata8;
+
+    // Personality routine pointer value (use memcpy for safe unaligned write)
+    {
+        //uint64_t pers = reinterpret_cast<uint64_t>(__jit_personality);
+        uint64_t pers = reinterpret_cast<uint64_t>(__gxx_personality_v0);
+        memcpy(p, &pers, 8);
+        p += 8;
+    }
+// LSDA pointer encoding: absolute, 8-byte
+    *p++ = kDW_EH_PE_pcrel|kDW_EH_PE_sdata4;
+    // FDE pointer encoding: absolute, 8-byte (matches how we write pc_begin)
+    *p++ = kDW_EH_PE_absptr | kDW_EH_PE_udata8;
+#endif
 
   // Initial instructions:
   // DW_CFA_def_cfa SP, 0 — at function entry, CFA = SP.
@@ -543,6 +329,7 @@ void PosixA64CodeCache::InitializeUnwindEntry(
   *reinterpret_cast<uint32_t*>(p) = static_cast<uint32_t>(p - cie_start);
   p += 4;
 
+#if !USE_LLVM_CXXABI
   // PC begin (pc-relative).
   uint8_t* pc_begin_execute_addr =
       unwind_execute_base + (p - unwind_entry_address);
@@ -556,8 +343,22 @@ void PosixA64CodeCache::InitializeUnwindEntry(
       static_cast<uint32_t>(func_info.code_size.total);
   p += 4;
 
-  // Augmentation data length = 0.
-  p += WriteULEB128(p, 0);
+    // Augmentation data length = 0.
+    p += WriteULEB128(p, 0);
+#else
+    // PC begin: absolute address, 8 bytes
+    memcpy(p, &code_execute_address, 8);
+    p += 8;
+
+    // PC range: 8 bytes
+    uint64_t range=func_info.code_size.total;
+    memcpy(p, &range, 8);
+    p += 8;
+    // Augmentation data length = 4.
+    p += WriteULEB128(p, 4);
+    memset(p,0, 4);
+    p += 4;
+#endif
 
   // FDE instructions.
   if (func_info.stack_size > 0) {
@@ -620,6 +421,32 @@ void PosixA64CodeCache::InitializeUnwindEntry(
       // stp q10,q11 at sp+0x080: d10=sp+0x080, d11=sp+0x090
       // stp q12,q13 at sp+0x0A0: d12=sp+0x0A0, d13=sp+0x0B0
       // stp q14,q15 at sp+0x0C0: d14=sp+0x0C0, d15=sp+0x0D0
+#if USE_LLVM_CXXABI
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD8;
+        p += WriteULEB128(p, (cfa - 0x060) / 8);
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD9;
+        p += WriteULEB128(p, (cfa - 0x070) / 8);
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD10;
+        p += WriteULEB128(p, (cfa - 0x080) / 8);
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD11;
+        p += WriteULEB128(p, (cfa - 0x090) / 8);
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD12;
+        p += WriteULEB128(p, (cfa - 0x0A0) / 8);
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD13;
+        p += WriteULEB128(p, (cfa - 0x0B0) / 8);
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD14;
+        p += WriteULEB128(p, (cfa - 0x0C0) / 8);
+        *p++ = kDW_CFA_offset_extended;
+        *p++ = kDwarfRegD15;
+        p += WriteULEB128(p, (cfa - 0x0D0) / 8);
+#else
       *p++ = 0x80 | kDwarfRegD8;
       p += WriteULEB128(p, (cfa - 0x060) / 8);
       *p++ = 0x80 | kDwarfRegD9;
@@ -636,6 +463,7 @@ void PosixA64CodeCache::InitializeUnwindEntry(
       p += WriteULEB128(p, (cfa - 0x0C0) / 8);
       *p++ = 0x80 | kDwarfRegD15;
       p += WriteULEB128(p, (cfa - 0x0D0) / 8);
+#endif
     } else if (func_info.lr_save_offset > 0) {
       // Record where x30 (LR / return address) is saved.
       // Without this, the unwinder cannot find the return address.
@@ -658,11 +486,9 @@ void PosixA64CodeCache::InitializeUnwindEntry(
   // === Terminator ===
   *reinterpret_cast<uint32_t*>(p) = 0;
   p += 4;
-#endif
-#if !XE_PLATFORM_AX360E
+
   assert_true(static_cast<size_t>(p - unwind_entry_address) <=
               kMaxUnwindInfoSize);
-#endif
 }
 
 }  // namespace a64

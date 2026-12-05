@@ -68,6 +68,24 @@ static constexpr std::string_view kDefaultGameSymbolicLink = "GAME:";
 static constexpr std::string_view kDefaultPartitionSymbolicLink = "D:";
 static constexpr std::string_view kDefaultUpdateSymbolicLink = "UPDATE:";
 
+// Outcome of a savestate operation. Replaces the old bool so callers
+// (JNI/UI/tests) can tell "busy" and "old-format slot" apart from hard errors
+// without parsing log lines.
+enum class SavestateResult {
+  kSuccess = 0,     // saved/loaded fine
+  kBusy,            // another state operation (pause/save/load) holds the
+                    // serialized lifecycle
+  kDialogOpen,      // refused: an ImGui/Xam dialog is open (save only)
+  kQuiesceFailed,   // audio/GPU subsystem workers did not settle in time
+  kFreezeFailed,    // guest threads failed to park/freeze
+  kFileError,       // file open/read/write/mmap (or decompress) failed
+  kBadFormat,       // wrong signature or format version (old-build save)
+  kSerializeFailed, // a subsystem failed to serialize during SaveState
+  kRestoreFailed,   // a subsystem failed to restore during LoadState
+};
+// Stable short name for logs and the JNI bridge ("kSuccess", "kBusy", ...).
+const char* SavestateResultName(SavestateResult result);
+
 // The main type that runs the whole emulator.
 // This is responsible for initializing and managing all the various subsystems.
 class Emulator {
@@ -209,6 +227,10 @@ class Emulator {
                      const std::string_view mount_path);
 
   enum class FileSignatureType {
+    XEX0,
+    XEXQ,
+    XEXH,
+    XEX25,
     XEX1,
     XEX2,
     ELF,
@@ -216,6 +238,7 @@ class Emulator {
     LIVE,
     PIRS,
     XISO,
+    XBE,
     ZAR,
     EXE,
     Unknown
@@ -243,16 +266,23 @@ class Emulator {
   X_STATUS LaunchStfsContainer(const std::filesystem::path& path);
 
   X_STATUS LaunchDefaultModule(const std::filesystem::path& path);
+
 #if XE_PLATFORM_AX360E
-        const std::unique_ptr<vfs::Device> CreateVfsDevice(
-                std::unique_ptr<DocumentFile> path,std::unique_ptr<DocumentFile> data_dir,FileSignatureType type, const std::string_view mount_path);
-        X_STATUS MountPath(std::unique_ptr<DocumentFile> path,std::unique_ptr<DocumentFile> data_dir,FileSignatureType type,
-                           const std::string_view mount_path);
-        X_STATUS LaunchXexFile(std::unique_ptr<DocumentFile> xex_path);
-        X_STATUS LaunchDiscImage(std::unique_ptr<DocumentFile> path);
-        X_STATUS LaunchDiscArchive(std::unique_ptr<DocumentFile> path);
-        X_STATUS LaunchStfsContainer(std::unique_ptr<DocumentFile> path,std::unique_ptr<DocumentFile> data_dir);
+  const std::unique_ptr<vfs::Device> CreateVfsDevice(
+      std::unique_ptr<DocumentFile> path,
+      std::unique_ptr<DocumentFile> data_dir, FileSignatureType type,
+      const std::string_view mount_path);
+  X_STATUS MountPath(std::unique_ptr<DocumentFile> path,
+                     std::unique_ptr<DocumentFile> data_dir,
+                     FileSignatureType type,
+                     const std::string_view mount_path);
+  X_STATUS LaunchXexFile(std::unique_ptr<DocumentFile> xex_path);
+  X_STATUS LaunchDiscImage(std::unique_ptr<DocumentFile> path);
+  X_STATUS LaunchDiscArchive(std::unique_ptr<DocumentFile> path);
+  X_STATUS LaunchStfsContainer(std::unique_ptr<DocumentFile> path,
+                               std::unique_ptr<DocumentFile> data_dir);
 #endif
+
   enum class InstallState : uint8_t {
     preparing,
     pending,
@@ -269,6 +299,7 @@ class Emulator {
 
     std::string name_{};
     std::filesystem::path path_;
+    std::filesystem::path filename_;
     std::filesystem::path data_installation_path_;
     std::filesystem::path header_installation_path_;
 
@@ -293,6 +324,9 @@ class Emulator {
   X_STATUS InstallContentPackage(const std::filesystem::path& path,
                                  ContentInstallEntry& installation_info);
 
+  X_STATUS ExtractContentPackage(const std::filesystem::path& path,
+                                 ContentInstallEntry& installation_info);
+
   // Extract content of zar package to desired directory.
   X_STATUS ExtractZarchivePackage(const std::filesystem::path& path,
                                   const std::filesystem::path& extract_dir);
@@ -310,11 +344,50 @@ class Emulator {
   void Pause();
   void Resume();
   bool is_paused() const { return paused_; }
-  bool SaveToFile(const std::filesystem::path& path);
-  bool RestoreFromFile(const std::filesystem::path& path);
+#if XE_PLATFORM_AX360E
+  // Savestate lifecycle phase (0 idle, 1 pausing, 2 frozen,
+  // 3 saving, 4 restoring, 5 resuming) for the UI.
+  static int SavestatePhase();
+  // Platform hook: returns false while the Android render surface
+  // is torn down (app backgrounded). The savestate save/restore thaw defers
+  // its final resume while false - un-parking the CP worker into a released
+  // swapchain wedges it permanently (observed: a save that finished while
+  // the app was backgrounded left the vblank pipeline dead for good).
+  static bool (*surface_available)();
+  static bool SurfaceAvailable() {
+    return surface_available == nullptr || surface_available();
+  }
+  // Safe Android surface teardown support: park the CP worker (the
+  // game present path) before the ANativeWindow is released; the attach path
+  // un-parks it again unless the pause machinery / a state op owns it.
+  bool QuiesceForSurfaceDetach();
+  void UnquiesceAfterSurfaceAttach();
+  bool detach_parked_ = false;
+#endif
+
+  // Instant save/load state - the ORCHESTRATED entry points used by
+  // the JNI/UI/test paths: they pause the subsystem workers, freeze the
+  // guest threads (Android park freeze / desktop suspend pause) around the
+  // pure core below, and thaw afterwards.
+  SavestateResult SaveToFile(const std::filesystem::path& path);
+  SavestateResult RestoreFromFile(const std::filesystem::path& path);
+
+  // Instant save/load state - the PURE serialization core,
+  // deliberately separated from the pause/resume machinery: these perform NO
+  // pausing, freezing or resuming of their own. Contract: the caller has
+  // already frozen every guest thread and quiesced the subsystem workers
+  // (e.g. via the savestate freeze helpers), and thaws/unpauses afterwards.
+  // SaveState serializes into a scratch file and compresses it into `path`
+  // (AXSSZL01 container); LoadState decompresses if needed, validates the
+  // header, terminates the current title, restores every subsystem, and
+  // leaves the restored threads resumed (they run once the caller thaws).
+  SavestateResult SaveState(const std::filesystem::path& path);
+  SavestateResult LoadState(const std::filesystem::path& path);
 
   // The game can request another title to be loaded.
   const std::filesystem::path GetNewDiscPath(std::string window_message = "");
+  // Builds and runs the picker itself. UI thread only.
+  const std::filesystem::path ShowDiscPicker(std::string window_message);
 
   void WaitUntilExit();
 
@@ -380,7 +453,12 @@ class Emulator {
   std::optional<uint32_t> title_id_;  // Currently running title ID
   std::unique_ptr<kernel::util::GameInfoDatabase> game_info_database_;
 
-  bool paused_;
+  std::atomic<bool> paused_{false};
+  // (Windows 修复) 桌面 Pause() 本次实际挂起的线程句柄;Resume() 只放飞
+  // 这些,绝不碰游戏自己保持挂起(created-suspended / SuspendThread)的线程
+  // —— 旧 Resume 对 !is_running() 线程也强制恢复,把刚创建的 worker 提前
+  // 放飞,读未初始化表项直接 AV(存档后 100% 复现的 ImGui 崩溃框)。
+  std::vector<uint32_t> pause_suspended_handles_;
   bool restoring_;
   threading::Fence restore_fence_;  // Fired on restore finish.
 };

@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">फ़ोन कंपन</string>
+
+    <string name="save_state">स्थिति सहेजें</string>
+    <string name="load_state">स्थिति लोड करें</string>
+    <string name="delete_state">स्थिति हटाएँ</string>
+    <string name="slot">स्लॉट</string>
+    <string name="empty">खाली</string>
+    <string name="saving">सहेजा जा रहा है...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">रोका जा रहा है...</string>
+    <string name="resuming">फिर से शुरू किया जा रहा है...</string>
+    <string name="frozen">जमे हुए</string>
+    <string name="failed">विफल</string>
+
+    <string name="console_settings">कंसोल सेटिंग्स</string>
+    <string name="xbox_settings">Xbox सेटिंग्स</string>
+    <string name="xbox_settings_profiles_hint">गेमरटैग: बनाएँ, नाम बदलें, हटाएँ और बूट पर साइन-इन करें</string>
+    <string name="xbox_settings_console_hint">भाषा, क्षेत्र और ऑडियो/वीडियो सेटिंग्स (पूरे कंसोल के लिए)</string>
+    <string name="profiles">प्रोफ़ाइल</string>
+    <string name="profile_create">प्रोफ़ाइल बनाएँ</string>
+    <string name="profile_rename">नाम बदलें</string>
+    <string name="profile_delete">हटाएँ</string>
+    <string name="profile_delete_confirm">प्रोफ़ाइल \"%s\" हटाएँ? इसके सेव और डेटा खो जाएँगे।</string>
+    <string name="profile_auto_login">बूट पर साइन इन करें</string>
+    <string name="profile_none">कोई नहीं</string>
+    <string name="profile_empty_list">कोई प्रोफ़ाइल नहीं</string>
+    <string name="profile_invalid_gamertag">अमान्य गेमरटैग: किसी अक्षर से शुरू होना चाहिए और केवल अक्षर, संख्याएँ और एकल स्पेस हो सकते हैं (अधिकतम 15 वर्ण)</string>
+    <string name="profile_op_failed">ऑपरेशन विफल रहा</string>
+    <string name="profile_unreadable">(अपठनीय)</string>
+
+    <string name="xcs_cat_user">उपयोगकर्ता</string>
+    <string name="xcs_cat_video">वीडियो</string>
+    <string name="xcs_cat_audio">ऑडियो</string>
+    <string name="xcs_cat_network">नेटवर्क</string>
+    <string name="xcs_language">भाषा</string>
+    <string name="xcs_country">देश</string>
+    <string name="xcs_av_region">AV क्षेत्र</string>
+    <string name="xcs_resolution">रिज़ॉल्यूशन (HDMI)</string>
+    <string name="xcs_widescreen">वाइडस्क्रीन</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">कम विलंबता (असमर्थित)</string>
+    <string name="xcs_music_volume">संगीत वॉल्यूम</string>
+    <string name="xcs_mac_address">MAC पता</string>
+    <string name="xcs_mac_format">प्रारूप: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>अंग्रेज़ी</item>
+        <item>जापानी</item>
+        <item>जर्मन</item>
+        <item>फ़्रेंच</item>
+        <item>स्पेनिश</item>
+        <item>इतालवी</item>
+        <item>कोरियाई</item>
+        <item>पारंपरिक चीनी</item>
+        <item>पुर्तगाली</item>
+        <item>पोलिश</item>
+        <item>रूसी</item>
+        <item>स्वीडिश</item>
+        <item>तुर्की</item>
+        <item>नॉर्वेजियन</item>
+        <item>डच</item>
+        <item>सरलीकृत चीनी</item>
+    </string-array>
+
+    <string name="es_config">कॉन्फ़िग</string>
+    <string name="es_config_defaults_date">डिफ़ॉल्ट तिथि</string>
+    <string name="es_gpu_anisotropic_override">एनिसोट्रोपिक ओवरराइड</string>
+    <string name="es_gpu_async_shader_compilation">अतुल्यकालिक शेडर संकलन</string>
+    <string name="es_gpu_depth_bias_shader_offset">डेप्थ बायस शेडर ऑफसेट</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">ड्रा रिज़ॉल्यूशन स्केल सीमा</string>
+    <string name="es_gpu_force_depth_clamp">डेप्थ क्लैम्प बल करें</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">गामा डिकोड PWL रिज़ॉल्व</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">गामा रेंडर टारगेट Unorm16 के रूप में</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU 3D से 2D टेक्सचर</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">ट्रांसफर पाइपलाइनों में स्टेंसिल त्याग नहीं</string>
+    <string name="es_gpu_occlusion_query">अवरोधन क्वेरी</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">अवरोधन क्वेरी नकली निचली सीमा</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">अवरोधन क्वेरी नकली ऊपरी सीमा</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">अवरोधन क्वेरी क्वेरीबैच रेंज</string>
+    <string name="es_gpu_occlusion_query_saturation">अवरोधन क्वेरी संतृप्ति</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">रीडबैक रिज़ॉल्व आधा पिक्सेल ऑफसेट</string>
+    <string name="es_gpu_resolve_check_number_format">रिज़ॉल्व नंबर प्रारूप जांच</string>
+    <string name="es_gpu_tiled_shared_memory">टाइल्ड साझा मेमोरी</string>
+    <string name="es_general_priority_class">प्राथमिकता वर्ग</string>
+    <string name="es_general_recent_titles_entry_amount">हालिया शीर्षक प्रविष्टि संख्या</string>
+    <string name="es_hacks">हैक्स</string>
+    <string name="es_hacks_ac6_ground_fix">AC6 ग्राउंड फिक्स</string>
+    <string name="es_kernel_console_type">कंसोल प्रकार</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">उच्च आवृत्ति कर्नेल कॉल लॉग करें</string>
+    <string name="es_memory_scribble_heap_value">स्क्रिबल हीप मान</string>
+    <string name="es_ui_font_size">फ़ॉन्ट आकार</string>
+    <string name="es_ui_fps_overlay_position">FPS ओवरले स्थिति</string>
+    <string name="es_ui_show_fps_overlay">FPS ओवरले दिखाएं</string>
+    <string name="es_ui_window_size_x">विंडो चौड़ाई X</string>
+    <string name="es_ui_window_size_y">विंडो ऊंचाई Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">कस्टम आंतरिक प्रदर्शन रिज़ॉल्यूशन X</string>
+    <string name="es_video_custom_internal_display_resolution_y">कस्टम आंतरिक प्रदर्शन रिज़ॉल्यूशन Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Vulkan पाइपलाइन निर्माण थ्रेड्स</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Vulkan सेमाफोर पुन: उपयोग वर्कअराउंड</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 होस्ट-गेस्ट स्टैक सिंक्रनाइज़ेशन सक्षम करें</string>
+    <string name="es_a64_a64_max_stackpoints">A64 अधिकतम स्टैकपॉइंट्स</string>
+
+    <string name="es_hint_apu_xma_decoder">XMA ऑडियो प्रोसेस करने के लिए डिकोडर संस्करण।\nउपयोग: [fake, master, old, new]\nfake:\nकोई ऑडियो डिकोड नहीं होगा।\nmaster:\nXenia के आधार संस्करण पर बिल्कुल वैसा ही डिकोडर संस्करण।\nold:\nमास्टर संस्करण पर आधारित डिकोडर कुछ सुधारों के साथ।\nnew:\nडिकोडर का नया संस्करण। उच्चतम स्थिरता प्रदान करता है, लेकिन अभी पूरा नहीं हुआ है।</string>
+    <string name="es_hint_cpu_disable_context_promotion">संदर्भ पदोन्नति अनुकूलन को अक्षम करता है, यह कुछ स्पोर्ट्स गेम्स के लिए आवश्यक हो सकता है, लेकिन प्रदर्शन कम करेगा।</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">बुलाए गए निर्देशों/mmio पहुंच के रिकॉर्ड कैशिंग को अक्षम करता है।</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">ppc prefetch/cache flush निर्देशों को होस्ट prefetch/cacheflush निर्देशों में अनुवाद करना अक्षम करता है। यह प्रदर्शन में सुधार कर सकता है क्योंकि ये निर्देश Xbox 360 के कैश को ध्यान में रखकर लिखे गए थे, और आधुनिक प्रोसेसर स्वयं अपना स्वचालित प्रीफ़ेचिंग करते हैं।</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">अनुवादित hir डंप करता है</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">सभी I32 लोड/स्टोर के लिए इनलाइन MMIO रेंज जांच जारी करें बजाय अपवाद-आधारित MMIO डिटेक्शन पर भरोसा करने के।</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">record_mmio_access_exceptions के माध्यम से एकत्रित जानकारी का उपयोग करके विशेष स्टोर जारी करता है जो अपवाद को ट्रैप करने से तेज हैं</string>
+    <string name="es_hint_cpu_enable_early_precompilation">गेस्ट फ़ंक्शंस का पूर्व-संकलन सक्षम करें जिन्हें हम जानते हैं कि कॉल किया गया है/जिन्हें हमने सरल हेयुरिस्टिक्स के माध्यम से फ़ंक्शन के रूप में पहचाना है, JIT के साथ त्रुटि खोजने/तनाव परीक्षण के लिए अच्छा</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">जनरेटेड कोड की गुणवत्ता का विश्लेषण करने के लिए डेवलपर उपयोग के लिए, कोड की वास्तविक डीबगिंग के लिए अभिप्रेत नहीं</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">powerpc ट्रैप निर्देशों के लिए कोई कोड जनरेट न करें, ट्रैप के साथ आक्रामक रूप से जांचने वाले गेम्स में बेहतर प्रदर्शन हो सकता है।</string>
+    <string name="es_hint_cpu_no_reserved_ops">यह परीक्षण करने के लिए कि क्या गेम में टूटे हुए रिज़र्व्ड लोड/स्टोर कार्यान्वयन के साथ रेस हो सकती है</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">फ्लोट स्थिरांक मूल्यांकन की अनुमति दें, गलत परिणाम उत्पन्न कर सकता है और गेम्स की गणित को तोड़ सकता है</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">गेस्ट पतों के लिए रिकॉर्ड करता है कि क्या हमने उनके लिए कोई mmio पहुंच पकड़ी। इस जानकारी का उपयोग बाद के रन में रीकंपाइलर को जांच जारी करने के निर्देश देने के लिए किया जा सकता है</string>
+    <string name="es_hint_cpu_writable_code_segments">किसी प्रोग्राम को मेमोरी में अपने कोड सेगमेंट्स में लिखने में सक्षम बनाता है।</string>
+    <string name="es_hint_config_defaults_date">संशोधित न करें - कॉन्फ़िग में डिफ़ॉल्ट मानों का आंतरिक संस्करण, किसी भी विकल्प का डिफ़ॉल्ट मान बदलने पर निर्बाध अपडेट के लिए।</string>
+    <string name="es_hint_gpu_anisotropic_override">योग्य टेक्सचर के लिए एनिसोट्रोपिक फ़िल्टरिंग (AF) बल करता है।\nउच्च मान तिरछे कोणों पर टेक्सचर को तेज रखते हैं GPU बैंडविड्थ की कीमत पर, हालांकि अधिकांश GPU 16x तक ठीक से संभालते हैं।\nदुर्लभ मामलों में, AF बल करने से दृश्य कलाकृतियां आ सकती हैं।\n-1 = कोई ओवरराइड नहीं\n0 = एनिसोट्रोपिक फ़िल्टरिंग अक्षम करें\n1 = 1x एनिसोट्रोपिक फ़िल्टरिंग बल करें\n2 = 2x एनिसोट्रोपिक फ़िल्टरिंग बल करें\n3 = 4x एनिसोट्रोपिक फ़िल्टरिंग बल करें\n4 = 8x एनिसोट्रोपिक फ़िल्टरिंग बल करें\n5 = 16x एनिसोट्रोपिक फ़िल्टरिंग बल करें</string>
+    <string name="es_hint_gpu_async_shader_compilation">बैकग्राउंड थ्रेड्स में अतुल्यकालिक रूप से शेडर संकलित करें और पाइपलाइन बनाएं। शेडर संकलन स्टटर को समाप्त करता है लेकिन पाइपलाइन बनते समय संक्षिप्त रेंडरिंग कलाकृतियां हो सकती हैं। अक्षम होने पर, पाइपलाइन तुल्यकालिक रूप से बनाई जाती हैं जिससे स्टटर होता है लेकिन कोई दृश्य कलाकृतियां नहीं।</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">पॉलीगन ऑफसेट के साथ डेकल होस्ट रेंडर टारगेट ड्रॉ को शेडर डेप्थ के माध्यम से रूट करें। यह उन गेम्स में Z-fighting से बचाता है जो छोटे डेप्थ बायस मानों पर निर्भर करते हैं जिन्हें होस्ट फिक्स्ड फंक्शन डेप्थ बायस विश्वसनीय रूप से पुन: पेश नहीं कर सकता। यह संभवतः कुछ मामूली प्रदर्शन जुर्माना लगाता है, लेकिन लागत न्यूनतम होनी चाहिए यदि केवल दृश्य का एक छोटा हिस्सा प्रभावित होता है।</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">पिक्सेल में सतह पिच जिस पर या जिसके नीचे रेंडर टारगेट draw_resolution_scale_x/y द्वारा अपस्केल होना छोड़ देते हैं। 0 इसे अक्षम करता है।\nब्लूम या डेप्थ ऑफ फील्ड बफर्स जैसी छोटी ऑफस्क्रीन सतहें अक्सर अपस्केल होने पर टूट जाती हैं और उन्हें मूल रखना इसे रोकता है। पिच की तुलना 80 पिक्सेल EDRAM टाइलों के संरेखण के बाद की जाती है, इसलिए रूढ़िवादी मानों को प्राथमिकता दें, केवल टूटी हुई प्रभावों को जितना आवश्यक हो उतना ही उच्च।\nकेवल होस्ट रेंडर टारगेट।</string>
+    <string name="es_hint_gpu_force_depth_clamp">गेस्ट क्लिपिंग सक्षम होने पर निकट और दूर प्लेन क्लिपिंग के बजाय होस्ट डेप्थ क्लैम्पिंग का उपयोग करें। X/Y/W क्लिपिंग अप्रभावित रहती है। Vulkan पर, इसके लिए depthClamp समर्थन आवश्यक है।</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">8_8_8_8_GAMMA MSAA रंग रिज़ॉल्व के दौरान, एन्कोडेड PWL गामा मानों को सीधे औसत करने के बजाय रैखिक स्थान में नमूनों को औसत करें।\nयह gamma_render_target_as_unorm16 से अलग है। यह केवल तब लागू होता है जब एक पूर्ण शेडर रिज़ॉल्व 8_8_8_8_GAMMA EDRAM रंग स्रोत पढ़ता है। संगत 8_8_8_8 गंतव्य PWL गामा के रूप में वापस लिखे जाते हैं।\nउन गेम्स के लिए सक्षम छोड़ें जो अन्यथा गामा MSAA रिज़ॉल्व के बाद ओवरएक्सपोज़ दिखते हैं। केवल तभी अक्षम करें यदि यह शीर्षक-विशिष्ट प्रतिगमन का कारण बनता है।</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">जब होस्ट 8 बिट्स प्रति घटक पिक्सेल को पीसवाइज लीनियर गामा एन्कोडिंग के साथ सीधे सही ब्लेंडिंग के साथ नहीं लिख सकता, 16-बिट अहस्ताक्षरित सामान्यीकृत प्रारूप का उपयोग करें, यदि समर्थित हो, रैखिक रंग स्थान में 8_8_8_8_GAMMA रेंडर टारगेट प्रारूप ब्लेंडिंग के लिए। इस प्रारूप के लिए सटीकता को काफी बढ़ाता है, लेकिन रेंडर टारगेट कॉपी लागत हो सकती है यदि गेम एक ही EDRAM रेंडर टारगेट के लिए 8_8_8_8_GAMMA और 8_8_8_8 दृश्यों के बीच स्विच करता है।</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">गेस्ट मेमोरी के स्लाइस 0 से 2D टेक्सचर बनाकर 3D टेक्सचर को 2D के रूप में नमूना लेने वाले शेडर्स को संभालें।</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">गेम्स को उन पृष्ठों से डेटा पढ़ने की अनुमति दें जिन्हें कोई पहुंच नहीं के रूप में चिह्नित किया गया है।</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">रेंडर टारगेट ट्रांसफर पाइपलाइनों में स्टेंसिल बिट त्याग को छोड़ें। कुछ GPU पर प्रदर्शन में सुधार हो सकता है।</string>
+    <string name="es_hint_gpu_occlusion_query">EVENT_WRITE_ZPD के लिए हार्डवेयर अवरोधन क्वेरी व्यवहार को नियंत्रित करता है।\nलेंस फ्लेयर, ऑब्जेक्ट कलिंग और ऑटो-एक्सपोजर जैसे प्रभावों के लिए उपयोग किया जाता है।\nfake: GPU से पूछे बिना नकली परिणाम लिखें। अधिकांश गेम्स के लिए सुरक्षित,\nहालांकि कुछ प्रभाव थोड़े गलत दिख सकते हैं।\nfast: GPU से पूछें लेकिन उत्तर की प्रतीक्षा न करें। कैश्ड\nपरिणाम तुरंत लिखता है और GPU के पकड़ने पर अपडेट करता है।\nकैश्ड परिणाम अनुमान लगाते समय दृश्यमान की ओर झुकते हैं। (डिफ़ॉल्ट)\nfast-alt: fast मोड का प्रकार जो अनसुलझे रिपोर्ट्स के लिए\nकैश्ड शून्य परिणाम रखता है। सटीक दृश्यता पर निर्भर\nप्रभावों में सुधार कर सकता है, लेकिन अवरोधन कलिंग के लिए कम स्थिर हो सकता है।\nstrict: GPU से पूछें और जारी रखने से पहले वास्तविक परिणाम की प्रतीक्षा करें।\nसबसे सटीक, लेकिन कुछ कम प्रदर्शनशील हो सकता है।</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">EVENT_WRITE_ZPD पर लिखे गए नकली नमूना गणना मान का निचला सिरा जब वास्तविक अवरोधन क्वेरी अक्षम होती हैं।\n-1 कुछ लिखता नहीं, जिससे कुछ गेम्स बैठे रहते हैं और लटक जाते हैं।\n0 का अर्थ है नकली परिणाम पूरी तरह से अवरोधित रहता है।</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">EVENT_WRITE_ZPD पर लिखे गए नकली नमूना गणना मान का ऊपरी सिरा जब वास्तविक अवरोधन क्वेरी अक्षम होती हैं।\nइसे occlusion_query_fake_lower_threshold से ऊपर रखें।\nयदि occlusion_query_fake_lower_threshold -1 है तो नज़रअंदाज़ किया जाता है।</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">D3D QueryBatch मानक का उपयोग करने वाले शीर्षकों के लिए नकली नमूना गणना मानों की रेंज जो occlusion_query_fake_lower_threshold पर वापस जाने से पहले चलती है।\nइसे डिफ़ॉल्ट मान 0 (अक्षम) से नहीं बदला जाना चाहिए जब तक कि किसी विशिष्ट शीर्षक के लिए आवश्यक न हो।</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">गेस्ट राइटबैक से पहले उच्च अवरोधन क्वेरी नमूना गणनाओं को संकुचित करें।\nयह उपयोगी हो सकता है यदि लेंस फ्लेयर जैसे प्रभाव बहुत मजबूत दिखते हैं।\n1.0 = डिफ़ॉल्ट व्यवहार\n0.0 = सभी गैर-शून्य नमूना गणनाओं को 1 पर संकुचित करें\n0.90 के आसपास के मान सूक्ष्म ट्यूनिंग के लिए अच्छा प्रारंभिक बिंदु हैं।</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">जब रिज़ॉल्यूशन स्केलिंग और रीडबैक रिज़ॉल्व सक्षम होते हैं, रिज़ॉल्व डाउनस्केलिंग प्रत्येक स्केल्ड पिक्सेल ब्लॉक में से एक सुपरसैंपल रखता है।\nयह ब्लॉक के केंद्र का चयन करता है बजाय ऊपर-बाएं कोने के, जो उस स्थान के करीब हो सकता है जहां GPU ने मूल पिक्सेल को नमूना लिया होता, और पतली विशेषताओं और किनारे कवरेज में मदद कर सकता है।\nदोनों विकल्प एक वास्तविक रेंडर किया गया मान देते हैं, लेकिन वे असहमत हो सकते हैं कि ज्यामिति किनारे पिक्सेल ब्लॉक के अंदर कहां गिरते हैं।\nयह तब महत्वपूर्ण है जब CPU रिज़ॉल्व को इमेज के बजाय डेटा के रूप में पढ़ता है, जैसे गामा सुधार रीडबैक, अवरोधन जांच, और GPU बफर्स जो फ्रेम में बाद में पुन: उपयोग किए जाते हैं।</string>
+    <string name="es_hint_gpu_resolve_check_number_format">तेज रंग रिज़ॉल्व का उपयोग करने से पहले गंतव्य संख्या प्रारूप के मेल खाने की आवश्यकता होती है।\nतेज रिज़ॉल्व सटीक EDRAM बिट्स की प्रतिलिपि बनाते हैं। यदि कोई शीर्षक अहस्ताक्षरित रंग डेटा को हस्ताक्षरित या पूर्णांक गंतव्य में रिज़ॉल्व करता है, इसे सक्षम करने से शेडर में पूर्ण रिज़ॉल्व बल होते हैं ताकि गंतव्य को इसके बजाय पुन: पैक किया जाए।</string>
+    <string name="es_hint_gpu_target_trace_file">लोड करने के लिए ट्रेस फ़ाइल निर्दिष्ट करता है।</string>
+    <string name="es_hint_gpu_tiled_shared_memory">कुशल बड़े पता स्थान समर्थन के लिए टाइल्ड/विरल संसाधन सक्षम करें। ग्राफिक्स डिबगर संगतता के लिए अक्षम करें।</string>
+    <string name="es_hint_gpu_trace_dump_path">डंप की गई फ़ाइलों के लिए आउटपुट पथ।</string>
+    <string name="es_hint_general_allow_game_relative_writes">गैर-डेवलपर्स के लिए उपयोगी नहीं। कोड को game:// के सापेक्ष पथों पर लिखने की अनुमति देता है। मूल हार्डवेयर के साथ तुलना करने के लिए परीक्षण डेटा उत्पन्न करने के लिए उपयोग किया जाता है।</string>
+    <string name="es_hint_general_controller_hotkeys">Xbox और PS नियंत्रकों के लिए शॉर्टकट कुंजियाँ।</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">उपयोगकर्ता को उस व्यवहार को अक्षम करने की अनुमति देता है जहां तेज़ डबल-क्लिक से Xenia पूर्णस्क्रीन मोड में प्रवेश करता है।</string>
+    <string name="es_hint_general_priority_class">Xenia को डिफ़ॉल्ट से अलग प्रक्रिया प्राथमिकता का उपयोग करने के लिए बल करता है। यह प्रदर्शन को प्रभावित कर सकता है और अप्रत्याशित बग्स का कारण बन सकता है। संभावित मान: 0 - सामान्य, 1 - सामान्य से ऊपर, 2 - उच्च</string>
+    <string name="es_hint_general_recent_titles_entry_amount">उपयोगकर्ता को परिभाषित करने की अनुमति देता है कि हाल ही में खेले गए शीर्षकों की सूची में कितने शीर्षक सहेजे जाते हैं।</string>
+    <string name="es_hint_hacks_ac6_ground_fix">यह AC6 में काली जमीन की समस्याओं को ठीक (छुपाता) करता है। केवल AC6 में उपयोग करें। अन्य शीर्षकों में समस्याएं हो सकती हैं।</string>
+    <string name="es_hint_hid_guide_button">गाइड बटन प्रेस को गेस्ट को फ़ॉरवर्ड करें।</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">अवतार प्रारंभीकरण सक्षम करें\nकेवल अवतार गेम्स का परीक्षण करते समय true सेट करें। पूर्ण अवतार कार्यान्वयन की आवश्यकता के कारण कुछ गेम्स क्रैश हो सकते हैं।</string>
+    <string name="es_hint_kernel_console_type">कंसोल प्रकार पहचानकर्ता: -1 - रिटेल, 0 - डेवलपमेंट किट, 1 - टेस्ट किट</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">kHighFrequency टैग के साथ कर्नेल कॉल लॉग करें।</string>
+    <string name="es_hint_memory_scribble_heap_value">सभी आवंटित हीप मेमोरी को भरने के लिए उपयोग किया जाने वाला मान। 0 - यादृच्छिक मान। वैध सीमा: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Devkit माउंट बल करें</string>
+    <string name="es_hint_storage_mount_memory_unit">मेमोरी यूनिट (MU) माउंट सक्षम करें</string>
+    <string name="es_hint_ui_custom_font_path">उपयोगकर्ता को कस्टम फ़ॉन्ट लोड करने और डिफ़ॉल्ट के बजाय उपयोग करने की अनुमति देता है।</string>
+    <string name="es_hint_ui_font_size">उपयोगकर्ता को कस्टम फ़ॉन्ट आकार सेट करने की अनुमति देता है।</string>
+    <string name="es_hint_ui_fps_overlay_position">FPS ओवरले की स्थिति: 0 = ऊपर-बाएं, 1 = ऊपर-दाएं, 2 = नीचे-बाएं, 3 = नीचे-दाएं।</string>
+    <string name="es_hint_ui_show_fps_overlay">ImGui के साथ बनाया गया फ्रेम दर ओवरले दिखाएं।</string>
+    <string name="es_hint_ui_window_size_x">Xenia विंडो चौड़ाई</string>
+    <string name="es_hint_ui_window_size_y">Xenia विंडो ऊंचाई</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">कस्टम चौड़ाई। internal_display_resolution देखें। रेंज 1-1920।</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">कस्टम ऊंचाई। internal_display_resolution देखें। रेंज 1-1080।</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">कस्टम ड्राइवर अधिकतम क्लॉक बल करें</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">कस्टम ड्राइवर लाइब्रेरी पथ</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">ग्राफिक्स पाइपलाइन निर्माण के लिए उपयोग किए जाने वाले थ्रेड्स की संख्या। स्वचालित रूप से गणना करने के लिए -1 (तार्किक CPU कोर का 75%), थ्रेड्स की संख्या स्पष्ट रूप से निर्दिष्ट करने के लिए एक धनात्मक संख्या (तार्किक CPU कोर की संख्या तक), मल्टीथ्रेडेड पाइपलाइन निर्माण अक्षम करने के लिए 0।</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">सेमाफोर पुन: उपयोग रोकने के लिए प्रत्येक फ्रेम से पहले प्रस्तुति कतार को निष्क्रिय होने तक प्रतीक्षा करें। रेंडरिंग समस्याओं को ठीक कर सकता है लेकिन महत्वपूर्ण प्रदर्शन हानि का कारण बनता है।</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">फ़ंक्शन प्रारंभ में गेस्ट/होस्ट स्टैक मैपिंग के लिए प्रविष्टियां रिकॉर्ड करता है और रिटर्न स्थानों पर पुन: प्रवेश की जांच करता है। हल्का प्रदर्शन प्रभाव है, लेकिन setjmp/longjmp का उपयोग करने वाले गेम्स में क्रैश को ठीक करता है।</string>
+    <string name="es_hint_a64_a64_max_stackpoints">होस्ट-&gt;गेस्ट स्टैक मैपिंग की अधिकतम संख्या जो हम रिकॉर्ड कर सकते हैं।</string>
+
+    <string name="edit_custom_config">कस्टम कॉन्फ़िग संपादित करें</string>
+    <string name="game_patches">गेम पैचेस</string>
+    <string name="patches_no_match">इस गेम के लिए कोई पैच नहीं मिला</string>
+    <string name="apply">लागू करें</string>
+    <string name="game_info">गेम जानकारी</string>
+    <string name="patch_settings_saved">पैच सेटिंग्स सहेजी गईं</string>
+
+    <string name="es_apu_xma_decoder">Xma डिकोडर</string>
+    <string name="es_cpu_disable_context_promotion">संदर्भ पदोन्नति अक्षम करें</string>
+    <string name="es_cpu_disable_instruction_infocache">निर्देश इन्फोकैश अक्षम करें</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">प्रीफ़ेच और कैश नियंत्रण अक्षम करें</string>
+    <string name="es_cpu_dump_translated_hir_functions">अनुवादित HIR फ़ंक्शन डंप करें</string>
+    <string name="es_cpu_emit_inline_mmio_checks">इनलाइन MMIO जांच जारी करें</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">रिकॉर्ड किए गए अपवाद पतों के लिए MMIO-जागरूक संग्रहण जारी करें</string>
+    <string name="es_cpu_enable_early_precompilation">शीघ्र प्रीकंपाइलेशन सक्षम करें</string>
+    <string name="es_cpu_full_optimization_even_with_debug">डीबग के साथ भी पूर्ण अनुकूलन</string>
+    <string name="es_cpu_ignore_trap_instructions">ट्रैप निर्देश अनदेखा करें</string>
+    <string name="es_cpu_no_reserved_ops">कोई आरक्षित ऑपरेशन नहीं</string>
+    <string name="es_cpu_permit_float_constant_evaluation">फ्लोट स्थिरांक मूल्यांकन की अनुमति दें</string>
+    <string name="es_cpu_record_mmio_access_exceptions">MMIO पहुंच अपवाद रिकॉर्ड करें</string>
+    <string name="es_cpu_writable_code_segments">लिखने योग्य कोड सेगमेंट</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU अमान्य अपलोड सीमा की अनुमति दें</string>
+    <string name="es_gpu_target_trace_file">लक्ष्य ट्रेस फ़ाइल</string>
+    <string name="es_gpu_trace_dump_path">ट्रेस डंप पथ</string>
+    <string name="es_general_allow_game_relative_writes">गेम-सापेक्ष लेखन की अनुमति दें</string>
+    <string name="es_general_controller_hotkeys">नियंत्रक शॉर्टकट कुंजियाँ</string>
+    <string name="es_general_disable_doubleclick_fullscreen">डबल-क्लिक पूर्णस्क्रीन अक्षम करें</string>
+    <string name="es_hid_guide_button">गाइड बटन</string>
+    <string name="es_kernel_allow_avatar_initialization">अवतार प्रारंभीकरण की अनुमति दें</string>
+    <string name="es_storage_force_mount_devkit">Devkit माउंट बल करें</string>
+    <string name="es_storage_mount_memory_unit">मेमोरी यूनिट माउंट करें</string>
+    <string name="es_ui_custom_font_path">कस्टम फ़ॉन्ट पथ</string>
+
     <string name="_default">डिफ़ॉल्ट</string>
     <string name="driver_library_path_dialog_add_hint">कस्टम ड्राइवर जोड़ें (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">कस्टम ड्राइवर लाइब्रेरी पथ</string>

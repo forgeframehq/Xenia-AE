@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">Vibración del teléfono</string>
+
+    <string name="save_state">Guardar estado</string>
+    <string name="load_state">Cargar estado</string>
+    <string name="delete_state">Eliminar estado</string>
+    <string name="slot">Ranura</string>
+    <string name="empty">Vacío</string>
+    <string name="saving">Guardando...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Pausando...</string>
+    <string name="resuming">Reanudando...</string>
+    <string name="frozen">Congelado</string>
+    <string name="failed">Fallido</string>
+
+    <string name="console_settings">Configuración de la consola</string>
+    <string name="xbox_settings">Configuración de Xbox</string>
+    <string name="xbox_settings_profiles_hint">Gamertags: crear, renombrar, eliminar e iniciar sesión al arrancar</string>
+    <string name="xbox_settings_console_hint">Configuración de idioma, región y audio/vídeo (toda la consola)</string>
+    <string name="profiles">Perfiles</string>
+    <string name="profile_create">Crear perfil</string>
+    <string name="profile_rename">Renombrar</string>
+    <string name="profile_delete">Eliminar</string>
+    <string name="profile_delete_confirm">¿Eliminar el perfil \"%s\"? Se perderán sus partidas guardadas y datos.</string>
+    <string name="profile_auto_login">Iniciar sesión al arrancar</string>
+    <string name="profile_none">Ninguno</string>
+    <string name="profile_empty_list">Sin perfiles</string>
+    <string name="profile_invalid_gamertag">Gamertag no válido: debe empezar con una letra y contener solo letras, números y espacios simples (máx. 15 caracteres)</string>
+    <string name="profile_op_failed">Operación fallida</string>
+    <string name="profile_unreadable">(ilegible)</string>
+
+    <string name="xcs_cat_user">Usuario</string>
+    <string name="xcs_cat_video">Vídeo</string>
+    <string name="xcs_cat_audio">Audio</string>
+    <string name="xcs_cat_network">Red</string>
+    <string name="xcs_language">Idioma</string>
+    <string name="xcs_country">País</string>
+    <string name="xcs_av_region">Región AV</string>
+    <string name="xcs_resolution">Resolución (HDMI)</string>
+    <string name="xcs_widescreen">Pantalla ancha</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Baja latencia (no compatible)</string>
+    <string name="xcs_music_volume">Volumen de la música</string>
+    <string name="xcs_mac_address">Dirección MAC</string>
+    <string name="xcs_mac_format">Formato: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>Inglés</item>
+        <item>Japonés</item>
+        <item>Alemán</item>
+        <item>Francés</item>
+        <item>Español</item>
+        <item>Italiano</item>
+        <item>Coreano</item>
+        <item>Chino tradicional</item>
+        <item>Portugués</item>
+        <item>Polaco</item>
+        <item>Ruso</item>
+        <item>Sueco</item>
+        <item>Turco</item>
+        <item>Noruego</item>
+        <item>Neerlandés</item>
+        <item>Chino simplificado</item>
+    </string-array>
+
+    <string name="es_config">Configuración</string>
+    <string name="es_config_defaults_date">Fecha de Valores Predeterminados</string>
+    <string name="es_gpu_anisotropic_override">Anulación Anisotrópica</string>
+    <string name="es_gpu_async_shader_compilation">Compilación Asíncrona de Shaders</string>
+    <string name="es_gpu_depth_bias_shader_offset">Desplazamiento de Sombra de Sesgo de Profundidad</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Umbral de Escala de Resolución de Dibujo</string>
+    <string name="es_gpu_force_depth_clamp">Forzar Sujeción de Profundidad</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Decodificación Gamma PWL en Resolución</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Objeto de Renderizado Gamma como Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">Textura GPU 3D a 2D</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">No Descartar Stencil en Tuberías de Transferencia</string>
+    <string name="es_gpu_occlusion_query">Consulta de Oclusión</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Umbral Inferior Falso de Consulta de Oclusión</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Umbral Superior Falso de Consulta de Oclusión</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Rango Querybatch de Consulta de Oclusión</string>
+    <string name="es_gpu_occlusion_query_saturation">Saturación de Consulta de Oclusión</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Desplazamiento Medio Píxel en Resolución de Lectura</string>
+    <string name="es_gpu_resolve_check_number_format">Verificar Formato Numérico en Resolución</string>
+    <string name="es_gpu_tiled_shared_memory">Memoria Compartida en Mosaicos</string>
+    <string name="es_general_priority_class">Clase de Prioridad</string>
+    <string name="es_general_recent_titles_entry_amount">Cantidad de Entradas de Títulos Recientes</string>
+    <string name="es_hacks">TRUCOS</string>
+    <string name="es_hacks_ac6_ground_fix">Arreglo de Suelo AC6</string>
+    <string name="es_kernel_console_type">Tipo de Consola</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Registrar Llamadas de Kernel de Alta Frecuencia</string>
+    <string name="es_memory_scribble_heap_value">Valor de Garabateo de Heap</string>
+    <string name="es_ui_font_size">Tamaño de Fuente</string>
+    <string name="es_ui_fps_overlay_position">Posición de Superposición de FPS</string>
+    <string name="es_ui_show_fps_overlay">Mostrar Superposición de FPS</string>
+    <string name="es_ui_window_size_x">Ancho de Ventana X</string>
+    <string name="es_ui_window_size_y">Alto de Ventana Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Resolución Interna Personalizada X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Resolución Interna Personalizada Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Hilos de Creación de Tuberías Vulkan</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Solución Alternativa de Reutilización de Semáforo Vulkan</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">Sincronización de Pila Host/Invitado A64</string>
+    <string name="es_a64_a64_max_stackpoints">Puntos de Pila Máximos A64</string>
+
+    <string name="es_hint_apu_xma_decoder">Versión del decodificador usado para procesar audio XMA.\nUso: [fake, master, old, new]\nfake:\nNo se decodificará audio.\nmaster:\nVersión del decodificador exactamente como en la versión base de Xenia.\nold:\nDecodificador basado en la versión master con pocas mejoras.\nnew:\nNueva versión del decodificador. Proporciona la mayor estabilidad, pero aún no está terminado.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Desactiva las optimizaciones de Promoción de Contexto, esto puede ser necesario para algunos juegos deportivos, pero reducirá el rendimiento.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Desactiva el almacenamiento en caché de registros de instrucciones/accesos mmio llamados.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">Desactiva la traducción de instrucciones ppc prefetch/cache flush a instrucciones host prefetch/cacheflush. Esto puede mejorar el rendimiento ya que estas instrucciones fueron escritas con la caché de Xbox 360 en mente, y los procesadores modernos hacen su propio precarga automática.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">Vuelca HIR traducidas</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">Emitir verificaciones de rango MMIO en línea para todas las cargas/almacenes I32 en lugar de depender de la detección de MMIO basada en excepciones.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Usa información recopilada mediante record_mmio_access_exceptions para emitir almacenes especiales que son más rápidos que atrapar la excepción</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Habilitar la precompilación de funciones invitado que sabemos que han sido llamadas/que hemos reconocido como funciones mediante heurísticas simples, bueno para encontrar errores/pruebas de estrés con el JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">Para uso del desarrollador para analizar la calidad del código generado, no destinado a la depuración real del código</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">No generar código para instrucciones trap de powerpc, puede resultar en mejor rendimiento en juegos que verifican agresivamente con trap.</string>
+    <string name="es_hint_cpu_no_reserved_ops">Para probar si un juego puede tener carreras con una implementación rota de carga/almacén reservado</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Permitir la evaluación de constantes flotantes, puede producir resultados incorrectos y romper las matemáticas de los juegos</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">Para direcciones invitado registra si capturamos accesos mmio para ellas. Esta información puede usarse luego en una ejecución posterior para indicar al recompilador que emita verificaciones</string>
+    <string name="es_hint_cpu_writable_code_segments">Permite a un programa escribir en sus propios segmentos de código en memoria.</string>
+    <string name="es_hint_config_defaults_date">No modificar - versión interna de los valores predeterminados en la configuración, para actualizaciones sin problemas si el valor predeterminado de cualquier opción cambia.</string>
+    <string name="es_hint_gpu_anisotropic_override">Fuerza el filtrado anisotrópico (AF) para texturas elegibles.\nLos valores más altos mantienen las texturas más nítidas en ángulos oblicuos a costa del ancho de banda de la GPU, aunque la mayoría de las GPUs manejan hasta 16x bien.\nEn casos raros, forzar AF puede introducir artefactos visuales.\n-1 = Sin anulación\n0 = Desactivar filtrado anisotrópico\n1 = Forzar filtrado anisotrópico 1x\n2 = Forzar filtrado anisotrópico 2x\n3 = Forzar filtrado anisotrópico 4x\n4 = Forzar filtrado anisotrópico 8x\n5 = Forzar filtrado anisotrópico 16x</string>
+    <string name="es_hint_gpu_async_shader_compilation">Compilar shaders y crear tuberías de forma asíncrona en hilos de fondo. Elimina el tartamudeo de compilación de shaders pero puede causar artefactos de renderizado breves mientras se crean las tuberías. Cuando está desactivado, las tuberías se crean sincrónicamente lo que causa tartamudeo pero sin artefactos visuales.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Enviar dibujos de objetivo de renderizado host de calcomanía con desplazamiento de polígono a través de la profundidad del shader. Esto evita Z-fighting en juegos que dependen de valores de sesgo de profundidad diminutos que el sesgo de profundidad de función fija del host no puede reproducir de forma fiable. Esto probablemente cause una pequeña penalización de rendimiento, pero el costo debería ser mínimo si solo una pequeña porción de la escena está afectada.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Ancho de superficie en píxeles en el que o por debajo del cual los objetivos de renderizado omiten ser escalados por draw_resolution_scale_x/y. 0 lo desactiva.\nLas superficies pequeñas fuera de pantalla como buffers de bloom o profundidad de campo a menudo se rompen al escalarlas y mantenerlas en resolución nativa evita eso. El ancho se compara después de alinear a mosaicos EDRAM de 80 píxeles, así que prefiera valores conservadores, solo tan altos como los efectos rotos necesiten.\nSolo objetivos de renderizado host.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Usar la sujeción de profundidad del host en lugar del recorte de plano cercano y lejano cuando el recorte del invitado está habilitado. El recorte X/Y/W no se ve afectado. En Vulkan, esto requiere soporte de depthClamp.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">Durante las resoluciones de color MSAA 8_8_8_8_GAMMA, promediar las muestras en espacio lineal en lugar de promediar los valores gamma PWL codificados directamente.\nEsto es separado de gamma_render_target_as_unorm16. Solo se aplica cuando una resolución completa de shader lee una fuente de color EDRAM 8_8_8_8_GAMMA. Los destinos compatibles 8_8_8_8 se reescriben como gamma PWL.\nDejar activado para juegos que de otro modo se ven sobreexpuestos después de las resoluciones gamma MSAA. Desactivar solo si causa una regresión específica del título.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">Cuando el host no puede escribir píxeles de 8 bits por componente con codificación gamma lineal por piezas directamente con blending correcto, usar el formato de 16 bits sin signo normalizado, si es compatible, para blending de formato de objetivo de renderizado 8_8_8_8_GAMMA conceptualmente correcto en espacio de color lineal. Aumenta enormemente la precisión para este formato, pero puede resultar en costos de copia de objetivo de renderizado si el juego cambia entre vistas 8_8_8_8_GAMMA y 8_8_8_8 para el mismo objetivo de renderizado EDRAM.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Manejar shaders que muestrean texturas 3D como 2D creando una textura 2D desde la porción 0 de la memoria del invitado.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Permite a los juegos leer datos de páginas marcadas como sin acceso.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Omitir el descarte de bits de stencil en las tuberías de transferencia de objetivo de renderizado. Puede mejorar el rendimiento en algunas GPUs.</string>
+    <string name="es_hint_gpu_occlusion_query">Controla el comportamiento de consulta de oclusión por hardware para EVENT_WRITE_ZPD.\nUsado para efectos como destellos de lente, eliminación de objetos y exposición automática.\nfake: Escribe un resultado falso sin preguntar a la GPU. Seguro para la mayoría de juegos,\naunque algunos efectos pueden verse ligeramente incorrectos.\nfast: Pregunta a la GPU pero no espera la respuesta. Escribe un resultado\ncacheado inmediatamente y lo actualiza cuando la GPU lo alcanza.\nLos resultados cacheados tienden a visible al adivinar. (predeterminado)\nfast-alt: Variante del modo fast que mantiene resultados cero cacheados para\ninformes no resueltos. Puede mejorar efectos que dependen de visibilidad\nprecisa, pero puede ser menos estable para eliminación por oclusión.\nstrict: Pregunta a la GPU y espera el resultado real antes de continuar.\nMás preciso, pero puede ser algo menos rendidor.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Extremo inferior del valor falso de conteo de muestras escrito en EVENT_WRITE_ZPD cuando las consultas de oclusión reales están desactivadas.\n-1 no escribe nada, resultando en algunos juegos que se quedan colgados.\n0 significa que el resultado falso permanece completamente ocluido.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Extremo superior del valor falso de conteo de muestras escrito en EVENT_WRITE_ZPD cuando las consultas de oclusión reales están desactivadas.\nMantener esto más alto que occlusion_query_fake_lower_threshold.\nIgnorado si occlusion_query_fake_lower_threshold es -1.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">Rango de valores falsos de conteo de muestras para recorrer para títulos que usan el estándar D3D QueryBatch antes de volver a occlusion_query_fake_lower_threshold.\nEsto no debería cambiarse del valor predeterminado de 0 (desactivado) a menos que sea necesario para un título específico.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Comprimir conteos de muestras de consulta de oclusión más altos antes de la reescritura del invitado.\nEsto puede ser útil si efectos como los destellos de lente aparecen demasiado fuertes.\n1.0 = comportamiento predeterminado\n0.0 = colapsar todos los conteos de muestras no cero a 1\nValores alrededor de 0.90 son un buen punto de partida para ajustes sutiles.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">Cuando el escalado de resolución y la resolución de lectura están activados, la reducción de resolución mantiene una supermuestra de cada bloque de píxeles escalado.\nEsto selecciona el centro del bloque en lugar de la esquina superior izquierda, que puede estar más cerca de donde la GPU habría muestreado el píxel original, y puede ayudar con características delgadas y cobertura de bordes.\nAmbas opciones dan un valor renderizado real, pero pueden discrepar sobre dónde caen los bordes de geometría dentro de un bloque de píxeles.\nEsto importa cuando la CPU lee la resolución como datos en lugar de una imagen, como para lecturas de corrección gamma, verificaciones de oclusión y buffers de GPU reutilizados más tarde en el frame.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Requerir que el formato numérico del destino coincida antes de usar resoluciones de color rápidas.\nLas resoluciones rápidas copian los bits exactos de EDRAM. Si un título resuelve datos de color sin signo a un destino con signo o entero, activar esto fuerza resoluciones completas en el shader para que el destino sea reempaquetado.</string>
+    <string name="es_hint_gpu_target_trace_file">Especifica el archivo de traza a cargar.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Habilitar recursos en mosaicos/dispersos para soporte eficiente de espacio de direcciones grande. Desactivar para compatibilidad con depuradores gráficos.</string>
+    <string name="es_hint_gpu_trace_dump_path">Ruta de salida para archivos volcados.</string>
+    <string name="es_hint_general_allow_game_relative_writes">No útil para no desarrolladores. Permite al código escribir en rutas relativas a game://. Usado para generar datos de prueba para comparar con el hardware original.</string>
+    <string name="es_hint_general_controller_hotkeys">Teclas de acceso rápido para controladores de Xbox y PS.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Permite al usuario desactivar el comportamiento donde un doble clic rápido hace que Xenia entre en modo de pantalla completa.</string>
+    <string name="es_hint_general_priority_class">Fuerza a Xenia a usar una prioridad de proceso diferente a la predeterminada. Puede afectar el rendimiento y causar errores inesperados. Valores posibles: 0 - Normal, 1 - Por encima de normal, 2 - Alta</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Permite al usuario definir cuántos títulos se guardan en la lista de títulos jugados recientemente.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">Esto arregla (oculta) problemas con suelo negro en AC6. Usar solo en AC6. Puede causar problemas en otros títulos.</string>
+    <string name="es_hint_hid_guide_button">Reenviar pulsaciones del botón guía al invitado.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Habilitar Inicialización de Avatar\nSolo establecer verdadero al probar juegos de Avatar. Ciertos juegos pueden fallar debido a la necesidad de implementación completa de avatar.</string>
+    <string name="es_hint_kernel_console_type">Identificador de Tipo de Consola: -1 - Minorista, 0 - Kit de Desarrollo, 1 - Kit de Pruebas</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">Registrar llamadas de kernel con la etiqueta kHighFrequency.</string>
+    <string name="es_hint_memory_scribble_heap_value">Valor usado para llenar toda la memoria de heap asignada. 0 - Valor aleatorio. Rango válido: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Forzar montaje de devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">Habilitar montaje de unidad de memoria (MU)</string>
+    <string name="es_hint_ui_custom_font_path">Permite al usuario cargar una fuente personalizada y usarla en lugar de la predeterminada.</string>
+    <string name="es_hint_ui_font_size">Permite al usuario establecer un tamaño de fuente personalizado.</string>
+    <string name="es_hint_ui_fps_overlay_position">Posición de la superposición de FPS: 0 = arriba izquierda, 1 = arriba derecha, 2 = abajo izquierda, 3 = abajo derecha.</string>
+    <string name="es_hint_ui_show_fps_overlay">Mostrar una superposición de tasa de frames dibujada con ImGui.</string>
+    <string name="es_hint_ui_window_size_x">Ancho de ventana de Xenia</string>
+    <string name="es_hint_ui_window_size_y">Alto de ventana de Xenia</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Ancho personalizado. Ver internal_display_resolution. Rango 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Alto personalizado. Ver internal_display_resolution. Rango 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Forzar relojes máximos del controlador personalizado</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Ruta de la biblioteca de controladores personalizados</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Número de hilos usados para la creación de tuberías gráficas. -1 para calcular automáticamente (75% de núcleos lógicos de CPU), un número positivo para especificar el número de hilos explícitamente (hasta el número de núcleos lógicos de CPU), 0 para desactivar la creación de tuberías multihilo.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Esperar a que la cola de presentación esté inactiva antes de cada frame para prevenir la reutilización de semáforos. Puede arreglar problemas de renderizado pero causa una pérdida significativa de rendimiento.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Registra entradas para mapeos de pila invitado/host en inicios de funciones y verifica reentrada en sitios de retorno. Tiene un ligero impacto en el rendimiento, pero arregla fallos en juegos que usan setjmp/longjmp.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Número máximo de mapeos de pila host-&gt;invitado que podemos registrar.</string>
+
+    <string name="edit_custom_config">Editar Configuración Personalizada</string>
+    <string name="game_patches">Parches del Juego</string>
+    <string name="patches_no_match">No se encontraron parches para este juego</string>
+    <string name="apply">Aplicar</string>
+    <string name="game_info">Info del Juego</string>
+    <string name="patch_settings_saved">Configuración de parches guardada</string>
+
+    <string name="es_apu_xma_decoder">Decodificador Xma</string>
+    <string name="es_cpu_disable_context_promotion">Desactivar Promoción de Contexto</string>
+    <string name="es_cpu_disable_instruction_infocache">Desactivar Caché de Información de Instrucciones</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Desactivar Precarga y Control de Caché</string>
+    <string name="es_cpu_dump_translated_hir_functions">Volcar Funciones HIR Traducidas</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Emitir Verificaciones MMIO en Línea</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Emitir Almacenamientos Conscientes de MMIO para Direcciones de Excepción Registradas</string>
+    <string name="es_cpu_enable_early_precompilation">Activar Precompilación Temprana</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Optimización Completa Incluso con Depuración</string>
+    <string name="es_cpu_ignore_trap_instructions">Ignorar Instrucciones de Trampa</string>
+    <string name="es_cpu_no_reserved_ops">Sin Operaciones Reservadas</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Permitir Evaluación de Constantes Flotantes</string>
+    <string name="es_cpu_record_mmio_access_exceptions">Registrar Excepciones de Acceso MMIO</string>
+    <string name="es_cpu_writable_code_segments">Segmentos de Código Escribibles</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU Permitir Rango de Carga Inválido</string>
+    <string name="es_gpu_target_trace_file">Archivo de Rastreo de Objetivo</string>
+    <string name="es_gpu_trace_dump_path">Ruta de Volcado de Rastreo</string>
+    <string name="es_general_allow_game_relative_writes">Permitir Escrituras Relativas al Juego</string>
+    <string name="es_general_controller_hotkeys">Teclas de Acceso Rápido del Controlador</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Desactivar Pantalla Completa con Doble Clic</string>
+    <string name="es_hid_guide_button">Botón Guía</string>
+    <string name="es_kernel_allow_avatar_initialization">Permitir Inicialización de Avatar</string>
+    <string name="es_storage_force_mount_devkit">Forzar Montaje de Devkit</string>
+    <string name="es_storage_mount_memory_unit">Montar Unidad de Memoria</string>
+    <string name="es_ui_custom_font_path">Ruta de Fuente Personalizada</string>
+
     <string name="_default">Predeterminado</string>
     <string name="driver_library_path_dialog_add_hint">Agregar controlador personalizado (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">Ruta de la biblioteca de controladores personalizados</string>

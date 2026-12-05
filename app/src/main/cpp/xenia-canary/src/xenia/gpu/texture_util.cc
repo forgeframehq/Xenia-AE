@@ -8,6 +8,14 @@
  */
 
 #include "xenia/gpu/texture_util.h"
+
+#include <algorithm>
+#include <cstring>
+
+#include "xenia/base/assert.h"
+#include "xenia/base/math.h"
+#include "xenia/gpu/texture_address.h"
+
 namespace xe {
 namespace gpu {
 namespace texture_util {
@@ -68,6 +76,14 @@ void GetSubresourcesFromFetchConstant(
   uint32_t base_page = fetch.base_address & 0x1FFFF;
   uint32_t mip_page = fetch.mip_address & 0x1FFFF;
 
+  // If level 0 is already the packed tail, D3D leaves mip_address at 0.
+  // The rest of the tail is stored at the base address too.
+  if (mip_page == 0 && base_page != 0 && fetch.packed_mips &&
+      fetch.dimension != xenos::DataDimension::k1D &&
+      GetPackedMipLevel(width_minus_1 + 1, height_minus_1 + 1) == 0) {
+    mip_page = base_page;
+  }
+
   uint32_t mip_min_level, mip_max_level;
   // Not taking mip_filter == kBaseMap into account for mip_max_level because
   // the mip filter may be overridden by shader fetch instructions.
@@ -81,11 +97,11 @@ void GetSubresourcesFromFetchConstant(
                  mip_min_level);
   }
   if (mip_max_level != 0) {
+    if (mip_min_level != 0 && base_page == mip_page) {
+      base_page = 0;
+    }
     if (base_page == 0) {
       mip_min_level = std::max(mip_min_level, uint32_t(1));
-    }
-    if (mip_min_level != 0) {
-      base_page = 0;
     }
   } else {
     mip_page = 0;
@@ -182,8 +198,8 @@ bool GetPackedMipOffset(uint32_t width, uint32_t height, uint32_t depth,
     if (offset < 4) {
       // Pack 1x1 Z mipmaps along Z - not reached for 2D.
       uint32_t log2_depth = xe::log2_ceil(depth);
-      if (log2_depth > 1 + packed_mip) {
-        z_blocks = (log2_depth - packed_mip) * 4;
+      if (log2_depth > 1 + mip) {
+        z_blocks = (log2_depth - mip) * 4;
       } else {
         z_blocks = 4;
       }
@@ -209,7 +225,11 @@ TextureGuestLayout GetGuestTextureLayout(
     // GetPackedMipOffset may result in packing along Y for `width > height`
     // textures.
     assert_false(has_packed_levels);
-    height_texels = 1;
+    // For wide 1D textures mapped to 2D, height_texels is the number of rows.
+    // Only force height=1 for normal 1D textures.
+    if (height_texels <= 1) {
+      height_texels = 1;
+    }
   }
   uint32_t depth =
       dimension == xenos::DataDimension::k3D ? depth_or_array_size : 1;
@@ -231,6 +251,11 @@ TextureGuestLayout GetGuestTextureLayout(
     std::memset(&layout, 0, sizeof(layout));
     return layout;
   }
+  // D3D's FindTextureSize aligns non-base 2D array levels to four slices.
+  uint32_t mip_array_size =
+      dimension == xenos::DataDimension::k2DOrStacked && layout.array_size > 1
+          ? xe::align(layout.array_size, xenos::kTextureTileDepth)
+          : layout.array_size;
 
   // For safety, clamp the maximum level.
   uint32_t max_level_for_dimensions =
@@ -300,31 +325,33 @@ TextureGuestLayout GetGuestTextureLayout(
     // For stride calculation purposes, mip dimensions are always aligned to
     // 32x32x4 blocks (or x1 for the missing dimensions), including for linear
     // textures.
-    // Linear texture rows are 256-byte-aligned.
+    // Linear texture row blocks are aligned to max(256 / block size, 32).
     uint32_t row_pitch_texels_unaligned;
     uint32_t z_slice_stride_texel_rows_unaligned;
     if (is_base) {
       row_pitch_texels_unaligned = base_pitch_texels_div_32 << 5;
-      z_slice_stride_texel_rows_unaligned = height_texels;
+      // Level 0 packed tails use power-of-two dimensions like the other mips.
+      z_slice_stride_texel_rows_unaligned = layout.packed_level == 0
+                                                ? xe::next_pow2(height_texels)
+                                                : height_texels;
     } else {
       row_pitch_texels_unaligned =
           std::max(xe::next_pow2(width_texels) >> level, uint32_t(1));
       z_slice_stride_texel_rows_unaligned =
           std::max(xe::next_pow2(height_texels) >> level, uint32_t(1));
     }
+    uint32_t row_pitch_blocks_alignment = xenos::kTextureTileWidthHeight;
+    if (!is_tiled && !is_base) {
+      row_pitch_blocks_alignment =
+          std::max(xenos::kTextureLinearRowAlignmentBytes / bytes_per_block,
+                   xenos::kTextureTileWidthHeight);
+    }
     uint32_t row_pitch_blocks_tile_aligned = xe::align(
         xe::align(row_pitch_texels_unaligned, format_info->block_width) /
             format_info->block_width,
-        xenos::kTextureTileWidthHeight);
+        row_pitch_blocks_alignment);
     level_layout.row_pitch_bytes =
         row_pitch_blocks_tile_aligned * bytes_per_block;
-    // Assuming the provided pitch is already 256-byte-aligned for linear, but
-    // considering the guest-provided pitch more important (no information about
-    // how the GPU actually handles unaligned rows).
-    if (!is_tiled && !is_base) {
-      level_layout.row_pitch_bytes = xe::align(
-          level_layout.row_pitch_bytes, xenos::kTextureLinearRowAlignmentBytes);
-    }
     level_layout.z_slice_stride_block_rows =
         dimension != xenos::DataDimension::k1D
             ? xe::align(xe::align(z_slice_stride_texel_rows_unaligned,
@@ -337,7 +364,10 @@ TextureGuestLayout GetGuestTextureLayout(
     uint32_t z_stride_bytes = level_layout.array_slice_stride_bytes;
     if (dimension == xenos::DataDimension::k3D) {
       level_layout.array_slice_stride_bytes *=
-          xe::align(depth_or_array_size, xenos::kTextureTileDepth);
+          xe::align(is_base && layout.packed_level != 0
+                        ? depth
+                        : std::max(xe::next_pow2(depth) >> level, uint32_t(1)),
+                    xenos::kTextureTileDepth);
     }
     level_layout.array_slice_stride_bytes =
         xe::align(level_layout.array_slice_stride_bytes,
@@ -406,10 +436,10 @@ TextureGuestLayout GetGuestTextureLayout(
       uint32_t bytes_per_block_log2 = xe::log2_floor(bytes_per_block);
       if (dimension == xenos::DataDimension::k3D) {
         level_layout.array_slice_data_extent_bytes =
-            GetTiledAddressUpperBound3D(
+            uint32_t(GetTiledAddressUpperBound3D(
                 level_layout.x_extent_blocks, level_layout.y_extent_blocks,
                 level_layout.z_extent, row_pitch_blocks_tile_aligned,
-                level_layout.y_extent_blocks, bytes_per_block_log2);
+                level_layout.z_slice_stride_block_rows, bytes_per_block_log2));
       } else {
         level_layout.array_slice_data_extent_bytes =
             GetTiledAddressUpperBound2D(
@@ -432,72 +462,24 @@ TextureGuestLayout GetGuestTextureLayout(
           std::max(layout.mips_total_extent_bytes,
                    mip_offset_bytes + level_layout.level_data_extent_bytes);
       mip_offset_bytes +=
-          level_layout.array_slice_stride_bytes * layout.array_size;
+          level_layout.array_slice_stride_bytes * mip_array_size;
     }
   }
 
   return layout;
 }
-XE_NOINLINE
-XE_NOALIAS
-int32_t GetTiledOffset2D(int32_t x, int32_t y, uint32_t pitch,
-                         uint32_t bytes_per_block_log2) {
-  // https://github.com/gildor2/UModel/blob/de8fbd3bc922427ea056b7340202dcdcc19ccff5/Unreal/UnTexture.cpp#L489
-  pitch = xe::align(pitch, xenos::kTextureTileWidthHeight);
-  // Top bits of coordinates.
-  int32_t macro = ((x >> 5) + (y >> 5) * int32_t(pitch >> 5))
-                  << (bytes_per_block_log2 + 7);
-  // Lower bits of coordinates (result is 6-bit value).
-  int32_t micro = ((x & 7) + ((y & 0xE) << 2)) << bytes_per_block_log2;
-  // Mix micro/macro + add few remaining x/y bits.
-  int32_t offset =
-      macro + ((micro & ~0xF) << 1) + (micro & 0xF) + ((y & 1) << 4);
-  // Mix bits again.
-  return ((offset & ~0x1FF) << 3) + ((y & 16) << 7) + ((offset & 0x1C0) << 2) +
-         (((((y & 8) >> 2) + (x >> 3)) & 3) << 6) + (offset & 0x3F);
-}
-XE_NOINLINE
-XE_NOALIAS
-int32_t GetTiledOffset3D(int32_t x, int32_t y, int32_t z, uint32_t pitch,
-                         uint32_t height, uint32_t bytes_per_block_log2) {
-  // Reconstructed from disassembly of XGRAPHICS::TileVolume.
-  pitch = xe::align(pitch, xenos::kTextureTileWidthHeight);
-  height = xe::align(height, xenos::kTextureTileWidthHeight);
-  int32_t macro_outer =
-      ((y >> 4) + (z >> 2) * int32_t(height >> 4)) * int32_t(pitch >> 5);
-  int32_t macro =
-      ((((x >> 5) + macro_outer) << (bytes_per_block_log2 + 6)) & 0xFFFFFFF)
-      << 1;
-  int32_t micro =
-      (((x & 7) + ((y & 6) << 2)) << (bytes_per_block_log2 + 6)) >> 6;
-  int32_t offset_outer = ((y >> 3) + (z >> 2)) & 1;
-  int32_t offset1 =
-      offset_outer + ((((x >> 3) + (offset_outer << 1)) & 3) << 1);
-  int32_t offset2 = ((macro + (micro & ~15)) << 1) + (micro & 15) +
-                    ((z & 3) << (bytes_per_block_log2 + 6)) + ((y & 1) << 4);
-  int32_t address = (offset1 & 1) << 3;
-  address += (offset2 >> 6) & 7;
-  address <<= 3;
-  address += offset1 & ~1;
-  address <<= 2;
-  address += offset2 & ~511;
-  address <<= 3;
-  address += offset2 & 63;
-  return address;
-}
-XE_NOINLINE
-XE_NOALIAS
+
 uint32_t GetTiledAddressUpperBound2D(uint32_t right, uint32_t bottom,
-                                     uint32_t pitch,
+                                     uint32_t pitch_aligned,
                                      uint32_t bytes_per_block_log2) {
   if (!right || !bottom) {
     return 0;
   }
   // Get the origin of the 32x32 tile containing the last texel.
-  uint32_t upper_bound = uint32_t(GetTiledOffset2D(
+  uint32_t upper_bound = uint32_t(texture_address::Tiled2D(
       int32_t((right - 1) & ~(xenos::kTextureTileWidthHeight - 1)),
-      int32_t((bottom - 1) & ~(xenos::kTextureTileWidthHeight - 1)), pitch,
-      bytes_per_block_log2));
+      int32_t((bottom - 1) & ~(xenos::kTextureTileWidthHeight - 1)),
+      pitch_aligned, bytes_per_block_log2));
   switch (bytes_per_block_log2) {
     case 0:
       // Independent addressing within 128x128 portions, but the extent is 0xA00
@@ -515,40 +497,47 @@ uint32_t GetTiledAddressUpperBound2D(uint32_t right, uint32_t bottom,
   }
   return upper_bound;
 }
-XE_NOINLINE
-XE_NOALIAS
-uint32_t GetTiledAddressUpperBound3D(uint32_t right, uint32_t bottom,
-                                     uint32_t back, uint32_t pitch,
-                                     uint32_t height,
+
+uint64_t GetTiledAddressUpperBound3D(uint32_t right, uint32_t bottom,
+                                     uint32_t back, uint32_t pitch_aligned,
+                                     uint32_t height_aligned,
                                      uint32_t bytes_per_block_log2) {
   if (!right || !bottom || !back) {
     return 0;
   }
-  // Get the origin of the 32x32x4 tile containing the last texel.
-  uint32_t upper_bound = uint32_t(GetTiledOffset3D(
-      int32_t((right - 1) & ~(xenos::kTextureTileWidthHeight - 1)),
-      int32_t((bottom - 1) & ~(xenos::kTextureTileWidthHeight - 1)),
-      int32_t((back - 1) & ~(xenos::kTextureTileDepth - 1)), pitch, height,
-      bytes_per_block_log2));
-  uint32_t pitch_aligned = xe::align(pitch, xenos::kTextureTileWidthHeight);
-  switch (bytes_per_block_log2) {
-    case 0:
-      // 64x32x8 portions have independent addressing.
-      // Extent relative to the 32x32x4 tile origin:
-      // - Pitch = 32, 96, 160...: (Pitch / 64) * 0x1000 + 0x1000
-      // - Pitch = 64, 128, 192...: (Pitch / 64) * 0x1000 + 0xC00
-      upper_bound += ((pitch_aligned >> 6) << 12) + 0xC00 +
-                     ((pitch_aligned & (1 << 5)) << (10 - 5));
-      break;
-    default:
-      // 32x32x8 portions have independent addressing.
-      // Extent: ((Pitch / 32) * 0x1000 + 0x1000) * (BPB / 2)
-      // Or: ((Pitch / 32) * 0x1000 / 2 + 0x1000 / 2) * BPB
-      upper_bound += ((pitch_aligned << (12 - 5 - 1)) + (0x1000 >> 1))
-                     << bytes_per_block_log2;
-      break;
+  // Find the highest block address within the last 32 row x 4 slice portion.
+  // Addresses increase within aligned runs of 8 blocks walking x, where only
+  // x[2:0] changes. Bank/pipe selection can place earlier runs at a higher
+  // address, so check every run's last block.
+  //
+  // For 1 byte per block, two 32x16x4 macro tiles share a page. The bank bit
+  // can place blocks from the earlier macro tile after later ones, so include
+  // both 32 row portion halves in the search.
+  //
+  // When width exceeds the pitch, a block's (x, y) becomes
+  // (x % pitch, y + 16 * (x / pitch)) so blocks from earlier rows can land in
+  // the last portion. Check all rows in this case.
+  uint32_t y_first = right > pitch_aligned
+                         ? 0
+                         : (bottom - 1) & ~(xenos::kTextureTileWidthHeight - 1);
+  uint32_t z_first = (back - 1) & ~(xenos::kTextureTileDepth - 1);
+  int64_t upper_bound = 0;
+  for (uint32_t z = z_first; z < back; ++z) {
+    for (uint32_t y = y_first; y < bottom; ++y) {
+      for (uint32_t x = 7;; x += 8) {
+        uint32_t x_last = std::min(x, right - 1);
+        upper_bound =
+            std::max(upper_bound,
+                     texture_address::Tiled3D(
+                         int32_t(x_last), int32_t(y), int32_t(z), pitch_aligned,
+                         height_aligned, bytes_per_block_log2));
+        if (x_last == right - 1) {
+          break;
+        }
+      }
+    }
   }
-  return upper_bound;
+  return uint64_t(upper_bound) + (uint64_t(1) << bytes_per_block_log2);
 }
 
 uint8_t SwizzleSigns(const xenos::xe_gpu_texture_fetch_t& fetch) {

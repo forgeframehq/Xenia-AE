@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">휴대폰 진동</string>
+
+    <string name="save_state">상태 저장</string>
+    <string name="load_state">상태 불러오기</string>
+    <string name="delete_state">상태 삭제</string>
+    <string name="slot">슬롯</string>
+    <string name="empty">비어 있음</string>
+    <string name="saving">저장 중...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">일시정지 중...</string>
+    <string name="resuming">재개 중...</string>
+    <string name="frozen">동결됨</string>
+    <string name="failed">실패</string>
+
+    <string name="console_settings">본체 설정</string>
+    <string name="xbox_settings">Xbox 설정</string>
+    <string name="xbox_settings_profiles_hint">게이머태그: 만들기, 이름 변경, 삭제 및 부팅 시 로그인</string>
+    <string name="xbox_settings_console_hint">언어, 지역 및 오디오/비디오 설정(전체 본체)</string>
+    <string name="profiles">프로필</string>
+    <string name="profile_create">프로필 만들기</string>
+    <string name="profile_rename">이름 변경</string>
+    <string name="profile_delete">삭제</string>
+    <string name="profile_delete_confirm">\"%s\" 프로필을 삭제하시겠습니까? 저장 데이터와 관련 데이터가 모두 손실됩니다.</string>
+    <string name="profile_auto_login">부팅 시 로그인</string>
+    <string name="profile_none">없음</string>
+    <string name="profile_empty_list">프로필 없음</string>
+    <string name="profile_invalid_gamertag">잘못된 게이머태그: 문자로 시작해야 하며 문자, 숫자, 단일 공백만 사용할 수 있습니다(최대 15자)</string>
+    <string name="profile_op_failed">작업 실패</string>
+    <string name="profile_unreadable">(읽을 수 없음)</string>
+
+    <string name="xcs_cat_user">사용자</string>
+    <string name="xcs_cat_video">비디오</string>
+    <string name="xcs_cat_audio">오디오</string>
+    <string name="xcs_cat_network">네트워크</string>
+    <string name="xcs_language">언어</string>
+    <string name="xcs_country">국가</string>
+    <string name="xcs_av_region">AV 지역</string>
+    <string name="xcs_resolution">해상도 (HDMI)</string>
+    <string name="xcs_widescreen">와이드스크린</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">낮은 지연 시간(지원되지 않음)</string>
+    <string name="xcs_music_volume">음악 볼륨</string>
+    <string name="xcs_mac_address">MAC 주소</string>
+    <string name="xcs_mac_format">형식: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>영어</item>
+        <item>일본어</item>
+        <item>독일어</item>
+        <item>프랑스어</item>
+        <item>스페인어</item>
+        <item>이탈리아어</item>
+        <item>한국어</item>
+        <item>중국어 번체</item>
+        <item>포르투갈어</item>
+        <item>폴란드어</item>
+        <item>러시아어</item>
+        <item>스웨덴어</item>
+        <item>터키어</item>
+        <item>노르웨이어</item>
+        <item>네덜란드어</item>
+        <item>중국어 간체</item>
+    </string-array>
+
+    <string name="es_config">설정</string>
+    <string name="es_config_defaults_date">기본값 날짜</string>
+    <string name="es_gpu_anisotropic_override">이방성 오버라이드</string>
+    <string name="es_gpu_async_shader_compilation">비동기 셰이더 컴파일</string>
+    <string name="es_gpu_depth_bias_shader_offset">깊이 바이어스 셰이더 오프셋</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">그리기 해상도 배율 임계값</string>
+    <string name="es_gpu_force_depth_clamp">깊이 클램프 강제</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">감마 디코드 Pwl 리졸브</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">감마 렌더 타겟을 Unorm16으로</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU 3D 텍스처를 2D로</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">전송 파이프라인에서 스텐실 폐기 안 함</string>
+    <string name="es_gpu_occlusion_query">오클루전 쿼리</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">오클루전 쿼리 가짜 하한 임계값</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">오클루전 쿼리 가짜 상한 임계값</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">오클루전 쿼리 Querybatch 범위</string>
+    <string name="es_gpu_occlusion_query_saturation">오클루전 쿼리 포화</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">리드백 리졸브 반 픽셀 오프셋</string>
+    <string name="es_gpu_resolve_check_number_format">리졸브 숫자 형식 확인</string>
+    <string name="es_gpu_tiled_shared_memory">타일 공유 메모리</string>
+    <string name="es_general_priority_class">우선순위 클래스</string>
+    <string name="es_general_recent_titles_entry_amount">최근 타이틀 항목 수</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">AC6 지면 수정</string>
+    <string name="es_kernel_console_type">콘솔 유형</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">고빈도 커널 호출 기록</string>
+    <string name="es_memory_scribble_heap_value">스크리블 힙 값</string>
+    <string name="es_ui_font_size">글꼴 크기</string>
+    <string name="es_ui_fps_overlay_position">FPS 오버레이 위치</string>
+    <string name="es_ui_show_fps_overlay">FPS 오버레이 표시</string>
+    <string name="es_ui_window_size_x">창 크기 X</string>
+    <string name="es_ui_window_size_y">창 크기 Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">사용자 지정 내부 디스플레이 해상도 X</string>
+    <string name="es_video_custom_internal_display_resolution_y">사용자 지정 내부 디스플레이 해상도 Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Vulkan 파이프라인 생성 스레드</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Vulkan 세마포어 재사용 우회</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 호스트-게스트 스택 동기화 활성화</string>
+    <string name="es_a64_a64_max_stackpoints">A64 최대 스택포인트</string>
+
+    <string name="es_hint_apu_xma_decoder">XMA 오디오를 처리하는 데 사용되는 디코더 버전.\n사용: [fake, master, old, new]\nfake:\n오디오가 디코딩되지 않습니다.\nmaster:\nXenia 기본 버전과 정확히 동일한 디코더 버전.\nold:\n마스터 버전 디코더에 몇 가지 개선을 추가한 것.\nnew:\n새로운 디코더 버전. 가장 높은 안정성을 제공하지만 아직 완성되지 않았습니다.</string>
+    <string name="es_hint_cpu_disable_context_promotion">컨텍스트 프로모션 최적화를 비활성화합니다. 일부 스포츠 게임에서 필요할 수 있지만 성능이 저하됩니다.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">호출된 명령/MMIO 액세스 기록의 캐싱을 비활성화합니다.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">ppc prefetch/cache 플러시 명령을 호스트 prefetch/cacheflush 명령으로 변환하는 것을 비활성화합니다. 이러한 명령은 Xbox 360의 캐시를 고려하여 작성되었고 최신 프로세서는 자체적으로 자동 프리페치를 수행하므로 성능이 향상될 수 있습니다.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">변환된 HIR 덤프</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">예외 기반 MMIO 감지에 의존하는 대신 모든 I32 로드/스토어에 인라인 MMIO 범위 검사를 생성합니다.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">record_mmio_access_exceptions를 통해 수집된 정보를 사용하여 예외를 트래핑하는 것보다 빠른 특수 스토어를 생성합니다</string>
+    <string name="es_hint_cpu_enable_early_precompilation">간단한 휴리스틱을 통해 호출했거나 함수로 인식한 게스트 함수의 사전 컴파일을 활성화합니다. JIT로 오류 찾기/스트레스 테스트에 유용합니다</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">생성된 코드의 품질을 분석하기 위한 개발자용. 실제 코드 디버깅을 위한 것이 아닙니다</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">powerpc 트랩 명령에 대한 코드를 생성하지 않습니다. 트랩으로 적극적으로 검사하는 게임에서 더 나은 성능을 얻을 수 있습니다.</string>
+    <string name="es_hint_cpu_no_reserved_ops">게임이 손상된 예약 로드/스토어 구현과 경합을 일으킬 수 있는지 테스트하기 위한 것</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">부동 소수점 상수 평가를 허용합니다. 잘못된 결과를 생성하고 게임 수학을 깨뜨릴 수 있습니다</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">게스트 주소에 대해 MMIO 액세스가 감지되었는지 기록합니다. 이 정보는 이후 실행에서 리컴파일러가 검사를 생성하도록 지시하는 데 사용할 수 있습니다</string>
+    <string name="es_hint_cpu_writable_code_segments">프로그램이 메모리의 자체 코드 세그먼트에 쓸 수 있도록 합니다.</string>
+    <string name="es_hint_config_defaults_date">수정하지 마세요 - 설정의 기본값 내부 버전입니다. 옵션의 기본값이 변경된 경우 원활한 업데이트를 위한 것입니다.</string>
+    <string name="es_hint_gpu_anisotropic_override">적격 텍스처에 이방성 필터링(AF)을 강제합니다.\n값이 높을수록 비스듬한 각도에서 텍스처가 더 선명하게 유지되지만 GPU 대역폭을 소모합니다. 대부분의 GPU는 16x까지 문제없이 처리합니다.\n드물게 AF를 강제하면 시각적 아티팩트가 발생할 수 있습니다.\n-1 = 오버라이드 없음\n0 = 이방성 필터링 비활성화\n1 = 1x 이방성 필터링 강제\n2 = 2x 이방성 필터링 강제\n3 = 4x 이방성 필터링 강제\n4 = 8x 이방성 필터링 강제\n5 = 16x 이방성 필터링 강제</string>
+    <string name="es_hint_gpu_async_shader_compilation">백그라운드 스레드에서 셰이더를 비동기적으로 컴파일하고 파이프라인을 생성합니다. 셰이더 컴파일 스터터를 제거하지만 파이프라인 생성 중에 일시적인 렌더링 아티팩트가 발생할 수 있습니다. 비활성화하면 파이프라인이 동기적으로 생성되어 스터터가 발생하지만 시각적 아티팩트는 없습니다.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">데칼 호스트 렌더 타겟 그리기를 폴리곤 오프셋과 함께 셰이더 깊이로 라우팅합니다. 이렇게 하면 호스트 고정 기능 깊이 바이어스가 안정적으로 재현할 수 없는 작은 깊이 바이어스 값에 의존하는 게임에서 Z-파이팅을 방지할 수 있습니다. 약간의 성능 저하가 발생할 수 있지만 장면의 일부만 영향을 받는 경우 비용은 최소화됩니다.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">픽셀 단위의 표면 피치가 이하인 렌더 타겟은 draw_resolution_scale_x/y로 업스케일링되지 않습니다. 0은 비활성화합니다.\n블룸이나 피사계 심도 버퍼 같은 작은 오프스크린 표면은 업스케일하면 깨지는 경우가 많으므로 네이티브로 유지하면 이를 방지할 수 있습니다. 피치는 80픽셀 EDRAM 타일에 정렬된 후 비교되므로 보수적인 값을 선호하며, 깨진 효과에 필요한 만큼만 높게 설정하세요.\n호스트 렌더 타겟만 해당됩니다.</string>
+    <string name="es_hint_gpu_force_depth_clamp">게스트 클리핑이 활성화된 경우 근평면 및 원평면 클리핑 대신 호스트 깊이 클램핑을 사용합니다. X/Y/W 클리핑은 영향을 받지 않습니다. Vulkan에서는 depthClamp 지원이 필요합니다.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">8_8_8_8_GAMMA MSAA 색상 리졸브 중에 인코딩된 PWL 감마 값을 직접 평균화하는 대신 선형 공간에서 샘플을 평균화합니다.\n이것은 gamma_render_target_as_unorm16과 별개입니다. 전체 셰이더 리졸브가 8_8_8_8_GAMMA EDRAM 색상 소스를 읽는 경우에만 적용됩니다. 호환 가능한 8_8_8_8 대상은 PWL 감마로 다시 기록됩니다.\n감마 MSAA 리졸브 후 과다 노출로 보이는 게임에서는 활성화된 상태로 두세요. 특정 타이틀에서 회귀를 일으키는 경우에만 비활성화하세요.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">호스트가 올바른 블렌딩으로 분할 선형 감마 인코딩의 8비트/컴포넌트 픽셀을 직접 쓸 수 없는 경우, 지원된다면 16비트 부호 없는 정규화 형식을 사용하여 선형 색상 공간에서 8_8_8_8_GAMMA 렌더 타겟 형식 블렌딩을 개념적으로 올바르게 수행합니다. 이 형식의 정확도가 크게 향상되지만, 게임이 동일한 EDRAM 렌더 타겟의 8_8_8_8_GAMMA 및 8_8_8_8 뷰를 전환하는 경우 렌더 타겟 복사 비용이 발생할 수 있습니다.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">게스트 메모리의 슬라이스 0에서 2D 텍스처를 만들어 3D 텍스처를 2D로 샘플링하는 셰이더를 처리합니다.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">게임이 액세스 불가로 표시된 페이지에서 데이터를 읽을 수 있도록 허용합니다.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">렌더 타겟 전송 파이프라인에서 스텐실 비트 폐기를 건너뜁니다. 일부 GPU에서 성능이 향상될 수 있습니다.</string>
+    <string name="es_hint_gpu_occlusion_query">EVENT_WRITE_ZPD에 대한 하드웨어 오클루전 쿼리 동작을 제어합니다.\n렌즈 플레어, 객체 컬링, 자동 노출과 같은 효과에 사용됩니다.\nfake: GPU에 묻지 않고 가짜 결과를 씁니다. 대부분의 게임에서 안전하지만\n일부 효과가 약간 잘못 보일 수 있습니다.\nfast: GPU에 묻지만 답변을 기다리지 않습니다. 캐시된 결과를\n즉시 쓰고 GPU가 따라잡으면 업데이트합니다.\n추측할 때 캐시된 결과는 보이는 쪽으로 치우칩니다. (기본값)\nfast-alt: 미해결 보고서에 대해 캐시된 0 결과를 유지하는 fast 모드의 변형.\n정밀한 가시성에 의존하는 효과를 개선할 수 있지만\n오클루전 컬링에는 덜 안정적일 수 있습니다.\nstrict: GPU에 묻고 계속하기 전에 실제 결과를 기다립니다.\n가장 정확하지만 성능이 다소 떨어질 수 있습니다.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">실제 오클루전 쿼리가 비활성화된 경우 EVENT_WRITE_ZPD에 기록되는 가짜 샘플 수 값의 하한.\n-1은 아무것도 쓰지 않아 일부 게임이 멈추거나 정지됩니다.\n0은 가짜 결과가 완전히 가려진 상태로 유지됨을 의미합니다.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">실제 오클루전 쿼리가 비활성화된 경우 EVENT_WRITE_ZPD에 기록되는 가짜 샘플 수 값의 상한.\nocclusion_query_fake_lower_threshold보다 높게 유지하세요.\nocclusion_query_fake_lower_threshold가 -1이면 무시됩니다.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">D3D QueryBatch 표준을 사용하는 타이틀이 occlusion_query_fake_lower_threshold로 돌아가기 전에 순회할 가짜 샘플 수 값의 범위.\n특정 타이틀에 필요하지 않는 한 기본값 0(비활성화)에서 변경하지 마세요.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">게스트 라이트백 전에 더 높은 오클루전 쿼리 샘플 수를 압축합니다.\n렌즈 플레어 같은 효과가 너무 강하게 보이는 경우 유용할 수 있습니다.\n1.0 = 기본 동작\n0.0 = 0이 아닌 모든 샘플 수를 1로 축소\n0.90 부근의 값이 미세 조정의 좋은 시작점입니다.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">해상도 스케일링과 리드백 리졸브가 활성화된 경우, 리졸브 다운스케일링은 스케일된 각 픽셀 블록에서 하나의 슈퍼샘플을 유지합니다.\n이것은 왼쪽 위 모서리 대신 블록의 중심을 선택하며, GPU가 원래 픽셀을 샘플링했을 위치에 더 가까울 수 있고 얇은 특징과 가장자리 커버리지에 도움이 될 수 있습니다.\n두 선택 모두 실제 렌더링된 값을 제공하지만, 지오메트리 가장자리가 픽셀 블록 안에 떨어지는 위치에서 다를 수 있습니다.\n이것은 CPU가 리졸브를 이미지가 아닌 데이터로 읽을 때 중요합니다. 예: 감마 보정 리드백, 오클루전 검사, 프레임 후반에 재사용되는 GPU 버퍼.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">빠른 색상 리졸브를 사용하기 전에 대상 숫자 형식이 일치해야 합니다.\n빠른 리졸브는 정확한 EDRAM 비트를 복사합니다. 타이틀이 부호 없는 색상 데이터를 부호 있는 또는 정수 대상으로 리졸브하는 경우, 이 옵션을 활성화하면 셰이더에서 전체 리졸브가 강제되어 대상이 대신 다시 패킹됩니다.</string>
+    <string name="es_hint_gpu_target_trace_file">로드할 트레이스 파일을 지정합니다.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">효율적인 대용량 주소 공간 지원을 위해 타일/스파스 리소스를 활성화합니다. 그래픽 디버거 호환성을 위해 비활성화하세요.</string>
+    <string name="es_hint_gpu_trace_dump_path">덤프된 파일의 출력 경로.</string>
+    <string name="es_hint_general_allow_game_relative_writes">개발자가 아닌 사용자에게는 유용하지 않습니다. 코드가 game://에 상대적인 경로에 쓸 수 있도록 허용합니다. 원래 하드웨어와 비교할 테스트 데이터를 생성하는 데 사용됩니다.</string>
+    <string name="es_hint_general_controller_hotkeys">Xbox 및 PS 컨트롤러용 단축키.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">빠른 더블 클릭으로 Xenia가 전체 화면 모드로 전환되는 동작을 사용자가 비활성화할 수 있습니다.</string>
+    <string name="es_hint_general_priority_class">Xenia가 기본값과 다른 프로세스 우선순위를 사용하도록 강제합니다. 성능에 영향을 미치고 예기치 않은 버그를 일으킬 수 있습니다. 가능한 값: 0 - 보통, 1 - 보통보다 높음, 2 - 높음</string>
+    <string name="es_hint_general_recent_titles_entry_amount">최근 플레이한 타이틀 목록에 저장할 타이틀 수를 사용자가 정의할 수 있습니다.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">AC6의 검은 지면 문제를 수정(숨김)합니다. AC6에서만 사용하세요. 다른 타이틀에서 문제를 일으킬 수 있습니다.</string>
+    <string name="es_hint_hid_guide_button">가이드 버튼 누름을 게스트로 전달합니다.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">아바타 초기화 활성화\n아바타 게임을 테스트할 때만 true로 설정하세요. 전체 아바타 구현이 필요하기 때문에 일부 게임이 충돌할 수 있습니다.</string>
+    <string name="es_hint_kernel_console_type">콘솔 유형 식별자: -1 - 리테일, 0 - 개발 키트, 1 - 테스트 키트</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">kHighFrequency 태그가 있는 커널 호출을 기록합니다.</string>
+    <string name="es_hint_memory_scribble_heap_value">할당된 모든 힙 메모리를 채우는 데 사용되는 값. 0 - 임의 값. 유효 범위: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">devkit 마운트 강제</string>
+    <string name="es_hint_storage_mount_memory_unit">메모리 유닛(MU) 마운트 활성화</string>
+    <string name="es_hint_ui_custom_font_path">사용자가 사용자 지정 글꼴을 로드하여 기본 글꼴 대신 사용할 수 있습니다.</string>
+    <string name="es_hint_ui_font_size">사용자가 사용자 지정 글꼴 크기를 설정할 수 있습니다.</string>
+    <string name="es_hint_ui_fps_overlay_position">FPS 오버레이 위치: 0 = 왼쪽 위, 1 = 오른쪽 위, 2 = 왼쪽 아래, 3 = 오른쪽 아래.</string>
+    <string name="es_hint_ui_show_fps_overlay">ImGui로 그려진 프레임 속도 오버레이를 표시합니다.</string>
+    <string name="es_hint_ui_window_size_x">Xenia 창 너비</string>
+    <string name="es_hint_ui_window_size_y">Xenia 창 높이</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">사용자 지정 너비. internal_display_resolution 참조. 범위 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">사용자 지정 높이. internal_display_resolution 참조. 범위 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">사용자 지정 드라이버 최대 클럭 강제</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">사용자 지정 드라이버 라이브러리 경로</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">그래픽 파이프라인 생성에 사용되는 스레드 수. -1은 자동 계산(논리 CPU 코어의 75%), 양수는 스레드 수를 명시적으로 지정(논리 CPU 코어 수까지), 0은 멀티스레드 파이프라인 생성 비활성화.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">세마포어 재사용을 방지하기 위해 각 프레임 전에 프레젠테이션 큐가 유휴 상태가 될 때까지 기다립니다. 렌더링 문제를 해결할 수 있지만 상당한 성능 저하가 발생합니다.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">함수 시작 시 게스트/호스트 스택 매핑 항목을 기록하고 반환 지점에서 재진입을 확인합니다. 성능 영향은 약간 있지만 setjmp/longjmp를 사용하는 게임의 충돌을 수정합니다.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">기록할 수 있는 호스트-&gt;게스트 스택 매핑의 최대 수.</string>
+
+    <string name="edit_custom_config">사용자 정의 설정 편집</string>
+    <string name="game_patches">게임 패치</string>
+    <string name="patches_no_match">이 게임에 대한 패치를 찾을 수 없습니다</string>
+    <string name="apply">적용</string>
+    <string name="game_info">게임 정보</string>
+    <string name="patch_settings_saved">패치 설정이 저장되었습니다</string>
+
+    <string name="es_apu_xma_decoder">Xma 디코더</string>
+    <string name="es_cpu_disable_context_promotion">컨텍스트 프로모션 비활성화</string>
+    <string name="es_cpu_disable_instruction_infocache">명령어 인포캐시 비활성화</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">프리페치 및 캐시 제어 비활성화</string>
+    <string name="es_cpu_dump_translated_hir_functions">번역된 HIR 함수 덤프</string>
+    <string name="es_cpu_emit_inline_mmio_checks">인라인 MMIO 검사 출력</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">기록된 예외 주소에 대한 MMIO 인식 스토어 출력</string>
+    <string name="es_cpu_enable_early_precompilation">초기 사전 컴파일 활성화</string>
+    <string name="es_cpu_full_optimization_even_with_debug">디버그 중에도 완전 최적화</string>
+    <string name="es_cpu_ignore_trap_instructions">트랩 명령어 무시</string>
+    <string name="es_cpu_no_reserved_ops">예약된 작업 없음</string>
+    <string name="es_cpu_permit_float_constant_evaluation">부동소수점 상수 평가 허용</string>
+    <string name="es_cpu_record_mmio_access_exceptions">MMIO 접근 예외 기록</string>
+    <string name="es_cpu_writable_code_segments">쓰기 가능한 코드 세그먼트</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU 잘못된 업로드 범위 허용</string>
+    <string name="es_gpu_target_trace_file">대상 추적 파일</string>
+    <string name="es_gpu_trace_dump_path">추적 덤프 경로</string>
+    <string name="es_general_allow_game_relative_writes">게임 상대적 쓰기 허용</string>
+    <string name="es_general_controller_hotkeys">컨트롤러 단축키</string>
+    <string name="es_general_disable_doubleclick_fullscreen">더블 클릭 전체화면 비활성화</string>
+    <string name="es_hid_guide_button">가이드 버튼</string>
+    <string name="es_kernel_allow_avatar_initialization">아바타 초기화 허용</string>
+    <string name="es_storage_force_mount_devkit">Devkit 마운트 강제</string>
+    <string name="es_storage_mount_memory_unit">메모리 유닛 마운트</string>
+    <string name="es_ui_custom_font_path">사용자 지정 글꼴 경로</string>
+
     <string name="_default">기본값</string>
     <string name="driver_library_path_dialog_add_hint">사용자 지정 드라이버 추가 (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">사용자 지정 드라이버 라이브러리 경로</string>

@@ -19,7 +19,7 @@
 #include <csignal>
 #include <mutex>
 #endif
-#if XE_PLATFORM_WIN32 || XE_PLATFORM_AX360E
+#if XE_PLATFORM_WIN32||XE_PLATFORM_AX360E
 #include <csetjmp>
 #endif
 #include "xenia/base/threading.h"
@@ -46,17 +46,6 @@ enum IRQL_FLAGS : uint8_t {
   IRQL_AUDIO = 68,   // used a few times in the audio driver
   IRQL_CLOCK = 116,  // irql used by the clock interrupt
   IRQL_HIGHEST = 124
-};
-
-enum X_DISPATCHER_FLAGS {
-  DISPATCHER_MANUAL_RESET_EVENT = 0,
-  DISPATCHER_AUTO_RESET_EVENT = 1,
-  DISPATCHER_MUTANT = 2,
-  DISPATCHER_QUEUE = 4,
-  DISPATCHER_SEMAPHORE = 5,
-  DISPATCHER_THREAD = 6,
-  DISPATCHER_MANUAL_RESET_TIMER = 8,
-  DISPATCHER_AUTO_RESET_TIMER = 9,
 };
 
 // https://www.geoffchappell.com/studies/windows/km/ntoskrnl/inc/ntos/ke/kthread_state.htm
@@ -222,12 +211,22 @@ struct X_KPCR {
   uint8_t unk_2AC[0x2C];            // 0x2AC
 };
 
-#ifdef WAIT_ANY
-#undef WAIT_ANY
-#endif
-enum : uint16_t {
-  WAIT_ALL = 0,
-  WAIT_ANY = 1,
+struct X_KMUTANT {
+  X_DISPATCH_HEADER header;            // 0x0
+  X_LIST_ENTRY unk_list;               // 0x10
+  TypedGuestPointer<X_KTHREAD> owner;  // 0x18
+  bool abandoned;                      // 0x1C
+  // these might just be padding
+  uint8_t unk_1D;  // 0x1D
+  uint8_t unk_1E;  // 0x1E
+  uint8_t unk_1F;  // 0x1F
+};
+static_assert_size(X_KMUTANT, 0x20);
+
+enum X_KWAIT_REASON : uint16_t {
+  WaitAll = 0,
+  WaitAny = 1,
+  WaitUnk3 = 3,
 };
 
 // https://www.geoffchappell.com/studies/windows/km/ntoskrnl/inc/ntos/ke_x/kwait_block.htm
@@ -243,7 +242,7 @@ struct X_KWAIT_BLOCK {
   // is satisfied
   xe::be<uint16_t> wait_result_xstatus;
   // WAIT_ALL or WAIT_ANY
-  xe::be<uint16_t> wait_type;
+  xe::be<X_KWAIT_REASON> wait_type;
 };
 
 static_assert_size(X_KWAIT_BLOCK, 0x18);
@@ -258,9 +257,9 @@ struct X_KTIMER {
 static_assert_size(X_KTIMER, 0x28);
 
 struct X_KTHREAD {
-  X_DISPATCH_HEADER header;          // 0x0
-  xe::be<uint32_t> unk_10;           // 0x10
-  xe::be<uint32_t> unk_14;           // 0x14
+  X_DISPATCH_HEADER header;  // 0x0
+  util::X_TYPED_LIST<X_KMUTANT, offsetof(X_KMUTANT, unk_list)>
+      mutants_list;                  // 0x10
   X_KTIMER wait_timeout_timer;       // 0x18
   X_KWAIT_BLOCK wait_timeout_block;  // 0x40
   uint8_t unk_58[0x4];               // 0x58
@@ -295,7 +294,11 @@ struct X_KTHREAD {
   xe::be<uint32_t> msr_mask;                      // 0x9C
   xe::be<X_STATUS> wait_result;                   // 0xA0
   uint8_t wait_irql;                              // 0xA4
-  uint8_t unk_A5[0xB];                            // 0xA5
+  uint8_t processor_mode;                         // 0xA5
+  uint8_t wait_next;                              // 0xA6
+  uint8_t wait_reason;                            // 0xA7
+  TypedGuestPointer<X_KWAIT_BLOCK> wait_blocks;   // 0xA8
+  uint8_t unk_AC[4];                              // 0xAC
   int32_t apc_disable_count;                      // 0xB0
   xe::be<int32_t> quantum;                        // 0xB4
   uint8_t saturation_increment;                   // 0xB8
@@ -338,11 +341,33 @@ struct X_KTHREAD {
   xe::be<uint32_t> fiber_ptr;       // 0x164
   uint8_t unk_168[0x4];             // 0x168
   xe::be<uint32_t> creation_flags;  // 0x16C
-  uint8_t unk_170[0xC];             // 0x170
-  xe::be<uint32_t> unk_17C;         // 0x17C
-  uint8_t unk_180[0x930];           // 0x180
 
-  // This struct is actually quite long... so uh, not filling this out!
+  // we handle context differently from a native kernel, so we can stash extra
+  // data here! the first 8 bytes of vscr are unused anyway
+  union {
+    vec128_t vscr;  // 0x170
+    struct {
+      void* host_xthread_stash;
+      uintptr_t vscr_remainder;
+    };
+  };
+
+  union {
+    // 2048 bytes
+    vec128_t vmx_context[128];  // 0x180
+    struct {
+      // 1536 bytes
+      X_KWAIT_BLOCK scratch_waitblock_memory[65];
+      // space for some more data!
+      uint32_t kernel_aux_stack_base_;
+      uint32_t kernel_aux_stack_current_;
+      uint32_t kernel_aux_stack_limit_;
+    };
+  };
+  xe::be<double> fpscr;            // 0x980
+  xe::be<double> fpu_context[32];  // 0x988
+
+  XAPC unk_A88;  // 0xA88
 };
 static_assert_size(X_KTHREAD, 0xAB0);
 
@@ -480,7 +505,21 @@ class XThread : public XObject, public cpu::Thread {
   }
   void SetCurrentThread();
 
+  // One-shot thaw grace: the first TIMED wait (or delay) of this
+  // thread after a thaw returns TIMEOUT at once (one fast poll iteration for
+  // realignment); later waits use their real timeout. Continuous grace burned
+  // queue-worker threads' work queues at full speed for the whole window and
+  // they exited (observed: audio producers ExTerminateThread(0) right after
+  // restore -> permanent silence).
+  bool consume_thaw_grace() {
+    bool expected = false;
+    return thaw_grace_used_.compare_exchange_strong(expected, true);
+  }
+  void reset_thaw_grace() { thaw_grace_used_.store(false); }
+
  protected:
+  std::atomic<bool> thaw_grace_used_{false};
+
   bool AllocateStack(uint32_t size);
   void FreeStack();
   void InitializeGuestObject();
@@ -488,11 +527,21 @@ class XThread : public XObject, public cpu::Thread {
   void DeliverAPCs();
   void RundownAPCs();
 
-  xe::threading::WaitHandle* GetWaitHandle() override { return thread_.get(); }
+  // Threads restored from a savestate with is_running=false have no
+  // host thread at all; NT semantics make a terminated thread object
+  // permanently signaled, so a permanently-set event stands in for the dead
+  // host thread in waits (a null GetWaitHandle would block joiners forever).
+  xe::threading::WaitHandle* GetWaitHandle() override {
+    return thread_ ? static_cast<xe::threading::WaitHandle*>(thread_.get())
+                   : static_cast<xe::threading::WaitHandle*>(
+                         terminated_event_.get());
+  }
 
   CreationParams creation_params_ = {0};
 
   std::vector<object_ref<XMutant>> pending_mutant_acquires_;
+
+  std::unique_ptr<xe::threading::Event> terminated_event_;
 
   uint32_t thread_id_ = 0;
   uint32_t tls_static_address_ = 0;
@@ -519,28 +568,15 @@ class XThread : public XObject, public cpu::Thread {
 #endif
 
   // Reentry mechanism for fiber-based stack switching.
-  // On desktop Linux, C++ exceptions are used instead of setjmp/longjmp so
-  // that destructors and RAII guards in host C++ frames are properly
-  // unwound. JIT code has DWARF .eh_frame unwind info registered via
-  // __register_frame.
-  //
-  // On AX360E (Android), the same exception-based mechanism was found to be
-  // unreliable: __register_frame-registered unwind info for JIT frames is
-  // not always found by the unwinder (bionic/libunwind), causing an
-  // uncaught FiberReentryException crash. Since guest JIT frames never have
-  // C++ objects with destructors (they're raw translated PPC machine code)
-  // and the host frames between Execute() and the JIT call site are thin
-  // dispatch shims with no RAII guards held across the boundary, AX360E
-  // uses the same setjmp/longjmp mechanism as Windows instead, which
-  // sidesteps DWARF unwinding through JIT frames entirely.
+  // On Linux, C++ exceptions are used instead of setjmp/longjmp so that
+  // destructors and RAII guards in host C++ frames are properly unwound.
+  // JIT code has DWARF .eh_frame unwind info registered via __register_frame.
 #if XE_PLATFORM_WIN32
   std::jmp_buf reentry_jmp_buf_;
   uint32_t reentry_address_ = 0;
 #elif XE_PLATFORM_AX360E
-  // Bionic's <csetjmp> does not inject jmp_buf into namespace std;
-  // use the global-namespace type from <setjmp.h> instead.
-  jmp_buf reentry_jmp_buf_;
-  uint32_t reentry_address_ = 0;
+  std::jmp_buf reentry_jmp_buf_;
+  uint32_t pending_reenter_address_ = 0;
 #endif
 
   std::mutex thread_lock_;

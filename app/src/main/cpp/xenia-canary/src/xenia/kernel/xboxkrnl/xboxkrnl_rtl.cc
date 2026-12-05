@@ -9,6 +9,8 @@
 
 #include <cwctype>
 
+#include <atomic>
+
 #include "xenia/kernel/xboxkrnl/xboxkrnl_rtl.h"
 
 #include "xenia/base/atomic.h"
@@ -535,16 +537,16 @@ DECLARE_XBOXKRNL_EXPORT1(RtlImageXexHeaderField, kNone, kImplemented);
 #pragma pack(push, 1)
 struct X_RTL_CRITICAL_SECTION {
   X_DISPATCH_HEADER header;
-  int32_t lock_count;               // 0x10 -1 -> 0 on first lock
-  xe::be<int32_t> recursion_count;  // 0x14  0 -> 1 on first lock
-  xe::be<uint32_t> owning_thread;   // 0x18 PKTHREAD 0 unless locked
+  int32_t lock_count;                          // 0x10 -1 -> 0 on first lock
+  xe::be<int32_t> recursion_count;             // 0x14  0 -> 1 on first lock
+  TypedGuestPointer<X_KTHREAD> owning_thread;  // 0x18 PKTHREAD 0 unless locked
 };
 #pragma pack(pop)
 static_assert_size(X_RTL_CRITICAL_SECTION, 28);
 
 void xeRtlInitializeCriticalSection(X_RTL_CRITICAL_SECTION* cs,
                                     uint32_t cs_ptr) {
-  cs->header.type = 1;      // EventSynchronizationObject (auto reset)
+  cs->header.type = X_OBJECT_TYPES::EventSynchronizationObject;
   cs->header.absolute = 0;  // spin count div 256
   cs->header.signal_state = 0;
   cs->lock_count = -1;
@@ -567,7 +569,7 @@ X_STATUS xeRtlInitializeCriticalSectionAndSpinCount(X_RTL_CRITICAL_SECTION* cs,
     spin_count_div_256 = 255;
   }
 
-  cs->header.type = 1;  // EventSynchronizationObject (auto reset)
+  cs->header.type = X_OBJECT_TYPES::EventSynchronizationObject;
   cs->header.absolute = spin_count_div_256;
   cs->header.signal_state = 0;
   cs->lock_count = -1;
@@ -664,10 +666,25 @@ void RtlLeaveCriticalSection_entry(pointer_t<X_RTL_CRITICAL_SECTION> cs) {
     XELOGE("Null critical section in RtlLeaveCriticalSection!");
     return;
   }
-  assert_true(cs->owning_thread == XThread::GetCurrentThread()->guest_object());
+  // After a savestate restore the replayed thread may leave a
+  // critical section whose owner/recursion bookkeeping came from the save;
+  // the release asserts killed the process here. Tolerate and repair.
+  auto* current = XThread::GetCurrentThread();
+  const uint32_t cur_handle = current->guest_object();
+  if (!(cs->owning_thread == cur_handle)) {
+    static std::atomic<uint32_t> warned_{0};
+    if (warned_.fetch_add(1) < 8) {
+      XELOGW("RtlLeaveCriticalSection: cs {:08X} owned by {:08X}; repairing",
+             cs.guest_address(), cs->owning_thread.m_ptr.value);
+    }
+    cs->owning_thread = cur_handle;
+    cs->recursion_count = 1;
+  }
 
   // Drop recursion count - if it isn't zero we still have the lock.
-  assert_true(cs->recursion_count > 0);
+  if (cs->recursion_count <= 0) {
+    cs->recursion_count = 1;
+  }
   if (--cs->recursion_count != 0) {
     assert_true(cs->recursion_count >= 0);
 

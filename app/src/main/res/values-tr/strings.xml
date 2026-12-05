@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">Telefon Titreşimi</string>
+
+    <string name="save_state">Durumu Kaydet</string>
+    <string name="load_state">Durumu Yükle</string>
+    <string name="delete_state">Durumu Sil</string>
+    <string name="slot">Yuva</string>
+    <string name="empty">Boş</string>
+    <string name="saving">Kaydediliyor...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Duraklatılıyor...</string>
+    <string name="resuming">Devam ediliyor...</string>
+    <string name="frozen">Donmuş</string>
+    <string name="failed">Başarısız</string>
+
+    <string name="console_settings">Konsol Ayarları</string>
+    <string name="xbox_settings">Xbox Ayarları</string>
+    <string name="xbox_settings_profiles_hint">Gamertag\'ler: oluşturma, yeniden adlandırma, silme ve açılışta oturum açma</string>
+    <string name="xbox_settings_console_hint">Dil, bölge ve ses/görüntü ayarları (konsol geneli)</string>
+    <string name="profiles">Profiller</string>
+    <string name="profile_create">Profil Oluştur</string>
+    <string name="profile_rename">Yeniden Adlandır</string>
+    <string name="profile_delete">Sil</string>
+    <string name="profile_delete_confirm">\"%s\" profili silinsin mi? Kayıtları ve verileri kaybolacak.</string>
+    <string name="profile_auto_login">Açılışta oturum aç</string>
+    <string name="profile_none">Yok</string>
+    <string name="profile_empty_list">Profil yok</string>
+    <string name="profile_invalid_gamertag">Geçersiz gamertag: bir harfle başlamalı ve yalnızca harf, rakam ve tek boşluk içermelidir (en fazla 15 karakter)</string>
+    <string name="profile_op_failed">İşlem başarısız oldu</string>
+    <string name="profile_unreadable">(okunamıyor)</string>
+
+    <string name="xcs_cat_user">Kullanıcı</string>
+    <string name="xcs_cat_video">Video</string>
+    <string name="xcs_cat_audio">Ses</string>
+    <string name="xcs_cat_network">Ağ</string>
+    <string name="xcs_language">Dil</string>
+    <string name="xcs_country">Ülke</string>
+    <string name="xcs_av_region">AV Bölgesi</string>
+    <string name="xcs_resolution">Çözünürlük (HDMI)</string>
+    <string name="xcs_widescreen">Geniş Ekran</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Düşük Gecikme (desteklenmiyor)</string>
+    <string name="xcs_music_volume">Müzik Ses Düzeyi</string>
+    <string name="xcs_mac_address">MAC Adresi</string>
+    <string name="xcs_mac_format">Biçim: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>İngilizce</item>
+        <item>Japonca</item>
+        <item>Almanca</item>
+        <item>Fransızca</item>
+        <item>İspanyolca</item>
+        <item>İtalyanca</item>
+        <item>Korece</item>
+        <item>Geleneksel Çince</item>
+        <item>Portekizce</item>
+        <item>Lehçe</item>
+        <item>Rusça</item>
+        <item>İsveççe</item>
+        <item>Türkçe</item>
+        <item>Norveççe</item>
+        <item>Felemenkçe</item>
+        <item>Basitleştirilmiş Çince</item>
+    </string-array>
+
+    <string name="es_config">Yapılandırma</string>
+    <string name="es_config_defaults_date">Varsayılan Tarih</string>
+    <string name="es_gpu_anisotropic_override">Anizotropik Geçersiz Kılma</string>
+    <string name="es_gpu_async_shader_compilation">Zaman Uyumsuz Shader Derleme</string>
+    <string name="es_gpu_depth_bias_shader_offset">Derinlik Önyargısı Shader Ofseti</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Çizim Çözünürlük Ölçek Eşiği</string>
+    <string name="es_gpu_force_depth_clamp">Derinlik Kelepçesini Zorla</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Gama Kod Çözme Pwl Çözümü</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Gama Oluşturma Hedefi Unorm16 Olarak</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU 3d Dokuyu 2d\'ye</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">Aktarım Boru Hatlarında Stensili Atma</string>
+    <string name="es_gpu_occlusion_query">Tıkanma Sorgusu</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Tıkanma Sorgusu Sahte Alt Eşiği</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Tıkanma Sorgusu Sahte Üst Eşiği</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Tıkanma Sorgusu Querybatch Aralığı</string>
+    <string name="es_gpu_occlusion_query_saturation">Tıkanma Sorgusu Doygunluğu</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Geri Okuma Çözümü Yarım Piksel Ofseti</string>
+    <string name="es_gpu_resolve_check_number_format">Çözüm Sayı Formatını Kontrol Et</string>
+    <string name="es_gpu_tiled_shared_memory">Döşemeli Paylaşımlı Bellek</string>
+    <string name="es_general_priority_class">Öncelik Sınıfı</string>
+    <string name="es_general_recent_titles_entry_amount">Son Oynananlar Girdi Sayısı</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">AC6 Zemin Düzeltmesi</string>
+    <string name="es_kernel_console_type">Konsol Türü</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Yüksek Frekanslı Çekirdek Çağrılarını Günlükle</string>
+    <string name="es_memory_scribble_heap_value">Scribble Yığın Değeri</string>
+    <string name="es_ui_font_size">Yazı Tipi Boyutu</string>
+    <string name="es_ui_fps_overlay_position">FPS Yer Paylaşımı Konumu</string>
+    <string name="es_ui_show_fps_overlay">FPS Yer Paylaşımını Göster</string>
+    <string name="es_ui_window_size_x">Pencere Boyutu X</string>
+    <string name="es_ui_window_size_y">Pencere Boyutu Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Özel Dahili Görüntü Çözünürlüğü X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Özel Dahili Görüntü Çözünürlüğü Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Vulkan Boru Hattı Oluşturma İş Parçacıkları</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Vulkan Semafor Yeniden Kullanım Geçici Çözümü</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 Ana Bilgisayar Konuk Yığın Senkronizasyonunu Etkinleştir</string>
+    <string name="es_a64_a64_max_stackpoints">A64 Maks Stackpoints</string>
+
+    <string name="es_hint_apu_xma_decoder">XMA sesini işlemek için kullanılan kod çözücü sürümü.\nKullan: [fake, master, old, new]\nfake:\nHiçbir ses kod çözülmeyecek.\nmaster:\nXenia\'nın temel sürümündekiyle tamamen aynı kod çözücü sürümü.\nold:\nKod çözücünün master sürümüne dayanan, birkaç iyileştirme içeren kod çözücü.\nnew:\nKod çözücünün yeni sürümü. En yüksek kararlılığı sağlar, ancak henüz tamamlanmadı.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Bağlam Tanıtımı optimizasyonlarını devre dışı bırakır, bazı spor oyunları için gerekli olabilir, ancak performansı düşürür.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Çağrılan talimatların/mmio erişimlerinin kayıtlarını önbelleğe almayı devre dışı bırakır.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">ppc prefetch/cache flush talimatlarını ana bilgisayar prefetch/cacheflush talimatlarına çevirmeyi devre dışı bırakır. Bu talimatlar Xbox 360\'ın önbelleği düşünülerek yazıldığından ve modern işlemciler kendi otomatik ön getirmelerini yaptığından performansı artırabilir.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">çevrilmiş hir dökümü yapar</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">İstisna tabanlı MMIO algılamaya güvenmek yerine tüm I32 yüklemeleri/saklamaları için satır içi MMIO aralık kontrolleri yayınla.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">İstisnayı yakalamaktan daha hızlı olan özel saklamalar yayınlamak için record_mmio_access_exceptions aracılığıyla toplanan bilgileri kullanır</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Basit sezgilerle çağırdığımızı bildiğimiz/fonksiyon olarak tanıdığımız konuk fonksiyonların ön derlemesini etkinleştirin, JIT ile hata bulma/stres testi için iyidir</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">Üretilen kodun kalitesini analiz etmek için geliştirici kullanımı içindir, kodun gerçek hata ayıklaması için tasarlanmamıştır</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">powerpc trap talimatları için kod üretmeyin, trap ile agresif şekilde kontrol eden oyunlarda daha iyi performans sağlayabilir.</string>
+    <string name="es_hint_cpu_no_reserved_ops">Bir oyunun bozuk ayrılmış yükleme/saklama uygulamasıyla yarış olup olmadığını test etmek için</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Kayan nokta sabit değerlendirmesine izin verin, yanlış sonuçlar üretebilir ve oyun matematiğini bozabilir</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">Konuk adresleri için herhangi bir mmio erişimi yakalayıp yakalamadığımızı kaydeder. Bu bilgi daha sonra sonraki bir çalıştırmada yeniden derleyiciye kontroller yayınlaması talimatını vermek için kullanılabilir</string>
+    <string name="es_hint_cpu_writable_code_segments">Bir programın bellekteki kendi kod bölümlerine yazmasını sağlar.</string>
+    <string name="es_hint_config_defaults_date">Değiştirmeyin - yapılandırmadaki varsayılan değerlerin dahili sürümü, herhangi bir seçeneğin varsayılan değeri değiştirilirse sorunsuz güncellemeler için.</string>
+    <string name="es_hint_gpu_anisotropic_override">Uygun dokular için anizotropik filtrelemeyi (AF) zorlar.\nDaha yüksek değerler, GPU bant genişliği pahasına dokuları eğik açılarda daha keskin tutar, ancak çoğu GPU 16x\'e kadar sorunsuz başa çıkar.\nNadir durumlarda, AF\'yi zorlamak görsel bozulmalara neden olabilir.\n-1 = Geçersiz kılma yok\n0 = Anizotropik filtrelemeyi devre dışı bırak\n1 = 1x anizotropik filtrelemeyi zorla\n2 = 2x anizotropik filtrelemeyi zorla\n3 = 4x anizotropik filtrelemeyi zorla\n4 = 8x anizotropik filtrelemeyi zorla\n5 = 16x anizotropik filtrelemeyi zorla</string>
+    <string name="es_hint_gpu_async_shader_compilation">Shader\'ları arka plan iş parçacıklarında zaman uyumsuz olarak derleyin ve boru hatları oluşturun. Shader derleme takılmasını ortadan kaldırır, ancak boru hatları oluşturulurken kısa süreli işleme bozulmalarına neden olabilir. Devre dışı bırakıldığında, boru hatları senkron olarak oluşturulur ve bu da takılmaya neden olur ancak görsel bozulma olmaz.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Dekal ana bilgisayar oluşturma hedefi çizimlerini çokgen ofsetiyle shader derinliği üzerinden yönlendirin. Bu, ana bilgisayar sabit işlev derinlik önyargısının güvenilir şekilde yeniden üretemeyeceği küçük derinlik önyargısı değerlerine dayanan oyunlarda Z-fighting\'i önler. Bu muhtemelen küçük bir performans cezasına neden olur, ancak sahnenin yalnızca küçük bir kısmı etkilenirse maliyet minimum olmalıdır.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Piksel cinsinden yüzey pitch\'i, oluşturma hedeflerinde veya altında draw_resolution_scale_x/y tarafından büyütülmeyi atlar. 0 devre dışı bırakır.\nBloom veya alan derinliği tamponları gibi küçük ekran dışı yüzeyler büyütüldüğünde genellikle bozulur ve yerel tutulması bunu önler. Pitch, 80 piksellik EDRAM karolarına hizalandıktan sonra karşılaştırılır, bu nedenle muhafazakar değerleri tercih edin, yalnızca bozuk efektlerin ihtiyaç duyduğu kadar yüksek.\nYalnızca ana bilgisayar oluşturma hedefleri.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Konuk kırpma etkinleştirildiğinde yakın ve uzak düzlem kırpması yerine ana bilgisayar derinlik kelepçelemesini kullanın. X/Y/W kırpması etkilenmez. Vulkan\'da bu, depthClamp desteği gerektirir.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">8_8_8_8_GAMMA MSAA renk çözümleri sırasında, kodlanmış PWL gama değerlerini doğrudan ortalamak yerine örnekleri doğrusal uzayda ortala.\nBu, gamma_render_target_as_unorm16\'dan ayrıdır. Yalnızca tam bir shader çözümü 8_8_8_8_GAMMA EDRAM renk kaynağını okuduğunda geçerlidir. Uyumlu 8_8_8_8 hedefleri PWL gama olarak geri yazılır.\nAksi halde gama MSAA çözümlerinden sonra aşırı pozlanmış görünen oyunlar için etkin bırakın. Yalnızca başlığa özel bir gerilemeye neden oluyorsa devre dışı bırakın.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">Ana bilgisayar, doğru karıştırma ile parçalı doğrusal gama kodlamalı bileşen başına 8 bitlik pikselleri doğrudan yazamadığında, doğrusal renk uzayında kavramsal olarak doğru 8_8_8_8_GAMMA oluşturma hedefi formatı karıştırması için, destekleniyorsa 16 bit işaretsiz normalleştirilmiş formatı kullanın. Bu format için doğruluğu büyük ölçüde artırır, ancak oyun aynı EDRAM oluşturma hedefi için 8_8_8_8_GAMMA ve 8_8_8_8 görünümleri arasında geçiş yaparsa oluşturma hedefi kopyalama maliyetlerine neden olabilir.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Konuk belleğinin 0. diliminden 2D doku oluşturarak 3D dokuları 2D olarak örnekleyen shader\'ları işleyin.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Oyunların erişim yok olarak işaretlenmiş sayfalardan veri okumasına izin verir.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Oluşturma hedefi aktarım boru hatlarında stensil bit atmayı atlayın. Bazı GPU\'larda performansı artırabilir.</string>
+    <string name="es_hint_gpu_occlusion_query">EVENT_WRITE_ZPD için donanım tıkanma sorgusu davranışını kontrol eder.\nMercek parlaması, nesne eleme ve otomatik pozlama gibi efektler için kullanılır.\nfake: GPU\'ya sormadan sahte bir sonuç yazın. Çoğu oyun için güvenlidir,\nancak bazı efektler biraz yanlış görünebilir.\nfast: GPU\'ya sorun ancak cevabı beklemeyin. Önbelleğe alınmış bir sonuç\nhemen yazar ve GPU yetiştiğinde günceller.\nÖnbelleğe alınan sonuçlar tahmin ederken görünür olmaya yatkındır. (varsayılan)\nfast-alt: Çözülmemiş raporlar için önbelleğe alınmış sıfır sonuçları tutan fast modunun varyantı.\nHassas görünürlüğe dayanan efektleri iyileştirebilir, ancak tıkanma elemeleri için\ndaha az kararlı olabilir.\nstrict: GPU\'ya sorun ve devam etmeden önce gerçek sonucu bekleyin.\nEn doğru, ancak biraz daha az performanslı olabilir.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Gerçek tıkanma sorguları devre dışı bırakıldığında EVENT_WRITE_ZPD üzerine yazılan sahte örnek sayısı değerinin alt ucu.\n-1 hiçbir şey yazmaz, bazı oyunların takılıp kalmasına neden olur.\n0, sahte sonucun tamamen tıkanmış kalması anlamına gelir.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Gerçek tıkanma sorguları devre dışı bırakıldığında EVENT_WRITE_ZPD üzerine yazılan sahte örnek sayısı değerinin üst ucu.\nBunu occlusion_query_fake_lower_threshold\'dan yüksek tutun.\nocclusion_query_fake_lower_threshold -1 ise yok sayılır.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">D3D QueryBatch standardını kullanan başlıklar için occlusion_query_fake_lower_threshold\'a geri dönmeden önce gezinilecek sahte örnek sayısı değerleri aralığı.\nBelirli bir başlık için gerekli olmadıkça varsayılan değerden 0 (devre dışı) değiştirilmemelidir.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Konuk geri yazımından önce daha yüksek tıkanma sorgusu örnek sayılarını sıkıştırın.\nMercek parlaması gibi efektler çok güçlü görünüyorsa yararlı olabilir.\n1.0 = varsayılan davranış\n0.0 = tüm sıfır olmayan örnek sayılarını 1\'e daralt\n0.90 civarındaki değerler ince ayar için iyi bir başlangıç noktasıdır.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">Çözünürlük ölçekleme ve geri okuma çözümü etkinleştirildiğinde, çözüm küçültme, ölçeklenen her piksel bloğundan bir süper örnek tutar.\nBu, sol üst köşe yerine bloğun merkezini seçer; bu, GPU\'nun orijinal pikseli örnekleyeceği yere daha yakın olabilir ve ince özelliklere ve kenar kapsamına yardımcı olabilir.\nHer iki seçenek de gerçek bir oluşturulmuş değer verir, ancak geometri kenarlarının bir piksel bloğunun içine düştüğü yerlerde farklılık gösterebilirler.\nBu, CPU çözümü bir görüntü yerine veri olarak okuduğunda önemlidir; örneğin gama düzeltme geri okumaları, tıkanma kontrolleri ve çerçevenin ilerleyen kısımlarında yeniden kullanılan GPU tamponları gibi.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Hızlı renk çözümlerini kullanmadan önce hedef sayı formatının eşleşmesini gerektirin.\nHızlı çözümler tam EDRAM bitlerini kopyalar. Bir başlık işaretsiz renk verilerini işaretli veya tamsayı bir hedefe çözerse, bunu etkinleştirmek shader\'da tam çözümleri zorlar, böylece hedef yeniden paketlenir.</string>
+    <string name="es_hint_gpu_target_trace_file">Yüklenecek izleme dosyasını belirtir.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Verimli büyük adres alanı desteği için döşemeli/seyrek kaynakları etkinleştirin. Grafik hata ayıklayıcı uyumluluğu için devre dışı bırakın.</string>
+    <string name="es_hint_gpu_trace_dump_path">Dökülen dosyalar için çıktı yolu.</string>
+    <string name="es_hint_general_allow_game_relative_writes">Geliştirici olmayanlar için yararlı değildir. Kodun game:// ile göreli yollara yazmasına izin verir. Orijinal donanımla karşılaştırmak için test verileri üretmek amacıyla kullanılır.</string>
+    <string name="es_hint_general_controller_hotkeys">Xbox ve PS kontrolörleri için kısayol tuşları.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Kullanıcının hızlı bir çift tıklamanın Xenia\'nın tam ekran moduna girmesine neden olduğu davranışı devre dışı bırakmasına izin verir.</string>
+    <string name="es_hint_general_priority_class">Xenia\'yı varsayılandan farklı bir işlem önceliği kullanmaya zorlar. Performansı etkileyebilir ve beklenmedik hatalara neden olabilir. Olası değerler: 0 - Normal, 1 - Normalin üstünde, 2 - Yüksek</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Kullanıcının son oynanan başlıklar listesinde kaç başlığın kaydedildiğini tanımlamasına izin verir.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">AC6\'daki siyah zemin sorunlarını düzeltir(gizler). Yalnızca AC6\'da kullanın. Diğer başlıklarda sorunlara neden olabilir.</string>
+    <string name="es_hint_hid_guide_button">Kılavuz düğmesi basışlarını konuğa ilet.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Avatar Başlatmayı Etkinleştir\nYalnızca Avatar oyunlarını test ederken true ayarlayın. Bazı oyunlar tam avatar uygulaması gereksinimi nedeniyle çökebilir.</string>
+    <string name="es_hint_kernel_console_type">Konsol Türü Tanımlayıcısı: -1 - Perakende, 0 - Geliştirme Kiti, 1 - Test Kiti</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">kHighFrequency etiketiyle çekirdek çağrılarını günlükle.</string>
+    <string name="es_hint_memory_scribble_heap_value">Ayrılan tüm yığın belleğini doldurmak için kullanılan değer. 0 - Rastgele değer. Geçerli aralık: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Devkit bağlamayı zorla</string>
+    <string name="es_hint_storage_mount_memory_unit">Bellek birimi (MU) bağlamayı etkinleştir</string>
+    <string name="es_hint_ui_custom_font_path">Kullanıcının özel bir yazı tipi yüklemesine ve varsayılan yerine kullanmasına izin verir.</string>
+    <string name="es_hint_ui_font_size">Kullanıcının özel yazı tipi boyutu ayarlamasına izin verir.</string>
+    <string name="es_hint_ui_fps_overlay_position">FPS yer paylaşımının konumu: 0 = sol üst, 1 = sağ üst, 2 = sol alt, 3 = sağ alt.</string>
+    <string name="es_hint_ui_show_fps_overlay">ImGui ile çizilen bir kare hızı yer paylaşımı gösterin.</string>
+    <string name="es_hint_ui_window_size_x">Xenia pencere genişliği</string>
+    <string name="es_hint_ui_window_size_y">Xenia pencere yüksekliği</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Özel genişlik. internal_display_resolution\'a bakın. Aralık 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Özel yükseklik. internal_display_resolution\'a bakın. Aralık 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Özel Sürücü Maksimum Saatleri Zorla</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Özel Sürücü Kitaplık Yolu</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Grafik boru hattı oluşturma için kullanılan iş parçacığı sayısı. Otomatik hesaplamak için -1 (mantıksal CPU çekirdeklerinin %75\'i), iş parçacığı sayısını açıkça belirtmek için pozitif bir sayı (mantıksal CPU çekirdeklerinin sayısına kadar), çok iş parçacıklı boru hattı oluşturmayı devre dışı bırakmak için 0.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Semafor yeniden kullanımını önlemek için her kareden önce sunum kuyruğunun boşalmasını bekleyin. Oluşturma sorunlarını düzeltebilir ancak önemli performans kaybına neden olur.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Fonksiyon başlangıçlarında konuk/ana bilgisayar yığın eşlemeleri için girdileri kaydeder ve dönüş noktalarında yeniden girişi kontrol eder. Hafif performans etkisi vardır, ancak setjmp/longjmp kullanan oyunlardaki çökmeleri düzeltir.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Kaydedebileceğimiz maksimum ana bilgisayar-&gt;konuk yığın eşleme sayısı.</string>
+
+    <string name="edit_custom_config">Özel Yapılandırmayı Düzenle</string>
+    <string name="game_patches">Oyun Yamaları</string>
+    <string name="patches_no_match">Bu oyun için yama bulunamadı</string>
+    <string name="apply">Uygula</string>
+    <string name="game_info">Oyun Bilgisi</string>
+    <string name="patch_settings_saved">Yama ayarları kaydedildi</string>
+
+    <string name="es_apu_xma_decoder">Xma Kod Çözücü</string>
+    <string name="es_cpu_disable_context_promotion">Bağlam Tanıtmayı Devre Dışı Bırak</string>
+    <string name="es_cpu_disable_instruction_infocache">Talimat Bilgi Önbelleğini Devre Dışı Bırak</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Önceden Getirme ve Önbellek Kontrolünü Devre Dışı Bırak</string>
+    <string name="es_cpu_dump_translated_hir_functions">Çevrilmiş HIR Fonksiyonlarını Dök</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Satır İçi MMIO Kontrolleri Yayımla</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Kayıtlı İstisna Adresleri için MMIO Farkında Depolamalar Yayımla</string>
+    <string name="es_cpu_enable_early_precompilation">Erken Ön Derlemeyi Etkinleştir</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Hata Ayıklamada Bile Tam Optimizasyon</string>
+    <string name="es_cpu_ignore_trap_instructions">Tuzak Talimatlarını Yoksay</string>
+    <string name="es_cpu_no_reserved_ops">Ayrılmış İşlem Yok</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Kayan Nokta Sabit Değerlendirmesine İzin Ver</string>
+    <string name="es_cpu_record_mmio_access_exceptions">MMIO Erişim İstisnalarını Kaydet</string>
+    <string name="es_cpu_writable_code_segments">Yazılabilir Kod Segmentleri</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU Geçersiz Yükleme Aralığına İzin Ver</string>
+    <string name="es_gpu_target_trace_file">Hedef İzleme Dosyası</string>
+    <string name="es_gpu_trace_dump_path">İzleme Döküm Yolu</string>
+    <string name="es_general_allow_game_relative_writes">Oyun Göreceli Yazmalara İzin Ver</string>
+    <string name="es_general_controller_hotkeys">Kontrolör Kısayol Tuşları</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Çift Tıkla Tam Ekranı Devre Dışı Bırak</string>
+    <string name="es_hid_guide_button">Kılavuz Düğmesi</string>
+    <string name="es_kernel_allow_avatar_initialization">Avatar Başlatmaya İzin Ver</string>
+    <string name="es_storage_force_mount_devkit">Devkit Bağlamayı Zorla</string>
+    <string name="es_storage_mount_memory_unit">Bellek Birimini Bağla</string>
+    <string name="es_ui_custom_font_path">Özel Yazı Tipi Yolu</string>
+
     <string name="_default">Varsayılan</string>
     <string name="driver_library_path_dialog_add_hint">Özel Sürücü Ekle (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">Özel Sürücü Kitaplığı Yolu</string>

@@ -6,7 +6,7 @@ file(GLOB _core_sources   "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/*.cc"
 )
 target_sources(xenia-core PRIVATE ${_core_sources})
-target_link_libraries(xenia-core PUBLIC fmt xenia-base)
+target_link_libraries(xenia-core PUBLIC fmt xenia-base zlib-ng)
 xe_target_defaults(xenia-core)
 
 # All subdirectories
@@ -40,11 +40,11 @@ add_subdirectory(app/discord)
 add_subdirectory(app)
 
 # SDL-based modules (not Android)
-if(NOT ANDROID)
 add_subdirectory(apu/sdl)
 add_subdirectory(helper/sdl)
 add_subdirectory(hid/sdl)
-endif ()
+add_subdirectory(hid/keyboard)
+
 # Platform-conditional modules
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   add_subdirectory(apu/alsa)
@@ -53,7 +53,6 @@ endif()
 if(WIN32)
   add_subdirectory(apu/xaudio2)
   add_subdirectory(gpu/d3d12)
-  add_subdirectory(hid/winkey)
   add_subdirectory(hid/xinput)
   add_subdirectory(ui/d3d12)
 endif()

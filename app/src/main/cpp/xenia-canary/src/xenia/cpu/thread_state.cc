@@ -23,22 +23,65 @@ namespace cpu {
 
 thread_local ThreadState* thread_state_ = nullptr;
 
-    struct PackedContext {
-        XE_MAYBE_UNUSED uint64_t backend_data[32];//分配256字节給CPU后端使用
-        ppc::PPCContext ctx;
-    };
+#if !XE_PLATFORM_WIN32
+        struct PackedContext {
+            // Enlarged to 768 bytes: the a64 backend context carries a
+            // savestate register spill area (see A64BackendContext).
+            XE_MAYBE_UNUSED uint64_t backend_data[96];
+            ppc::PPCContext ctx;
+        };
 
-    static_assert(sizeof(PackedContext) == sizeof(ppc::PPCContext)+256);
-    static void* AllocateContext() {
-        PackedContext* ptr=memory::AlignedAlloc<PackedContext>(64);
-        return &ptr->ctx;
+        static_assert(sizeof(PackedContext) == sizeof(ppc::PPCContext)+768);
+        static void* AllocateContext() {
+            PackedContext* ptr=memory::AlignedAlloc<PackedContext>(64);
+            return &ptr->ctx;
+        }
+
+        static void FreeContext(void* ctx) {
+            void* ptr=reinterpret_cast<uint8_t*>( ctx)-768;
+            memory::AlignedFree(ptr);
+        }
+#else
+static void* AllocateContext() {
+  size_t granularity = xe::memory::allocation_granularity();
+  for (unsigned pos32 = 0x40; pos32 < 8192; ++pos32) {
+    /*
+        we want our register which points to the context to have 0xE0000000 in
+       the low 32 bits, for checking for whether we need the 4k offset, but also
+       if we allocate starting from the page before we allow backends to index
+       negatively to get to their own backend specific data, which makes full
+        use of int8 displacement
+
+
+        the downside is we waste most of one granula and probably a fair bit of
+       the one starting at 0xE0 by using a direct virtual memory allocation
+       instead of malloc
+    */
+    uintptr_t context_pre =
+        ((static_cast<uint64_t>(pos32) << 32) | 0xE0000000) - granularity;
+
+    void* p = memory::AllocFixed(
+        (void*)context_pre, granularity + sizeof(ppc::PPCContext),
+        memory::AllocationType::kReserveCommit, memory::PageAccess::kReadWrite);
+    if (p) {
+      return reinterpret_cast<char*>(p) +
+             granularity;  // now we have a ctx ptr with the e0 constant in low,
+                           // and one page allocated before it
     }
+  }
 
-    static void FreeContext(void* ctx) {
-        void* ptr=reinterpret_cast<uint8_t*>( ctx)-256;
-        memory::AlignedFree(ptr);
-    }
+  assert_always("giving up on allocating context, likely leaking contexts");
+  return nullptr;
+}
 
+static void FreeContext(void* ctx) {
+  size_t granularity = xe::memory::allocation_granularity();
+  char* true_start_of_ctx =
+      &reinterpret_cast<char*>(ctx)[-static_cast<ptrdiff_t>(granularity)];
+  memory::DeallocFixed(true_start_of_ctx, granularity + sizeof(ppc::PPCContext),
+                       memory::DeallocationType::kRelease);
+}
+#endif
 ThreadState::ThreadState(Processor* processor, uint32_t thread_id,
                          uint32_t stack_base, uint32_t pcr_address)
     : processor_(processor),

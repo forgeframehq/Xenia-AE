@@ -51,22 +51,34 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   VkPhysicalDeviceProperties properties = {};
   ifn.vkGetPhysicalDeviceProperties(physical_device, &properties);
 
+  // From the VkApplicationInfo specification:
+  //
+  // "The Khronos validation layers will treat apiVersion as the highest API
+  // version the application targets, and will validate API usage against the
+  // minimum of that version and the implementation version (instance or device,
+  // depending on context). If an application tries to use functionality from a
+  // greater version than this, a validation error will be triggered."
+  //
+  // "Vulkan 1.0 implementations were required to return
+  // VK_ERROR_INCOMPATIBLE_DRIVER if apiVersion was larger than 1.0."
+  //
+  // Make sure that all usages of the API version in Xenia receive the highest
+  // minor version that Xenia has been tested on.
+  // Libraries such as the Vulkan Memory Allocator also may expect a minor
+  // version that is known to them.
   const uint32_t unclamped_api_version = properties.apiVersion;
-  if (vulkan_instance->api_version() < VK_MAKE_API_VERSION(0, 1, 1, 0)) {
-    // From the VkApplicationInfo specification:
-    //
-    // "The Khronos validation layers will treat apiVersion as the highest API
-    // version the application targets, and will validate API usage against the
-    // minimum of that version and the implementation version (instance or
-    // device, depending on context). If an application tries to use
-    // functionality from a greater version than this, a validation error will
-    // be triggered."
-    //
-    // "Vulkan 1.0 implementations were required to return
-    // VK_ERROR_INCOMPATIBLE_DRIVER if apiVersion was larger than 1.0."
-    properties.apiVersion = VK_MAKE_API_VERSION(
-        0, 1, 0, VK_API_VERSION_PATCH(properties.apiVersion));
-  }
+  const uint32_t clamped_api_minor_version = std::min(
+      VK_MAKE_API_VERSION(VK_API_VERSION_VARIANT(unclamped_api_version),
+                          VK_API_VERSION_MAJOR(unclamped_api_version),
+                          VK_API_VERSION_MINOR(unclamped_api_version), 0),
+      vulkan_instance->api_version() >= VK_MAKE_API_VERSION(0, 1, 1, 0)
+          ? kHighestUsedApiMinorVersion
+          : VK_MAKE_API_VERSION(0, 1, 0, 0));
+  properties.apiVersion =
+      VK_MAKE_API_VERSION(VK_API_VERSION_VARIANT(clamped_api_minor_version),
+                          VK_API_VERSION_MAJOR(clamped_api_minor_version),
+                          VK_API_VERSION_MINOR(clamped_api_minor_version),
+                          VK_API_VERSION_PATCH(unclamped_api_version));
 
   VkPhysicalDeviceFeatures supported_features = {};
   ifn.vkGetPhysicalDeviceFeatures(physical_device, &supported_features);
@@ -155,14 +167,21 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   if (with_swapchain) {
     // #2.
     XE_UI_VULKAN_STRUCT_EXTENSION(KHR_swapchain)
+#if XE_PLATFORM_WIN32
+    // #256. Windows-only extension to control fullscreen exclusive behavior.
+    // Used to prevent HDR state corruption during fullscreen transitions.
+    XE_UI_VULKAN_STRUCT_EXTENSION(EXT_full_screen_exclusive)
+#endif
   }
 
   bool ext_1_2_KHR_sampler_mirror_clamp_to_edge = false;
+  bool ext_1_2_EXT_host_query_reset = false;
   bool ext_1_1_KHR_maintenance1 = false;
   bool ext_1_2_KHR_shader_float_controls = false;
   bool ext_EXT_fragment_shader_interlock = false;
   bool ext_1_3_EXT_shader_demote_to_helper_invocation = false;
   bool ext_EXT_non_seamless_cube_map = false;
+  bool ext_EXT_custom_border_color = false;
   if (with_gpu_emulation) {
     // #15.
     XE_UI_VULKAN_LOCAL_PROMOTED_EXTENSION(KHR_sampler_mirror_clamp_to_edge, 1,
@@ -174,10 +193,15 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     // #148.
     XE_UI_VULKAN_STRUCT_PROMOTED_EXTENSION(KHR_image_format_list, 1, 2)
     if (get_physical_device_properties2_supported) {
+      // #144.
+      XE_UI_VULKAN_STRUCT_EXTENSION(EXT_sample_locations)
       // #157.
       XE_UI_VULKAN_STRUCT_PROMOTED_EXTENSION(KHR_sampler_ycbcr_conversion, 1, 1)
       // #198. Also must be enabled for VK_KHR_spirv_1_4.
       XE_UI_VULKAN_LOCAL_PROMOTED_EXTENSION(KHR_shader_float_controls, 1, 2)
+      XE_UI_VULKAN_LOCAL_PROMOTED_EXTENSION(EXT_host_query_reset, 1, 2)
+      // #82.
+      XE_UI_VULKAN_STRUCT_EXTENSION(EXT_conditional_rendering)
       // #252.
       XE_UI_VULKAN_LOCAL_EXTENSION(EXT_fragment_shader_interlock)
       // #277.
@@ -185,6 +209,8 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
           EXT_shader_demote_to_helper_invocation, 1, 3)
       // #423.
       XE_UI_VULKAN_LOCAL_EXTENSION(EXT_non_seamless_cube_map)
+      // #288. Custom sampler border colors (for YCbCr border colors).
+      XE_UI_VULKAN_LOCAL_EXTENSION(EXT_custom_border_color)
     }
     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 1, 0)) {
       // #237.
@@ -198,6 +224,13 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
 #undef XE_UI_VULKAN_LOCAL_PROMOTED_EXTENSION
 
   std::vector<const char*> enabled_extensions;
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  // Mesa ICD等无VK_KHR_swapchain的驱动改用VK_ANDROID_native_buffer呈现,
+  // 连同其依赖的外部同步fd扩展(acquire/release经sync fd传递fence)一并启用
+  bool ext_ANDROID_native_buffer_supported = false;
+  bool ext_KHR_external_semaphore_fd_supported = false;
+  bool ext_KHR_external_fence_fd_supported = false;
+#endif
   {
     uint32_t supported_extension_count = 0;
     const VkResult get_supported_extension_count_result =
@@ -222,6 +255,20 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
       assert_true(supported_extension_count == supported_extensions.size());
       for (const VkExtensionProperties& supported_extension :
            supported_extensions) {
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+        if (with_swapchain) {
+          if (std::strcmp(supported_extension.extensionName,
+                          "VK_ANDROID_native_buffer") == 0) {
+            ext_ANDROID_native_buffer_supported = true;
+          } else if (std::strcmp(supported_extension.extensionName,
+                                 "VK_KHR_external_semaphore_fd") == 0) {
+            ext_KHR_external_semaphore_fd_supported = true;
+          } else if (std::strcmp(supported_extension.extensionName,
+                                 "VK_KHR_external_fence_fd") == 0) {
+            ext_KHR_external_fence_fd_supported = true;
+          }
+        }
+#endif
         const auto requested_extension_it =
             requested_extensions.find(supported_extension.extensionName);
         if (requested_extension_it == requested_extensions.cend()) {
@@ -237,7 +284,28 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     }
   }
 
-  if (with_swapchain && !device->extensions_.ext_KHR_swapchain) {
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+  if (with_swapchain && !device->extensions_.ext_KHR_swapchain &&
+      ext_ANDROID_native_buffer_supported && vulkan_instance->is_mesa_icd()) {
+    XELOGI("Vulkan device '{}': no VK_KHR_swapchain, presenting through "
+           "VK_ANDROID_native_buffer",
+           properties.deviceName);
+    enabled_extensions.emplace_back("VK_ANDROID_native_buffer");
+    device->extensions_.ext_ANDROID_native_buffer = true;
+    if (ext_KHR_external_semaphore_fd_supported) {
+      enabled_extensions.emplace_back("VK_KHR_external_semaphore_fd");
+    }
+    if (ext_KHR_external_fence_fd_supported) {
+      enabled_extensions.emplace_back("VK_KHR_external_fence_fd");
+    }
+  }
+#endif
+
+  if (with_swapchain && !device->extensions_.ext_KHR_swapchain
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
+      && !device->extensions_.ext_ANDROID_native_buffer
+#endif
+  ) {
     XELOGW("Vulkan device '{}' doesn't support swapchains",
            properties.deviceName);
     return nullptr;
@@ -265,6 +333,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   VulkanFeatures<VkPhysicalDeviceVulkan12Features,
                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES>
       features_1_2;
+  VulkanFeatures<VkPhysicalDeviceHostQueryResetFeatures,
+                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES>
+      features_EXT_host_query_reset;
   VulkanFeatures<VkPhysicalDeviceVulkan13Features,
                  VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES>
       features_1_3;
@@ -274,6 +345,8 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
       features_KHR_portability_subset;
   VkPhysicalDeviceDriverPropertiesKHR properties_1_2_KHR_driver_properties = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+  VkPhysicalDeviceSampleLocationsPropertiesEXT properties_EXT_sample_locations =
+      {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLE_LOCATIONS_PROPERTIES_EXT};
   VkPhysicalDeviceFloatControlsProperties
       properties_1_2_KHR_shader_float_controls = {
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FLOAT_CONTROLS_PROPERTIES};
@@ -289,10 +362,21 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
       VkPhysicalDeviceNonSeamlessCubeMapFeaturesEXT,
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT>
       features_EXT_non_seamless_cube_map;
+  VulkanFeatures<
+      VkPhysicalDeviceCustomBorderColorFeaturesEXT,
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_CUSTOM_BORDER_COLOR_FEATURES_EXT>
+      features_EXT_custom_border_color;
+  VulkanFeatures<
+      VkPhysicalDeviceConditionalRenderingFeaturesEXT,
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_CONDITIONAL_RENDERING_FEATURES_EXT>
+      features_EXT_conditional_rendering;
 
   if (get_physical_device_properties2_supported) {
     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 2, 0)) {
       features_1_2.Link(supported_features_2, device_create_info);
+    } else if (ext_1_2_EXT_host_query_reset) {
+      features_EXT_host_query_reset.Link(supported_features_2,
+                                         device_create_info);
     }
     if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 3, 0)) {
       features_1_3.Link(supported_features_2, device_create_info);
@@ -314,12 +398,24 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
       properties_1_2_KHR_shader_float_controls.pNext = properties_2.pNext;
       properties_2.pNext = &properties_1_2_KHR_shader_float_controls;
     }
+    if (device->extensions_.ext_EXT_sample_locations) {
+      properties_EXT_sample_locations.pNext = properties_2.pNext;
+      properties_2.pNext = &properties_EXT_sample_locations;
+    }
     if (ext_EXT_fragment_shader_interlock) {
       features_EXT_fragment_shader_interlock.Link(supported_features_2,
                                                   device_create_info);
     }
     if (ext_EXT_non_seamless_cube_map) {
       features_EXT_non_seamless_cube_map.Link(supported_features_2,
+                                              device_create_info);
+    }
+    if (ext_EXT_custom_border_color) {
+      features_EXT_custom_border_color.Link(supported_features_2,
+                                            device_create_info);
+    }
+    if (device->extensions_.ext_EXT_conditional_rendering) {
+      features_EXT_conditional_rendering.Link(supported_features_2,
                                               device_create_info);
     }
     ifn.vkGetPhysicalDeviceProperties2(physical_device, &properties_2);
@@ -488,20 +584,14 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   std::strcpy(device->properties_.deviceName, properties.deviceName);
 
   XELOGI(
-      "Vulkan device '{}': API {}.{}.{}, vendor 0x{:04X}, device 0x{:04X}, "
-      "driver version 0x{:X}",
-      properties.deviceName, VK_VERSION_MAJOR(properties.apiVersion),
-      VK_VERSION_MINOR(properties.apiVersion),
-      VK_VERSION_PATCH(properties.apiVersion), properties.vendorID,
+      "Vulkan device '{}': API {}.{}.{} ({}.{} used), vendor 0x{:04X}, device "
+      "0x{:04X}, driver version 0x{:X}",
+      properties.deviceName, VK_VERSION_MAJOR(unclamped_api_version),
+      VK_VERSION_MINOR(unclamped_api_version),
+      VK_VERSION_PATCH(properties.apiVersion),
+      VK_VERSION_MAJOR(properties.apiVersion),
+      VK_VERSION_MINOR(properties.apiVersion), properties.vendorID,
       properties.deviceID, properties.driverVersion);
-  if (unclamped_api_version != properties.apiVersion) {
-    XELOGI(
-        "Device supports Vulkan API {}.{}.{}, but the used version is limited "
-        "by the instance",
-        VK_VERSION_MAJOR(unclamped_api_version),
-        VK_VERSION_MINOR(unclamped_api_version),
-        VK_VERSION_PATCH(unclamped_api_version));
-  }
 
   XELOGI("Enabled Vulkan device extensions:");
   for (uint32_t enabled_extension_index = 0;
@@ -618,12 +708,20 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 2, 0)) {
     if (with_gpu_emulation) {
       XE_UI_VULKAN_FEATURE_2(features_1_2, samplerMirrorClampToEdge);
+      XE_UI_VULKAN_FEATURE_2(features_1_2, uniformBufferStandardLayout);
+      XE_UI_VULKAN_FEATURE_2(features_1_2, scalarBlockLayout);
+      XE_UI_VULKAN_FEATURE_2(features_1_2, hostQueryReset);
     }
   } else {
     if (ext_1_2_KHR_sampler_mirror_clamp_to_edge) {
       XE_UI_VULKAN_FEATURE_IMPLIED(samplerMirrorClampToEdge)
     }
+    if (ext_1_2_EXT_host_query_reset && with_gpu_emulation) {
+      XE_UI_VULKAN_FEATURE_2(features_EXT_host_query_reset, hostQueryReset);
+    }
   }
+  device->extensions_.ext_1_2_EXT_host_query_reset =
+      ext_1_2_EXT_host_query_reset;
 
   if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 3, 0)) {
     if (with_gpu_emulation) {
@@ -683,10 +781,33 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     }
   }
 
+  if (device->extensions_.ext_EXT_sample_locations) {
+    XE_UI_VULKAN_PROPERTY_2(properties_EXT_sample_locations,
+                            sampleLocationSampleCounts);
+    XE_UI_VULKAN_PROPERTY_2(properties_EXT_sample_locations,
+                            variableSampleLocations);
+  }
+
   if (ext_EXT_non_seamless_cube_map) {
     if (with_gpu_emulation) {
       XE_UI_VULKAN_FEATURE_2(features_EXT_non_seamless_cube_map,
                              nonSeamlessCubeMap)
+    }
+  }
+
+  if (ext_EXT_custom_border_color) {
+    if (with_gpu_emulation) {
+      XE_UI_VULKAN_FEATURE_2(features_EXT_custom_border_color,
+                             customBorderColors)
+      XE_UI_VULKAN_FEATURE_2(features_EXT_custom_border_color,
+                             customBorderColorWithoutFormat)
+    }
+  }
+
+  if (device->extensions_.ext_EXT_conditional_rendering) {
+    if (with_gpu_emulation) {
+      XE_UI_VULKAN_FEATURE_2(features_EXT_conditional_rendering,
+                             conditionalRendering)
     }
   }
 
@@ -731,6 +852,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
 #include "xenia/ui/vulkan/functions/device_1_1_khr_bind_memory2.inc"
 #include "xenia/ui/vulkan/functions/device_1_1_khr_get_memory_requirements2.inc"
   }
+  if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 2, 0)) {
+#include "xenia/ui/vulkan/functions/device_1_2_ext_host_query_reset.inc"
+  }
   if (properties.apiVersion >= VK_MAKE_API_VERSION(0, 1, 3, 0)) {
 #include "xenia/ui/vulkan/functions/device_1_3_khr_maintenance4.inc"
   }
@@ -750,6 +874,11 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
 #include "xenia/ui/vulkan/functions/device_1_1_khr_bind_memory2.inc"
     }
   }
+  if (properties.apiVersion < VK_MAKE_API_VERSION(0, 1, 2, 0)) {
+    if (device->extensions_.ext_1_2_EXT_host_query_reset) {
+#include "xenia/ui/vulkan/functions/device_1_2_ext_host_query_reset.inc"
+    }
+  }
   if (properties.apiVersion < VK_MAKE_API_VERSION(0, 1, 3, 0)) {
     if (device->extensions_.ext_1_3_KHR_maintenance4) {
 #include "xenia/ui/vulkan/functions/device_1_3_khr_maintenance4.inc"
@@ -757,6 +886,9 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   }
   if (device->extensions_.ext_KHR_swapchain) {
 #include "xenia/ui/vulkan/functions/device_khr_swapchain.inc"
+  }
+  if (device->extensions_.ext_EXT_conditional_rendering) {
+#include "xenia/ui/vulkan/functions/device_ext_conditional_rendering.inc"
   }
 #undef XE_UI_VULKAN_FUNCTION_PROMOTED
 

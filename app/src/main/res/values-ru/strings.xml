@@ -1,5 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_vibration">Вибрация телефона</string>
+
+    <string name="save_state">Сохранить состояние</string>
+    <string name="load_state">Загрузить состояние</string>
+    <string name="delete_state">Удалить состояние</string>
+    <string name="slot">Слот</string>
+    <string name="empty">Пусто</string>
+    <string name="saving">Сохранение...</string>
+    <!--string name="loading">Loading...</string-->
+    <string name="pausing">Пауза...</string>
+    <string name="resuming">Возобновление...</string>
+    <string name="frozen">Заморожено</string>
+    <string name="failed">Не удалось</string>
+
+    <string name="console_settings">Настройки консоли</string>
+    <string name="xbox_settings">Настройки Xbox</string>
+    <string name="xbox_settings_profiles_hint">Гаммертеги: создание, переименование, удаление и вход при запуске</string>
+    <string name="xbox_settings_console_hint">Настройки языка, региона и аудио/видео (для всей консоли)</string>
+    <string name="profiles">Профили</string>
+    <string name="profile_create">Создать профиль</string>
+    <string name="profile_rename">Переименовать</string>
+    <string name="profile_delete">Удалить</string>
+    <string name="profile_delete_confirm">Удалить профиль \"%s\"? Его сохранения и данные будут потеряны.</string>
+    <string name="profile_auto_login">Входить при запуске</string>
+    <string name="profile_none">Нет</string>
+    <string name="profile_empty_list">Нет профилей</string>
+    <string name="profile_invalid_gamertag">Недопустимый гаммертег: должен начинаться с буквы и содержать только буквы, цифры и одиночные пробелы (не более 15 символов)</string>
+    <string name="profile_op_failed">Операция не удалась</string>
+    <string name="profile_unreadable">(нечитаемый)</string>
+
+    <string name="xcs_cat_user">Пользователь</string>
+    <string name="xcs_cat_video">Видео</string>
+    <string name="xcs_cat_audio">Аудио</string>
+    <string name="xcs_cat_network">Сеть</string>
+    <string name="xcs_language">Язык</string>
+    <string name="xcs_country">Страна</string>
+    <string name="xcs_av_region">Регион AV</string>
+    <string name="xcs_resolution">Разрешение (HDMI)</string>
+    <string name="xcs_widescreen">Широкий экран</string>
+    <string name="xcs_dolby_digital">Dolby Digital</string>
+    <string name="xcs_dolby_pro_logic">Dolby Pro Logic</string>
+    <string name="xcs_analog_mono">Analog Mono</string>
+    <string name="xcs_wma_pro">Dolby Digital WMA PRO</string>
+    <string name="xcs_low_latency">Низкая задержка (не поддерживается)</string>
+    <string name="xcs_music_volume">Громкость музыки</string>
+    <string name="xcs_mac_address">MAC-адрес</string>
+    <string name="xcs_mac_format">Формат: AA:BB:CC:DD:EE:FF</string>
+    <string-array name="xcs_language_entries">
+        <item>Английский</item>
+        <item>Японский</item>
+        <item>Немецкий</item>
+        <item>Французский</item>
+        <item>Испанский</item>
+        <item>Итальянский</item>
+        <item>Корейский</item>
+        <item>Традиционный китайский</item>
+        <item>Португальский</item>
+        <item>Польский</item>
+        <item>Русский</item>
+        <item>Шведский</item>
+        <item>Турецкий</item>
+        <item>Норвежский</item>
+        <item>Нидерландский</item>
+        <item>Упрощённый китайский</item>
+    </string-array>
+
+    <string name="es_config">Конфигурация</string>
+    <string name="es_config_defaults_date">Дата По Умолчанию</string>
+    <string name="es_gpu_anisotropic_override">Переопределение Анизотропии</string>
+    <string name="es_gpu_async_shader_compilation">Асинхронная Компиляция Шейдеров</string>
+    <string name="es_gpu_depth_bias_shader_offset">Смещение Шейдера Смещения Глубины</string>
+    <string name="es_gpu_draw_resolution_scale_threshold">Порог Масштабирования Разрешения Рисования</string>
+    <string name="es_gpu_force_depth_clamp">Принудительный Зажим Глубины</string>
+    <string name="es_gpu_gamma_decode_pwl_resolve">Разрешение Гамма-Декодирования Pwl</string>
+    <string name="es_gpu_gamma_render_target_as_unorm16">Гамма Цель Рендеринга Как Unorm16</string>
+    <string name="es_gpu_gpu_3d_to_2d_texture">GPU Текстура 3d В 2d</string>
+    <string name="es_gpu_no_discard_stencil_in_transfer_pipelines">Не Отбрасывать Стенсил В Конвейерах Передачи</string>
+    <string name="es_gpu_occlusion_query">Запрос Окклюзии</string>
+    <string name="es_gpu_occlusion_query_fake_lower_threshold">Ложный Нижний Порог Запроса Окклюзии</string>
+    <string name="es_gpu_occlusion_query_fake_upper_threshold">Ложный Верхний Порог Запроса Окклюзии</string>
+    <string name="es_gpu_occlusion_query_querybatch_range">Ложный Диапазон Запроса Окклюзии Querybatch</string>
+    <string name="es_gpu_occlusion_query_saturation">Насыщение Запроса Окклюзии</string>
+    <string name="es_gpu_readback_resolve_half_pixel_offset">Смещение На Полпикселя Разрешения Readback</string>
+    <string name="es_gpu_resolve_check_number_format">Проверить Формат Числа Разрешения</string>
+    <string name="es_gpu_tiled_shared_memory">Черепичная Общая Память</string>
+    <string name="es_general_priority_class">Класс Приоритета</string>
+    <string name="es_general_recent_titles_entry_amount">Количество Записей Недавних Игр</string>
+    <string name="es_hacks">HACKS</string>
+    <string name="es_hacks_ac6_ground_fix">Исправление Земли AC6</string>
+    <string name="es_kernel_console_type">Тип Консоли</string>
+    <string name="es_logging_log_high_frequency_kernel_calls">Логировать Вызовы Ядра Высокой Частоты</string>
+    <string name="es_memory_scribble_heap_value">Значение Scribble Heap</string>
+    <string name="es_ui_font_size">Размер Шрифта</string>
+    <string name="es_ui_fps_overlay_position">Положение Оверлея FPS</string>
+    <string name="es_ui_show_fps_overlay">Показать Оверлей FPS</string>
+    <string name="es_ui_window_size_x">Размер Окна X</string>
+    <string name="es_ui_window_size_y">Размер Окна Y</string>
+    <string name="es_video_custom_internal_display_resolution_x">Пользовательское Внутреннее Разрешение Экрана X</string>
+    <string name="es_video_custom_internal_display_resolution_y">Пользовательское Внутреннее Разрешение Экрана Y</string>
+    <string name="es_vulkan_vulkan_pipeline_creation_threads">Потоки Создания Конвейеров Vulkan</string>
+    <string name="es_vulkan_vulkan_semaphore_reuse_workaround">Обход Повторного Использования Семафоров Vulkan</string>
+    <string name="es_a64_a64_enable_host_guest_stack_synchronization">A64 Включить Синхронизацию Стека Хост Гость</string>
+    <string name="es_a64_a64_max_stackpoints">A64 Макс. Stackpoints</string>
+
+    <string name="es_hint_apu_xma_decoder">Версия декодера, используемая для обработки аудио XMA.\nИспользуйте: [fake, master, old, new]\nfake:\nАудио не будет декодировано.\nmaster:\nВерсия декодера точно такая же, как в базовой версии Xenia.\nold:\nДекодер на основе мастер-версии декодера с несколькими улучшениями.\nnew:\nНовая версия декодера. Обеспечивает максимальную стабильность, но ещё не завершена.</string>
+    <string name="es_hint_cpu_disable_context_promotion">Отключает оптимизации продвижения контекста, может потребоваться для некоторых спортивных игр, но снизит производительность.</string>
+    <string name="es_hint_cpu_disable_instruction_infocache">Отключает кэширование записей вызванных инструкций/обращений mmio.</string>
+    <string name="es_hint_cpu_disable_prefetch_and_cachecontrol">Отключает преобразование инструкций ppc prefetch/flush cache в инструкции prefetch/cacheflush хоста. Это может улучшить производительность, так как эти инструкции были написаны с учётом кэша Xbox 360, а современные процессоры выполняют собственное автоматическое предварительное чтение.</string>
+    <string name="es_hint_cpu_dump_translated_hir_functions">дамп переведённого hir</string>
+    <string name="es_hint_cpu_emit_inline_mmio_checks">Генерируйте встроенные проверки диапазона MMIO для всех загрузок/сохранений I32 вместо того, чтобы полагаться на обнаружение MMIO на основе исключений.</string>
+    <string name="es_hint_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Использует информацию, собранную через record_mmio_access_exceptions, для создания специальных сохранений, которые быстрее, чем перехват исключения</string>
+    <string name="es_hint_cpu_enable_early_precompilation">Включите предварительную компиляцию гостевых функций, которые мы знаем, что вызывали/которые мы распознали как функции с помощью простых эвристик, полезно для поиска ошибок/стресс-тестирования с JIT</string>
+    <string name="es_hint_cpu_full_optimization_even_with_debug">Для использования разработчиками для анализа качества сгенерированного кода, не предназначено для реальной отладки кода</string>
+    <string name="es_hint_cpu_ignore_trap_instructions">Не генерировать код для инструкций ловушек powerpc, может привести к лучшей производительности в играх, которые агрессивно проверяют с помощью ловушек.</string>
+    <string name="es_hint_cpu_no_reserved_ops">Для тестирования, может ли игра иметь гонки со сломанной реализацией зарезервированной загрузки/сохранения</string>
+    <string name="es_hint_cpu_permit_float_constant_evaluation">Разрешить оценку констант с плавающей запятой, может давать неверные результаты и ломать математику игр</string>
+    <string name="es_hint_cpu_record_mmio_access_exceptions">Для гостевых адресов записывает, обнаружили ли мы какие-либо обращения mmio. Эта информация затем может быть использована при последующем запуске для указания рекомпилятору генерировать проверки</string>
+    <string name="es_hint_cpu_writable_code_segments">Позволяет программе записывать в собственные сегменты кода в памяти.</string>
+    <string name="es_hint_config_defaults_date">Не изменяйте - внутренняя версия значений по умолчанию в конфигурации, для плавных обновлений, если значение по умолчанию любой опции будет изменено.</string>
+    <string name="es_hint_gpu_anisotropic_override">Принудительно включает анизотропную фильтрацию (AF) для подходящих текстур.\nБолее высокие значения сохраняют текстуры более чёткими под косыми углами за счёт пропускной способности GPU, хотя большинство GPU справляются до 16x.\nВ редких случаях принудительная AF может вызывать визуальные артефакты.\n-1 = Без переопределения\n0 = Отключить анизотропную фильтрацию\n1 = Принудительная анизотропная фильтрация 1x\n2 = Принудительная анизотропная фильтрация 2x\n3 = Принудительная анизотропная фильтрация 4x\n4 = Принудительная анизотропная фильтрация 8x\n5 = Принудительная анизотропная фильтрация 16x</string>
+    <string name="es_hint_gpu_async_shader_compilation">Компилируйте шейдеры и создавайте конвейеры асинхронно в фоновых потоках. Устраняет заикание при компиляции шейдеров, но может вызывать кратковременные артефакты рендеринга во время создания конвейеров. При отключении конвейеры создаются синхронно, что вызывает заикание, но без визуальных артефактов.</string>
+    <string name="es_hint_gpu_depth_bias_shader_offset">Направляйте отрисовку декалей на цель рендеринга хоста со смещением полигона через глубину шейдера. Это предотвращает Z-борьбу в играх, которые полагаются на крошечные значения смещения глубины, которые аппаратное смещение глубины хоста не может надёжно воспроизвести. Это, вероятно, вызывает небольшую потерю производительности, но затраты должны быть минимальными, если затронута лишь небольшая часть сцены.</string>
+    <string name="es_hint_gpu_draw_resolution_scale_threshold">Питч поверхности в пикселях на уровне или ниже целей рендеринга пропускает масштабирование вверх через draw_resolution_scale_x/y. 0 отключает это.\nНебольшие закадровые поверхности, такие как буферы bloom или depth of field, часто ломаются при масштабировании, и сохранение их в родном разрешении избегает этого. Питч сравнивается после выравнивания до 80-пиксельных тайлов EDRAM, поэтому предпочитайте консервативные значения, только настолько высокие, насколько нужно сломанным эффектам.\nТолько цели рендеринга хоста.</string>
+    <string name="es_hint_gpu_force_depth_clamp">Используйте зажим глубины хоста вместо отсечения ближней и дальней плоскостей, когда гостевой клиппинг включён. Отсечение X/Y/W не затрагивается. В Vulkan это требует поддержки depthClamp.</string>
+    <string name="es_hint_gpu_gamma_decode_pwl_resolve">При цветовых разрешениях MSAA 8_8_8_8_GAMMA усредняйте сэмплы в линейном пространстве вместо прямого усреднения закодированных значений гаммы PWL.\nЭто отдельно от gamma_render_target_as_unorm16. Применяется только когда полное разрешение шейдера читает цветовой источник EDRAM 8_8_8_8_GAMMA. Совместимые цели 8_8_8_8 записываются обратно как гамма PWL.\nОставьте включённым для игр, которые иначе выглядят переэкспонированными после гамма-разрешений MSAA. Отключайте только если это вызывает регрессию конкретной игры.</string>
+    <string name="es_hint_gpu_gamma_render_target_as_unorm16">Когда хост не может записывать пиксели по 8 бит на компонент с кусочно-линейной гамма-кодировкой напрямую с корректным смешиванием, используйте 16-битный беззнаковый нормализованный формат, если поддерживается, для концептуально корректного смешивания формата цели рендеринга 8_8_8_8_GAMMA в линейном цветовом пространстве. Значительно повышает точность этого формата, но может привести к затратам на копирование цели рендеринга, если игра переключается между представлениями 8_8_8_8_GAMMA и 8_8_8_8 для одной и той же цели рендеринга EDRAM.</string>
+    <string name="es_hint_gpu_gpu_3d_to_2d_texture">Обрабатывает шейдеры, которые сэмплируют 3D-текстуры как 2D, создавая 2D-текстуру из среза 0 гостевой памяти.</string>
+    <string name="es_hint_gpu_gpu_allow_invalid_upload_range">Позволяет играм читать данные со страниц, помеченных как без доступа.</string>
+    <string name="es_hint_gpu_no_discard_stencil_in_transfer_pipelines">Пропускайте отбрасывание битов стенсила в конвейерах передачи целей рендеринга. Может улучшить производительность на некоторых GPU.</string>
+    <string name="es_hint_gpu_occlusion_query">Управляет поведением аппаратных запросов окклюзии для EVENT_WRITE_ZPD.\nИспользуется для таких эффектов, как блики линз, отсечение объектов и автоэкспозиция.\nfake: Записать ложный результат, не спрашивая GPU. Безопасно для большинства игр,\nхотя некоторые эффекты могут выглядеть слегка неправильно.\nfast: Спросить GPU, но не ждать ответа. Записывает кэшированный\nрезультат немедленно и обновляет его, когда GPU догоняет.\nКэшированные результаты смещаются к видимому при угадывании. (по умолчанию)\nfast-alt: Вариант режима fast, который сохраняет кэшированные нулевые результаты\nдля нерешённых отчётов. Может улучшить эффекты, зависящие от точной\nвидимости, но может быть менее стабильным для отсечения окклюзии.\nstrict: Спросить GPU и дождаться реального результата перед продолжением.\nНаиболее точный, но может быть несколько менее производительным.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_lower_threshold">Нижний предел ложного значения количества сэмплов, записываемого в EVENT_WRITE_ZPD, когда реальные запросы окклюзии отключены.\n-1 ничего не записывает, что приводит к зависанию некоторых игр.\n0 означает, что ложный результат остаётся полностью окклюдированным.</string>
+    <string name="es_hint_gpu_occlusion_query_fake_upper_threshold">Верхний предел ложного значения количества сэмплов, записываемого в EVENT_WRITE_ZPD, когда реальные запросы окклюзии отключены.\nДержите это выше occlusion_query_fake_lower_threshold.\nИгнорируется, если occlusion_query_fake_lower_threshold равен -1.</string>
+    <string name="es_hint_gpu_occlusion_query_querybatch_range">Диапазон ложных значений количества сэмплов для перебора для игр, использующих стандарт D3D QueryBatch, перед возвратом к occlusion_query_fake_lower_threshold.\nЭто не следует изменять со значения по умолчанию 0 (отключено), если это не необходимо для конкретной игры.</string>
+    <string name="es_hint_gpu_occlusion_query_saturation">Сжимайте более высокие значения количества сэмплов запросов окклюзии перед записью обратно гостю.\nЭто может быть полезно, если такие эффекты, как блики линз, выглядят слишком сильными.\n1.0 = поведение по умолчанию\n0.0 = свернуть все ненулевые значения количества сэмплов в 1\nЗначения около 0.90 - хорошая отправная точка для тонкой настройки.</string>
+    <string name="es_hint_gpu_readback_resolve_half_pixel_offset">Когда масштабирование разрешения и разрешение readback включены, уменьшение масштаба разрешения сохраняет один суперсэмпл из каждого масштабированного блока пикселей.\nЭто выбирает центр блока вместо левого верхнего угла, что может быть ближе к тому, где GPU отобрал бы оригинальный пиксель, и может помочь с тонкими элементами и покрытием краёв.\nОба выбора дают реальное отрендеренное значение, но они могут расходиться там, где края геометрии попадают внутрь блока пикселей.\nЭто важно, когда CPU читает разрешение как данные, а не как изображение, например для обратного чтения коррекции гаммы, проверок окклюзии и буферов GPU, повторно используемых позже в кадре.</string>
+    <string name="es_hint_gpu_resolve_check_number_format">Требуйте соответствия формата числа назначения перед использованием быстрых цветовых разрешений.\nБыстрые разрешения копируют точные биты EDRAM. Если игра разрешает беззнаковые цветовые данные в знаковую или целочисленную цель, включение этого заставляет выполнять полные разрешения в шейдере, чтобы цель была переупакована.</string>
+    <string name="es_hint_gpu_target_trace_file">Указывает файл трассировки для загрузки.</string>
+    <string name="es_hint_gpu_tiled_shared_memory">Включите тайловые/разрежённые ресурсы для эффективной поддержки больших адресных пространств. Отключите для совместимости с графическими отладчиками.</string>
+    <string name="es_hint_gpu_trace_dump_path">Путь вывода для выгруженных файлов.</string>
+    <string name="es_hint_general_allow_game_relative_writes">Бесполезно для не-разработчиков. Позволяет коду записывать в пути, относительные к game://. Используется для генерации тестовых данных для сравнения с оригинальным оборудованием.</string>
+    <string name="es_hint_general_controller_hotkeys">Горячие клавиши для контроллеров Xbox и PS.</string>
+    <string name="es_hint_general_disable_doubleclick_fullscreen">Позволяет пользователю отключить поведение, при котором быстрый двойной клик переводит Xenia в полноэкранный режим.</string>
+    <string name="es_hint_general_priority_class">Заставляет Xenia использовать приоритет процесса, отличный от стандартного. Это может повлиять на производительность и вызвать неожиданные ошибки. Возможные значения: 0 - Обычный, 1 - Выше обычного, 2 - Высокий</string>
+    <string name="es_hint_general_recent_titles_entry_amount">Позволяет пользователю определить, сколько игр сохраняется в списке недавно сыгранных игр.</string>
+    <string name="es_hint_hacks_ac6_ground_fix">Исправляет(скрывает) проблемы с чёрной землёй в AC6. Используйте только в AC6. Может вызвать проблемы в других играх.</string>
+    <string name="es_hint_hid_guide_button">Передавать нажатия кнопки guide гостю.</string>
+    <string name="es_hint_kernel_allow_avatar_initialization">Включить Инициализацию Аватара\nУстанавливайте true только при тестировании игр Avatar. Некоторые игры могут вылетать из-за требования полной реализации аватара.</string>
+    <string name="es_hint_kernel_console_type">Идентификатор Типа Консоли: -1 - Retail, 0 - Development Kit, 1 - Test Kit</string>
+    <string name="es_hint_logging_log_high_frequency_kernel_calls">Логировать вызовы ядра с тегом kHighFrequency.</string>
+    <string name="es_hint_memory_scribble_heap_value">Значение, используемое для заполнения всей выделенной памяти кучи. 0 - Случайное значение. Допустимый диапазон: [1-255]</string>
+    <string name="es_hint_storage_force_mount_devkit">Принудительное монтирование devkit</string>
+    <string name="es_hint_storage_mount_memory_unit">Включить монтирование блока памяти (MU)</string>
+    <string name="es_hint_ui_custom_font_path">Позволяет пользователю загрузить собственный шрифт и использовать его вместо стандартного.</string>
+    <string name="es_hint_ui_font_size">Позволяет пользователю установить собственный размер шрифта.</string>
+    <string name="es_hint_ui_fps_overlay_position">Положение оверлея FPS: 0 = верхний левый, 1 = верхний правый, 2 = нижний левый, 3 = нижний правый.</string>
+    <string name="es_hint_ui_show_fps_overlay">Показывать оверлей частоты кадров, нарисованный с помощью ImGui.</string>
+    <string name="es_hint_ui_window_size_x">Ширина окна Xenia</string>
+    <string name="es_hint_ui_window_size_y">Высота окна Xenia</string>
+    <string name="es_hint_video_custom_internal_display_resolution_x">Пользовательская ширина. См. internal_display_resolution. Диапазон 1-1920.</string>
+    <string name="es_hint_video_custom_internal_display_resolution_y">Пользовательская высота. См. internal_display_resolution. Диапазон 1-1080.</string>
+    <string name="es_hint_vulkan_adrenotools_force_max_clocks">Пользовательский Драйвер Принудительные Максимальные Частоты</string>
+    <string name="es_hint_vulkan_vulkan_lib_path">Путь Библиотеки Пользовательского Драйвера</string>
+    <string name="es_hint_vulkan_vulkan_pipeline_creation_threads">Количество потоков, используемых для создания графических конвейеров. -1 для автоматического расчёта (75% логических ядер CPU), положительное число для явного указания количества потоков (до количества логических ядер CPU), 0 для отключения многопоточного создания конвейеров.</string>
+    <string name="es_hint_vulkan_vulkan_semaphore_reuse_workaround">Ожидание бездействия очереди представления перед каждым кадром для предотвращения повторного использования семафоров. Может исправить проблемы рендеринга, но вызывает значительную потерю производительности.</string>
+    <string name="es_hint_a64_a64_enable_host_guest_stack_synchronization">Записывает записи для отображений стека гость/хост в начале функций и проверяет повторный вход в точках возврата. Имеет небольшое влияние на производительность, но исправляет вылеты в играх, использующих setjmp/longjmp.</string>
+    <string name="es_hint_a64_a64_max_stackpoints">Максимальное количество отображений стека хост-&gt;гость, которое мы можем записать.</string>
+
+    <string name="edit_custom_config">Редактировать пользовательскую конфигурацию</string>
+    <string name="game_patches">Игровые патчи</string>
+    <string name="patches_no_match">Патчи для этой игры не найдены</string>
+    <string name="apply">Применить</string>
+    <string name="game_info">Информация об игре</string>
+    <string name="patch_settings_saved">Настройки патчей сохранены</string>
+
+    <string name="es_apu_xma_decoder">Декодер Xma</string>
+    <string name="es_cpu_disable_context_promotion">Отключить продвижение контекста</string>
+    <string name="es_cpu_disable_instruction_infocache">Отключить инфокэш инструкций</string>
+    <string name="es_cpu_disable_prefetch_and_cachecontrol">Отключить предварительную выборку и управление кэшем</string>
+    <string name="es_cpu_dump_translated_hir_functions">Дамп переведённых функций HIR</string>
+    <string name="es_cpu_emit_inline_mmio_checks">Вывод встроенных проверок MMIO</string>
+    <string name="es_cpu_emit_mmio_aware_stores_for_recorded_exception_addresses">Вывод MMIO-ориентированных записей для зарегистрированных адресов исключений</string>
+    <string name="es_cpu_enable_early_precompilation">Включить раннюю предварительную компиляцию</string>
+    <string name="es_cpu_full_optimization_even_with_debug">Полная оптимизация даже при отладке</string>
+    <string name="es_cpu_ignore_trap_instructions">Игнорировать инструкции-ловушки</string>
+    <string name="es_cpu_no_reserved_ops">Нет зарезервированных операций</string>
+    <string name="es_cpu_permit_float_constant_evaluation">Разрешить вычисление констант с плавающей точкой</string>
+    <string name="es_cpu_record_mmio_access_exceptions">Записывать исключения доступа MMIO</string>
+    <string name="es_cpu_writable_code_segments">Записываемые сегменты кода</string>
+    <string name="es_gpu_gpu_allow_invalid_upload_range">GPU разрешить недопустимый диапазон загрузки</string>
+    <string name="es_gpu_target_trace_file">Файл трассировки цели</string>
+    <string name="es_gpu_trace_dump_path">Путь дампа трассировки</string>
+    <string name="es_general_allow_game_relative_writes">Разрешить относительные записи игры</string>
+    <string name="es_general_controller_hotkeys">Горячие клавиши контроллера</string>
+    <string name="es_general_disable_doubleclick_fullscreen">Отключить полноэкранный режим двойным щелчком</string>
+    <string name="es_hid_guide_button">Кнопка гида</string>
+    <string name="es_kernel_allow_avatar_initialization">Разрешить инициализацию аватара</string>
+    <string name="es_storage_force_mount_devkit">Принудительное монтирование Devkit</string>
+    <string name="es_storage_mount_memory_unit">Смонтировать модуль памяти</string>
+    <string name="es_ui_custom_font_path">Путь пользовательского шрифта</string>
+
     <string name="_default">По умолчанию</string>
     <string name="driver_library_path_dialog_add_hint">Добавить пользовательский драйвер (*.zip)</string>
     <string name="es_vulkan_vulkan_lib_path">Путь к библиотеке пользовательского драйвера</string>
