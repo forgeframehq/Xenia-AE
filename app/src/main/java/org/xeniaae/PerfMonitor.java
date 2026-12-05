@@ -451,9 +451,12 @@ final class PerfMonitor {
         sb.append("Game: ").append(gameTitle != null ? gameTitle : "?")
                 .append(" [").append(titleId != null ? titleId : "?").append("]\n");
         sb.append("GPU in use: ").append(gpuInfo()).append('\n');
-        String driver = configValue(configPath, "vulkan_lib_path");
-        sb.append("Driver setting: ").append(driver == null || driver.equals("\"\"")
-                || driver.equals("\"default\"") ? "built-in (no custom driver)" : driver).append('\n');
+        String driver = unquote(configValue(configPath, "vulkan_lib_path"));
+        sb.append("Driver setting: ").append(driver == null || driver.isEmpty()
+                || driver.equals("default") ? "built-in (no custom driver)" : driver);
+        String mode = unquote(configValue(configPath, "turnip_debug"));
+        if (mode != null && !mode.isEmpty()) sb.append("  TU_DEBUG=").append(mode);
+        sb.append('\n');
         appendShaderCache(sb);
         sb.append("Big cores only: ").append(isBigCoresOn() ? "on" : "off").append('\n');
         appendPower(sb);
@@ -549,6 +552,20 @@ final class PerfMonitor {
         sb.append('\n');
     }
 
+    /** Strips one pair of TOML quotes, single or double. */
+    private static String unquote(String value) {
+        if (value == null) return null;
+        value = value.trim();
+        if (value.length() >= 2) {
+            char first = value.charAt(0);
+            char last = value.charAt(value.length() - 1);
+            if ((first == '"' || first == '\'') && first == last) {
+                return value.substring(1, value.length() - 1);
+            }
+        }
+        return value;
+    }
+
     /** The raw text after "key =" in the settings file, or null. */
     private static String configValue(String path, String key) {
         if (path == null) return null;
@@ -635,8 +652,16 @@ final class PerfMonitor {
                 int nl = text.indexOf('\n');
                 if (nl >= 0) text = text.substring(nl + 1);
             }
-            sb.append(text);
-            if (!text.endsWith("\n")) sb.append('\n');
+            // Real log lines start with a level letter and '>'. The settings and
+            // title tables the engine also prints there are already in this report.
+            int kept = 0;
+            for (String line : text.split("\n")) {
+                if (line.length() > 2 && line.charAt(1) == '>') {
+                    sb.append(line).append('\n');
+                    kept++;
+                }
+            }
+            if (kept == 0) sb.append("(nothing logged at the current log level)\n");
         } catch (Throwable t) {
             sb.append("(no log: ").append(t.getMessage()).append(")\n");
         }

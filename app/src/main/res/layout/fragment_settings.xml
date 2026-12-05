@@ -17,6 +17,7 @@
         <include android:id="@+id/row_preset" layout="@layout/settings_row_click"/>
         <include android:id="@+id/row_resolution" layout="@layout/settings_row_click"/>
         <include android:id="@+id/row_custom_driver" layout="@layout/settings_row_click"/>
+        <include android:id="@+id/row_turnip_mode" layout="@layout/settings_row_click"/>
         <include android:id="@+id/row_frame_rate" layout="@layout/settings_row_switch"/>
         <include android:id="@+id/row_overlay" layout="@layout/settings_row_switch"/>
 

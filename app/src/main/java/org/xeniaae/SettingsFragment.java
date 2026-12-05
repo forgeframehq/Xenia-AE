@@ -57,6 +57,8 @@ public class SettingsFragment extends Fragment {
 
         setupClickRow(view, R.id.row_custom_driver, getString(R.string.settings_custom_driver),
                 currentDriverLabel(), v -> showDriverPicker(view));
+        setupClickRow(view, R.id.row_turnip_mode, "Turnip rendering mode",
+                currentTurnipModeLabel(), v -> showTurnipModePicker(view));
 
         final boolean vsyncOn = readGlobalBool("GPU|vsync", true);
         setupSwitchRow(view, R.id.row_frame_rate, getString(R.string.settings_frame_rate),
@@ -218,7 +220,9 @@ public class SettingsFragment extends Fragment {
             {"GPU|draw_resolution_scale_x", "1", "1", "2"},
             {"GPU|draw_resolution_scale_y", "1", "1", "2"},
             {"GPU|anisotropic_override", "0", "-1", "5"},
-            {"GPU|occlusion_query", "fake", "fast", "fast"},
+            // Not "fake" for Low: games that cull with these queries (Red Dead
+        // Redemption) then draw every object, twice the work.
+        {"GPU|occlusion_query", "fast", "fast", "fast"},
             {"GPU|readback_resolve", "none", "none", "none"},
             {"GPU|async_shader_compilation", "true", "true", "true"},
             {"Display|postprocess_antialiasing", "none", "none", "fxaa_extreme"},
@@ -263,6 +267,42 @@ public class SettingsFragment extends Fragment {
             android.widget.Toast.makeText(requireContext(), "Couldn't save the preset: " + e,
                     android.widget.Toast.LENGTH_LONG).show();
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // How the Turnip driver renders (passed to it as TU_DEBUG). Only has an
+    // effect when a Turnip custom driver is selected.
+    // ---------------------------------------------------------------------
+
+    private static final String[] TURNIP_MODE_VALUES = {"", "sysmem", "gmem"};
+    private static final String[] TURNIP_MODE_NAMES = {"Automatic", "Direct", "Tiled"};
+    private static final String[] TURNIP_MODE_HINTS = {
+            "Automatic  \u2014  the driver decides for every pass (default).",
+            "Direct  \u2014  draws straight to memory. Can be much faster in games that switch "
+                    + "render targets hundreds of times a frame.",
+            "Tiled  \u2014  always uses the chip's fast tile memory. Best for a few heavy passes."};
+
+    private String currentTurnipModeLabel() {
+        String val = readGlobalString("Vulkan|turnip_debug");
+        if (val == null) val = "";
+        for (int i = 0; i < TURNIP_MODE_VALUES.length; i++) {
+            if (TURNIP_MODE_VALUES[i].equals(val)) return TURNIP_MODE_NAMES[i] + " (Turnip driver only)";
+        }
+        return val;
+    }
+
+    private void showTurnipModePicker(View root) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Turnip rendering mode")
+                .setItems(TURNIP_MODE_HINTS, (dialog, which) -> {
+                    writeGlobalString("Vulkan|turnip_debug", TURNIP_MODE_VALUES[which]);
+                    setRowSubtitle(root, R.id.row_turnip_mode,
+                            TURNIP_MODE_NAMES[which] + " (Turnip driver only)");
+                    android.widget.Toast.makeText(requireContext(),
+                            TURNIP_MODE_NAMES[which] + " set. It takes effect the next time a game starts.",
+                            android.widget.Toast.LENGTH_LONG).show();
+                })
+                .show();
     }
 
     // Community Turnip builds for Adreno GPUs, published as adrenotools zips.
