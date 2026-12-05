@@ -4,6 +4,30 @@ Format: `[YYYY-MM-DD HH:MM] — Title`
 Each entry records: What changed, Why, and the test result.
 
 ---
+## [2026-12-05] — Xenia Grok rebrand + Odin 2 / Adreno improvements
+
+### What
+- Rebranded the app from "Xenia AE" to **Xenia Grok**.
+- Bumped version to 0.3.0-grok (versionCode 3).
+- Expanded README with device-specific guidance for AYN Odin 2 (Snapdragon 8 Gen 2 / Adreno 740), Turnip driver recommendations, and practical tips drawn from other active Android ports (especially Xendroid+).
+- Clarified experimental status and known remaining issues.
+
+### Why
+Make the improved build clearly identifiable, and give Odin 2 / high-end Adreno users better starting guidance. Incorporates useful practices from more mature Android Xbox 360 ports (custom driver emphasis, per-game awareness, performance-oriented defaults) without a full core rewrite.
+
+### Files changed
+| File | Change |
+|------|--------|
+| `app/src/main/res/values/strings.xml` | app_name → "Xenia Grok" |
+| `app/build.gradle` | versionName "0.3.0-grok", versionCode 3 |
+| `README.md` | Full rewrite with branding, Odin 2 tips, credits |
+
+### Test result
+- Build: pending (CI or local `./gradlew assembleDebug`)
+- Naming: verified in strings and version
+- Notes: Remaining open issues from earlier changelog (NFS Carbon level load, Halo 3 deeper model corruption, audio cutouts, incomplete tessellation) are unchanged in this pass. Further core-level work is planned.
+
+---
 
 ## [2026-07-03 ~current] — Phase 1: Project creation from aX360e + advertisement removal
 
