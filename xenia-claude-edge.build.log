@@ -30,9 +30,9 @@ Installing NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/ndk/27
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
-> Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
+> Task :app:mergeDebugResources
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
@@ -72,9 +72,9 @@ Daemon will be stopped at the end of the build
 > Task :app:mergeDebugAssets
 > Task :app:processDebugJavaRes NO-SOURCE
 > Task :app:compressDebugAssets
+> Task :app:mergeDebugJavaResource
 > Task :app:desugarDebugFileDependencies
 > Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugJavaResource
 > Task :app:dexBuilderDebug
 > Task :app:mergeLibDexDebug
 > Task :app:mergeProjectDexDebug
@@ -104,148 +104,3 @@ C/C++:   Building to source folder is not recommended.  Cpack will be unable to
 C/C++:   generate source package.
 
 > Task :app:buildCMakeDebug[arm64-v8a]
-C/C++: ninja: Entering directory `/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a'
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_android_input_driver.cpp:116:33: warning: 236 enumeration values not handled in switch: 'kNone', 'kLButton', 'kRButton'... [-Wswitch]
-C/C++:   116 |                         switch (ks.id) {
-C/C++:       |                                 ^~~~~
-C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_system.cpp:11:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:39:8: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    39 |   bool Initialize();
-C/C++:       |        ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
-C/C++:    30 |   virtual bool Initialize() = 0;
-C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_system.cpp:11:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:44:8: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    44 |   void Shutdown();
-C/C++:       |        ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
-C/C++:    31 |   virtual void Shutdown() = 0;
-C/C++:       |                ^
-C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    30 |                 bool Initialize();
-C/C++:       |                      ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
-C/C++:    30 |   virtual bool Initialize() = 0;
-C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    35 |                 void Shutdown();
-C/C++:       |                      ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
-C/C++:    31 |   virtual void Shutdown() = 0;
-C/C++:       |                ^
-C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.cpp:9:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:39:8: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    39 |   bool Initialize();
-C/C++:       |        ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
-C/C++:    30 |   virtual bool Initialize() = 0;
-C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.cpp:9:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:44:8: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    44 |   void Shutdown();
-C/C++:       |        ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
-C/C++:    31 |   virtual void Shutdown() = 0;
-C/C++:       |                ^
-C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/emulator_ax360e.cpp:3:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.h:6:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-C/C++:   163 |       switch (get_type(id)) {
-C/C++:       |               ^~~~~~~~~~~~
-C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    30 |                 bool Initialize();
-C/C++:       |                      ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
-C/C++:    30 |   virtual bool Initialize() = 0;
-C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    35 |                 void Shutdown();
-C/C++:       |                      ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
-C/C++:    31 |   virtual void Shutdown() = 0;
-C/C++:       |                ^
-C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.cpp:33:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-C/C++:   163 |       switch (get_type(id)) {
-C/C++:       |               ^~~~~~~~~~~~
-C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_profile_jni.cpp:23:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/profile_manager.h:21:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_profile.h:20:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_property.h:15:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-C/C++:   163 |       switch (get_type(id)) {
-C/C++:       |               ^~~~~~~~~~~~
-C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/profile_dialogs.cc:10:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-C/C++:   163 |       switch (get_type(id)) {
-C/C++:       |               ^~~~~~~~~~~~
-C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/console_settings_dialog.cc:9:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-C/C++:   163 |       switch (get_type(id)) {
-C/C++:       |               ^~~~~~~~~~~~
-C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/content_list_dialog.cc:13:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-C/C++:   163 |       switch (get_type(id)) {
-C/C++:       |               ^~~~~~~~~~~~
-C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.cc:10:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-C/C++:   163 |       switch (get_type(id)) {
-C/C++:       |               ^~~~~~~~~~~~
-C/C++: 1 warning generated.
