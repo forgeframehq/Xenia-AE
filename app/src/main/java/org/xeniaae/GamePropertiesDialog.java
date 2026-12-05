@@ -46,7 +46,7 @@ public class GamePropertiesDialog extends DialogFragment {
         final String[] options = {
                 "Game Details",
                 "Launch Game",
-                getString(R.string.precache_shaders),
+                getString(R.string.game_patches),
                 "Set Custom Box Art",
                 "Clear Box Art",
                 "Create Shortcut",
@@ -80,9 +80,8 @@ public class GamePropertiesDialog extends DialogFragment {
                         activity, game.uri, game.title, game.titleId));
                 break;
 
-            case 2: // Pre-cache Shaders
-                activity.startActivity(EmulatorActivity.createPrecacheIntent(
-                        activity, game.uri, game.title));
+            case 2: // Game Patches (bundled community patches, off by default)
+                showGamePatches(activity, game);
                 break;
 
             case 3: // Set Custom Box Art
@@ -110,7 +109,13 @@ public class GamePropertiesDialog extends DialogFragment {
                             Toast.LENGTH_SHORT).show();
                     break;
                 }
-                File config_file = Application.ensure_game_config_file(title_id);
+                // Per-game config the aX360e 1.21 way: a full copy of the global
+                // config that the game is then launched with.
+                File config_file = Application.get_custom_config(title_id);
+                if (!config_file.exists()) {
+                    config_file.getParentFile().mkdirs();
+                    Utils.copy_file(Application.get_global_config_file(), config_file);
+                }
                 Intent settings_intent = new Intent(activity, EmulatorSettings.class);
                 settings_intent.putExtra(EmulatorSettings.EXTRA_CONFIG_PATH, config_file.getAbsolutePath());
                 settings_intent.putExtra(EmulatorSettings.EXTRA_GAME_TITLE, game.title);
@@ -130,6 +135,38 @@ public class GamePropertiesDialog extends DialogFragment {
                         .show();
                 break;
         }
+    }
+
+    private void showGamePatches(MainActivity activity, MainActivity.GameEntry game) {
+        final String title_id = game.titleId != null
+                ? game.titleId : GameScanner.peekTitleId(activity, Uri.parse(game.uri));
+        final Emulator.PatchManager.PatchContext patchContext = title_id == null
+                ? null : Emulator.PatchManager.getPatchContextForGame(title_id);
+        if (patchContext == null) {
+            Toast.makeText(activity, R.string.patches_no_match, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final String[] names = new String[patchContext.patches.size()];
+        final boolean[] checked = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = patchContext.patches.get(i).name;
+            checked[i] = patchContext.patches.get(i).isEnabled;
+        }
+
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(game.title)
+                .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.apply, (d, w) -> {
+                    for (int i = 0; i < checked.length; i++) {
+                        Emulator.PatchManager.updatePatchStatus(
+                                patchContext, patchContext.patches.get(i), checked[i]);
+                    }
+                    Emulator.PatchManager.savePatchFile(patchContext);
+                    Toast.makeText(activity, R.string.patch_settings_saved, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void createShortcut(MainActivity activity, MainActivity.GameEntry game) {

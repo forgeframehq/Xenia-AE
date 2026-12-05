@@ -47,8 +47,11 @@ public class SettingsFragment extends Fragment {
         setupClickRow(view, R.id.row_refresh_list, getString(R.string.settings_refresh_game_list), null,
                 v -> ((MainActivity) requireActivity()).refreshGameList());
 
-        setupClickRow(view, R.id.row_resolution, getString(R.string.settings_resolution),
-                currentResolutionLabel(), v -> showResolutionPicker(view));
+        // Resolution, language and region are console-wide settings in the
+        // aX360e 1.21 engine, edited on its Xbox Settings screen (with profiles).
+        setupClickRow(view, R.id.row_resolution, getString(R.string.xbox_settings),
+                getString(R.string.xbox_settings_console_hint),
+                v -> startActivity(new Intent(requireContext(), XboxSettings.class)));
 
         setupClickRow(view, R.id.row_custom_driver, getString(R.string.settings_custom_driver),
                 currentDriverLabel(), v -> showDriverPicker(view));
@@ -62,8 +65,8 @@ public class SettingsFragment extends Fragment {
         final SharedPrefsHelper prefs = new SharedPrefsHelper(requireContext());
         setupSwitchRow(view, R.id.row_overlay, getString(R.string.settings_overlay),
                 getString(R.string.settings_overlay_subtitle),
-                prefs.getBoolean("show_status_overlay", false),
-                prefs::putBoolean_showStatusOverlay);
+                readGlobalBool("UI|show_fps_overlay", false),
+                checked -> writeGlobalBool("UI|show_fps_overlay", checked));
 
         setupSwitchRow(view, R.id.row_audio, getString(R.string.settings_audio_driver), null,
                 !readGlobalBool("APU|mute", false),

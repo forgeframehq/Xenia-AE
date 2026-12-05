@@ -57,6 +57,12 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         intent.putExtra(EXTRA_GAME_URI,gameUri);
         intent.putExtra(EXTRA_GAME_TITLE,gameTitle);
         intent.putExtra(EXTRA_GAME_TITLE_ID,titleId);
+        // Launch with the game's own config when one has been created.
+        if(titleId!=null){
+            java.io.File custom_config=Application.get_custom_config(titleId);
+            if(custom_config.exists())
+                intent.putExtra(EXTRA_CONFIG_PATH,custom_config.getAbsolutePath());
+        }
         return intent;
     }
 
