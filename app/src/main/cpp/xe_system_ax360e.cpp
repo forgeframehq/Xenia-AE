@@ -9,6 +9,8 @@
 
 #include <string>
 
+#include <sys/system_properties.h>
+
 #include "xenia/base/system.h"
 
 namespace xe {
@@ -22,4 +24,22 @@ namespace xe {
     bool SetProcessPriorityClass(const uint32_t priority_class) { return true; }
 
     bool IsUseNexusForGameBarEnabled() { return false; }
+
+    // Used by the core's crash report.
+    std::string GetPlatformDescription() {
+        char release[PROP_VALUE_MAX] = {0};
+        char model[PROP_VALUE_MAX] = {0};
+        __system_property_get("ro.build.version.release", release);
+        __system_property_get("ro.product.model", model);
+        std::string description = "Android";
+        if (release[0]) {
+            description += " ";
+            description += release;
+        }
+        if (model[0]) {
+            description += ", ";
+            description += model;
+        }
+        return description + ", arm64";
+    }
 }
