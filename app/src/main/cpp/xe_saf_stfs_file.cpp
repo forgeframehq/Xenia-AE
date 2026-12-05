@@ -8,6 +8,10 @@
  */
 #include "xe_saf_stfs_file.h"
 #include "xe_saf_stfs_entry.h"
+#include <algorithm>
+#include <cerrno>
+#include <limits>
+#include <unistd.h>
 namespace xe {
     namespace vfs {
 
@@ -22,43 +26,54 @@ namespace xe {
         X_STATUS SAF_StfsFile::ReadSync(std::span<uint8_t> buffer,
                                              size_t byte_offset,
                                              size_t* out_bytes_read) {
+            *out_bytes_read = 0;
+            if (buffer.empty()) {
+                return X_STATUS_SUCCESS;
+            }
             if (byte_offset >= entry_->size()) {
                 return X_STATUS_END_OF_FILE;
             }
 
-            size_t src_offset = 0;
-            uint8_t* p = reinterpret_cast<uint8_t*>(buffer.data());
-            size_t remaining_length =
-                    std::min(buffer.size(), entry_->size() - byte_offset);
-
-            *out_bytes_read = 0;
-            for (size_t i = 0; i < entry_->block_list().size(); i++) {
-                auto& record = entry_->block_list()[i];
-                if (src_offset + record.length <= byte_offset) {
-                    // Doesn't begin in this region. Skip it.
-                    src_offset += record.length;
+            size_t skip = byte_offset;
+            size_t remaining = std::min(buffer.size(), entry_->size() - byte_offset);
+            for (const auto& record : entry_->block_list()) {
+                if (skip >= record.length) {
+                    skip -= record.length;
                     continue;
                 }
+                auto file = entry_->files()->find(record.file);
+                if (file == entry_->files()->end()) {
+                    return X_STATUS_UNSUCCESSFUL;
+                }
 
-                size_t read_offset =
-                        (byte_offset > src_offset) ? byte_offset - src_offset : 0;
-                size_t read_length =
-                        std::min(record.length - read_offset, remaining_length);
-
-                auto& file = entry_->files()->at(record.file);
-                lseek(file, record.offset + read_offset, SEEK_SET);
-                auto num_read = read(file, p, read_length);
-
-                *out_bytes_read += num_read;
-                p += num_read;
-                src_offset += record.length;
-                remaining_length -= read_length;
-                if (remaining_length == 0) {
-                    break;
+                size_t offset = skip;
+                size_t length = std::min(record.length - offset, remaining);
+                skip = 0;
+                while (length != 0) {
+                    if (record.offset > std::numeric_limits<off_t>::max() ||
+                        offset > static_cast<size_t>(std::numeric_limits<off_t>::max()) - record.offset) {
+                        return X_STATUS_UNSUCCESSFUL;
+                    }
+                    // Shared package descriptors must not use a shared seek cursor.
+                    ssize_t count = pread(file->second, buffer.data() + *out_bytes_read,
+                                          length, static_cast<off_t>(record.offset + offset));
+                    if (count < 0 && errno == EINTR) {
+                        continue;
+                    }
+                    if (count <= 0) {
+                        return X_STATUS_UNSUCCESSFUL;
+                    }
+                    const size_t n = static_cast<size_t>(count);
+                    *out_bytes_read += n;
+                    offset += n;
+                    length -= n;
+                    remaining -= n;
+                }
+                if (remaining == 0) {
+                    return X_STATUS_SUCCESS;
                 }
             }
-
-            return X_STATUS_SUCCESS;
+            return X_STATUS_UNSUCCESSFUL;
         }
 
     }  // namespace vfs
