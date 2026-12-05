@@ -202,32 +202,77 @@ public class MainActivity extends AppCompatActivity implements GamePropertiesDia
             new Thread(this::repairLibrary).start();
         }
 
-        final MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-
         final ViewPager2 pager = findViewById(R.id.pager);
-        final TabLayout tabs = findViewById(R.id.tabs);
-
         pager.setAdapter(new PagerAdapter(this));
-        new TabLayoutMediator(tabs, pager, (tab, position) -> {
-            switch (position) {
-                case 0: tab.setText(R.string.tab_profiles); break;
-                case 1: tab.setText(R.string.tab_games); break;
-                case 2: tab.setText(R.string.tab_settings); break;
-            }
-        }).attach();
+        // Pages change from the nav rail only, so the game row can scroll sideways.
+        pager.setUserInputEnabled(false);
+        pager.setOffscreenPageLimit(2);
         pager.setCurrentItem(TAB_GAMES, false);
 
-        final FloatingActionButton fab = findViewById(R.id.fab_add_games);
-        fab.setOnClickListener(v -> showAddDialog());
-        fab.setVisibility(View.VISIBLE);
+        // "XFORGE" white + "360" green wordmark.
+        final android.text.SpannableString mark = new android.text.SpannableString("XFORGE360");
+        mark.setSpan(new android.text.style.ForegroundColorSpan(0xFF6BE034), 6, 9,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ((android.widget.TextView) findViewById(R.id.text_wordmark)).setText(mark);
+
+        final View navLibrary = findViewById(R.id.nav_library);
+        final View navProfiles = findViewById(R.id.nav_profiles);
+        final View navSettings = findViewById(R.id.nav_settings);
+        navLibrary.setOnClickListener(v -> pager.setCurrentItem(TAB_GAMES, false));
+        navProfiles.setOnClickListener(v -> pager.setCurrentItem(TAB_PROFILES, false));
+        navSettings.setOnClickListener(v -> pager.setCurrentItem(TAB_SETTINGS, false));
+        findViewById(R.id.nav_about).setOnClickListener(
+                v -> startActivity(new Intent(this, AboutActivity.class)));
+        findViewById(R.id.nav_add).setOnClickListener(v -> showAddDialog());
+        findViewById(R.id.btn_add).setOnClickListener(v -> showAddDialog());
+        findViewById(R.id.btn_settings).setOnClickListener(
+                v -> pager.setCurrentItem(TAB_SETTINGS, false));
+        navLibrary.setSelected(true);
 
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
-                fab.setVisibility(position == TAB_GAMES ? View.VISIBLE : View.GONE);
+                navLibrary.setSelected(position == TAB_GAMES);
+                navProfiles.setSelected(position == TAB_PROFILES);
+                navSettings.setSelected(position == TAB_SETTINGS);
             }
         });
+
+        final android.widget.EditText search = findViewById(R.id.edit_search);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                final String text = e.toString();
+                if (!text.isEmpty()) pager.setCurrentItem(TAB_GAMES, false);
+                getSupportFragmentManager().getFragments().forEach(f -> {
+                    if (f instanceof GameGridFragment) ((GameGridFragment) f).setFilter(text);
+                });
+            }
+        });
+
+        final String gpu = Application.gpu_device_name_vk;
+        ((android.widget.TextView) findViewById(R.id.text_status)).setText(
+                "\u2714  Core: aX360e 1.21 + Edge fixes (ARM64)   |   Vulkan"
+                        + (gpu != null && !gpu.isEmpty() ? ": " + gpu : ""));
+
+        // Coloured controller hints: A green, X blue, B red.
+        final android.text.SpannableStringBuilder hints = new android.text.SpannableStringBuilder();
+        final String[][] hint_items = {{"\u24B6", " Play    "}, {"\u24CD", " Options    "}, {"\u24B7", " Back"}};
+        final int[] hint_colors = {0xFF6BE034, 0xFF4DA3FF, 0xFFFF5A52};
+        for (int h = 0; h < hint_items.length; h++) {
+            final int start = hints.length();
+            hints.append(hint_items[h][0]);
+            hints.setSpan(new android.text.style.ForegroundColorSpan(hint_colors[h]),
+                    start, hints.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            hints.setSpan(new android.text.style.RelativeSizeSpan(1.5f),
+                    start, hints.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            hints.append(hint_items[h][1]);
+        }
+        ((android.widget.TextView) findViewById(R.id.text_hints)).setText(hints);
     }
 
     /** Persists a folder tree URI so future launches remember it was imported. */
