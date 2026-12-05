@@ -1,0 +1,532 @@
+=== ninja -k 0 in app/.cxx/Debug/2x4c5d6x/arm64-v8a
+ninja: Entering directory `app/.cxx/Debug/2x4c5d6x/arm64-v8a'
+ninja: warning: build log version is too old; starting over
+[303/718] Compiling SPIR-V shaders for xenia-ui-vulkan...
+FAILED: xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/.. -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader.cc.o -MF xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader.cc.o.d -o xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_rb.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/.. -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_rb.cc.o -MF xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_rb.cc.o.d -o xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_rb.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_rb.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_rb.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/.. -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator.cc.o -MF xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator.cc.o.d -o xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_fetch.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/.. -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_fetch.cc.o -MF xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_fetch.cc.o.d -o xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_fetch.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_fetch.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_fetch.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_alu.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/.. -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_alu.cc.o -MF xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_alu.cc.o.d -o xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_alu.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_alu.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_alu.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_memexport.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/.. -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_memexport.cc.o -MF xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_memexport.cc.o.d -o xenia-canary/src/xenia/gpu/CMakeFiles/xenia-gpu.dir/spirv_shader_translator_memexport.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_memexport.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator_memexport.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/linked_type_descriptor_set_allocator.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/linked_type_descriptor_set_allocator.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/linked_type_descriptor_set_allocator.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/linked_type_descriptor_set_allocator.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/linked_type_descriptor_set_allocator.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/linked_type_descriptor_set_allocator.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/linked_type_descriptor_set_allocator.h:21:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/single_layout_descriptor_set_pool.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/single_layout_descriptor_set_pool.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/single_layout_descriptor_set_pool.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/single_layout_descriptor_set_pool.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/single_layout_descriptor_set_pool.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/single_layout_descriptor_set_pool.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/single_layout_descriptor_set_pool.h:18:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_gpu_completion_timeline.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_gpu_completion_timeline.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_gpu_completion_timeline.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_gpu_completion_timeline.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_gpu_completion_timeline.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_gpu_completion_timeline.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_gpu_completion_timeline.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_device.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_device.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_device.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_device.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/ui_samplers.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/ui_samplers.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/ui_samplers.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/ui_samplers.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_mem_alloc.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_mem_alloc.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_mem_alloc.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_mem_alloc.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_mem_alloc.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_mem_alloc.cc:12:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_mem_alloc.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_immediate_drawer.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_immediate_drawer.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_immediate_drawer.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_immediate_drawer.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_immediate_drawer.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_immediate_drawer.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_immediate_drawer.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_presenter.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_presenter.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_presenter.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_presenter.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_presenter.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_presenter.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_presenter.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_upload_buffer_pool.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_upload_buffer_pool.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_upload_buffer_pool.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_upload_buffer_pool.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_upload_buffer_pool.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_upload_buffer_pool.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_upload_buffer_pool.h:14:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_instance.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_instance.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_instance.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_instance.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_instance.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_instance.cc:21:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_presenter.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_util.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_util.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_util.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_util.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_util.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_util.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_util.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_provider.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_provider.cc.o -MF xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_provider.cc.o.d -o xenia-canary/src/xenia/ui/vulkan/CMakeFiles/xenia-ui-vulkan.dir/vulkan_provider.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_provider.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_provider.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_provider.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:68:5: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
+   68 |     };
+      |     ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:116:5: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
+  116 |     };
+      |     ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:106:5: warning: 'snprintf' will always be truncated; specified size is 3, but format string expands to at least 4 [-Wformat-truncation]
+  106 |     snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03u", TargetId++);
+      |     ^
+3 warnings generated.
+[518/718] Compiling SPIR-V shaders for xenia-gpu-vulkan...
+FAILED: xenia-canary/src/xenia/gpu/null/CMakeFiles/xenia-gpu-null.dir/null_graphics_system.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/null/CMakeFiles/xenia-gpu-null.dir/null_graphics_system.cc.o -MF xenia-canary/src/xenia/gpu/null/CMakeFiles/xenia-gpu-null.dir/null_graphics_system.cc.o.d -o xenia-canary/src/xenia/gpu/null/CMakeFiles/xenia-gpu-null.dir/null_graphics_system.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/null/null_graphics_system.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/null/null_graphics_system.cc:14:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_provider.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/ui_samplers.h:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/deferred_command_buffer.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/deferred_command_buffer.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/deferred_command_buffer.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/deferred_command_buffer.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/deferred_command_buffer.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/deferred_command_buffer.cc:18:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_command_processor.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_command_processor.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_command_processor.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_command_processor.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_command_processor.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_command_processor.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_command_processor.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_command_processor.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_pipeline_cache.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_pipeline_cache.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_pipeline_cache.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_pipeline_cache.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_pipeline_cache.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_pipeline_cache.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_pipeline_cache.h:37:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_graphics_system.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_graphics_system.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_graphics_system.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_graphics_system.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_graphics_system.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_graphics_system.cc:12:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_command_processor.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_query_pool.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_query_pool.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_query_pool.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_query_pool.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_query_pool.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_query_pool.cc:16:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_primitive_processor.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_primitive_processor.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_primitive_processor.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_primitive_processor.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_primitive_processor.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_primitive_processor.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_primitive_processor.h:18:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_upload_buffer_pool.h:14:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shader.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shader.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shader.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shader.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shader.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shader.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shader.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_render_target_cache.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_render_target_cache.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_render_target_cache.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_render_target_cache.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_render_target_cache.h:23:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shared_memory.h:21:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_upload_buffer_pool.h:14:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shared_memory.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shared_memory.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shared_memory.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_shared_memory.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shared_memory.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shared_memory.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shared_memory.h:21:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_upload_buffer_pool.h:14:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+FAILED: xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_texture_cache.cc.o 
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DDEBUG -DIMGUI_DISABLE_DEFAULT_FONT -DIMGUI_USE_STB_SPRINTF -DUSE_CPP17 -DVULKAN_HPP_NO_TO_STRING -DXE_OPTION_PROFILING=0 -DXE_OPTION_PROFILING_UI=0 -D_LIB -D_NO_DEBUG_HEAP=1 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/.cxx/Debug/2x4c5d6x/arm64-v8a -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/Vulkan-Headers/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -isystem /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -Wno-switch -Wno-attributes -Wno-deprecated-register -Wno-deprecated-volatile -Wno-deprecated-enum-enum-conversion -Werror -std=gnu++20 -MD -MT xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_texture_cache.cc.o -MF xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_texture_cache.cc.o.d -o xenia-canary/src/xenia/gpu/vulkan/CMakeFiles/xenia-gpu-vulkan.dir/vulkan_texture_cache.cc.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_texture_cache.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_texture_cache.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/vulkan/vulkan_shader.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/gpu/spirv_shader_translator.h:24:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/vulkan_device.h:226:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:49:23: error: duplicate member 'vkCreatePipelineCache'
+   49 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/ui/vulkan/functions/device_1_0.inc:46:23: note: previous declaration is here
+   46 | XE_UI_VULKAN_FUNCTION(vkCreatePipelineCache)
+      |                       ^
+1 error generated.
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:109:5: warning: missing field 'id' initializer [-Wmissing-field-initializers]
+  109 |     };
+      |     ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:145:5: warning: missing field 'va_len' initializer [-Wmissing-field-initializers]
+  145 |     };
+      |     ^
+2 warnings generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.cpp:9:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:39:8: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   39 |   bool Initialize();
+      |        ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
+   30 |   virtual bool Initialize() = 0;
+      |                ^
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.cpp:9:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:44:8: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   44 |   void Shutdown();
+      |        ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
+   31 |   virtual void Shutdown() = 0;
+      |                ^
+2 warnings generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_system.cpp:11:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:39:8: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   39 |   bool Initialize();
+      |        ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
+   30 |   virtual bool Initialize() = 0;
+      |                ^
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_system.cpp:11:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:44:8: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   44 |   void Shutdown();
+      |        ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
+   31 |   virtual void Shutdown() = 0;
+      |                ^
+2 warnings generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   30 |                 bool Initialize();
+      |                      ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
+   30 |   virtual bool Initialize() = 0;
+      |                ^
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   35 |                 void Shutdown();
+      |                      ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
+   31 |   virtual void Shutdown() = 0;
+      |                ^
+2 warnings generated.
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_android_input_driver.cpp:116:33: warning: 236 enumeration values not handled in switch: 'kNone', 'kLButton', 'kRButton'... [-Wswitch]
+  116 |                         switch (ks.id) {
+      |                                 ^~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   30 |                 bool Initialize();
+      |                      ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
+   30 |   virtual bool Initialize() = 0;
+      |                ^
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+   35 |                 void Shutdown();
+      |                      ^
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
+   31 |   virtual void Shutdown() = 0;
+      |                ^
+2 warnings generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/emulator_ax360e.cpp:3:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.h:6:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.cpp:33:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_profile_jni.cpp:23:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/profile_manager.h:21:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_profile.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_property.h:15:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/profile_dialogs.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/console_settings_dialog.cc:9:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/content_list_dialog.cc:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.cc:10:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+ninja: build stopped: cannot make progress due to previous errors.
