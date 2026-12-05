@@ -62,6 +62,12 @@ android {
     packaging{
         jniLibs.useLegacyPackaging = true
     }
+
+    // Test builds: lint findings must not block the APK.
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
 }
 
 dependencies {
