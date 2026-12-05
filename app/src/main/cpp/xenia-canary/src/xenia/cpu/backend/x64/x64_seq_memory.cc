@@ -354,31 +354,58 @@ struct LVR_V128 : Sequence<LVR_V128, I<OPCODE_LVR, V128Op, I64Op>> {
 };
 EMITTER_OPCODE_TABLE(OPCODE_LVR, LVR_V128);
 
+// Stores ecx bytes from xmm0 to [rax] without touching adjacent bytes.
+static void EmitPartialVectorStore(X64Emitter& e) {
+  Xbyak::Label skip_8, skip_4, skip_2, done;
+
+  e.vmovq(e.r8, e.xmm0);
+  e.test(e.ecx, 8);
+  e.jz(skip_8);
+  e.mov(e.qword[e.rax], e.r8);
+  e.add(e.rax, 8);
+  e.vpextrq(e.r8, e.xmm0, 1);
+  e.L(skip_8);
+
+  e.test(e.ecx, 4);
+  e.jz(skip_4);
+  e.mov(e.dword[e.rax], e.r8d);
+  e.add(e.rax, 4);
+  e.shr(e.r8, 32);
+  e.L(skip_4);
+
+  e.test(e.ecx, 2);
+  e.jz(skip_2);
+  e.mov(e.word[e.rax], e.r8w);
+  e.add(e.rax, 2);
+  e.shr(e.r8, 16);
+  e.L(skip_2);
+
+  e.test(e.ecx, 1);
+  e.jz(done);
+  e.mov(e.byte[e.rax], e.r8b);
+  e.L(done);
+}
+
 struct STVL_V128 : Sequence<STVL_V128, I<OPCODE_STVL, VoidOp, I64Op, V128Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
-    e.mov(e.ecx, 15);
-    e.mov(e.edx, e.ecx);
     e.lea(e.rax, e.ptr[ComputeMemoryAddress(e, i.src1)]);
+    e.mov(e.ecx, 15);
     e.and_(e.ecx, e.eax);
-    e.vmovd(e.xmm0, e.ecx);
-    e.not_(e.rdx);
-    e.and_(e.rax, e.rdx);
-    e.vmovdqa(e.xmm1, e.GetXmmConstPtr(XMMSTVLShuffle));
-    if (e.IsFeatureEnabled(kX64EmitAVX2)) {
-      e.vpbroadcastb(e.xmm3, e.xmm0);
-    } else {
-      e.vpshufb(e.xmm3, e.xmm0, e.GetXmmConstPtr(XMMZero));
-    }
-    e.vpsubb(e.xmm0, e.xmm1, e.xmm3);
-    e.vpxor(e.xmm1, e.xmm0,
-            e.GetXmmConstPtr(XMMSwapWordMask));  // xmm1 from now on will be our
-                                                 // selector for blend/shuffle
 
     Xmm src2 = GetInputRegOrConstant(e, i.src2, e.xmm0);
+    e.vpshufb(e.xmm0, src2, e.GetXmmConstPtr(XMMLVLShuffle));
 
-    e.vpshufb(e.xmm2, src2, e.xmm1);
-    e.vpblendvb(e.xmm3, e.xmm2, e.ptr[e.rax], e.xmm1);
-    e.vmovdqa(e.ptr[e.rax], e.xmm3);
+    Xbyak::Label partial, done;
+    e.test(e.ecx, e.ecx);
+    e.jnz(partial);
+    e.vmovdqa(e.ptr[e.rax], e.xmm0);
+    e.jmp(done);
+
+    e.L(partial);
+    e.neg(e.ecx);
+    e.add(e.ecx, 16);
+    EmitPartialVectorStore(e);
+    e.L(done);
   }
 };
 EMITTER_OPCODE_TABLE(OPCODE_STVL, STVL_V128);
@@ -387,36 +414,40 @@ struct STVR_V128 : Sequence<STVR_V128, I<OPCODE_STVR, VoidOp, I64Op, V128Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
     Xbyak::Label skipper{};
     e.mov(e.ecx, 15);
-    e.mov(e.edx, e.ecx);
     e.lea(e.rax, e.ptr[ComputeMemoryAddress(e, i.src1)]);
     e.and_(e.ecx, e.eax);
-    e.jz(skipper);
-    e.vmovd(e.xmm0, e.ecx);
-    e.not_(e.rdx);
-    e.and_(e.rax, e.rdx);
-    e.vmovdqa(e.xmm1, e.GetXmmConstPtr(XMMSTVLShuffle));
-    // todo: maybe a table lookup might be a better idea for getting the
-    // shuffle/blend
+    e.jz(skipper, X64Emitter::T_NEAR);
+    e.and_(e.rax, -16);
 
+    e.mov(e.edx, 16);
+    e.sub(e.edx, e.ecx);
+    e.vmovd(e.xmm1, e.edx);
     if (e.IsFeatureEnabled(kX64EmitAVX2)) {
-      e.vpbroadcastb(e.xmm3, e.xmm0);
+      e.vpbroadcastb(e.xmm1, e.xmm1);
     } else {
-      e.vpshufb(e.xmm3, e.xmm0, e.GetXmmConstPtr(XMMZero));
+      e.vpshufb(e.xmm1, e.xmm1, e.GetXmmConstPtr(XMMZero));
     }
-    e.vpsubb(e.xmm0, e.xmm1, e.xmm3);
-    e.vpxor(e.xmm1, e.xmm0,
-            e.GetXmmConstPtr(XMMSTVRSwapMask));  // xmm1 from now on will be our
-                                                 // selector for blend/shuffle
+    e.vpaddb(e.xmm1, e.xmm1, e.GetXmmConstPtr(XMMSTVLShuffle));
+    e.vpxor(e.xmm1, e.xmm1, e.GetXmmConstPtr(XMMSwapWordMask));
 
     Xmm src2 = GetInputRegOrConstant(e, i.src2, e.xmm0);
-
-    e.vpshufb(e.xmm2, src2, e.xmm1);
-    e.vpblendvb(e.xmm3, e.xmm2, e.ptr[e.rax], e.xmm1);
-    e.vmovdqa(e.ptr[e.rax], e.xmm3);
+    e.vpshufb(e.xmm0, src2, e.xmm1);
+    EmitPartialVectorStore(e);
     e.L(skipper);
   }
 };
 EMITTER_OPCODE_TABLE(OPCODE_STVR, STVR_V128);
+
+// Follows try_acquire_reservation_helper_, which leaves ZF clear if a stwcx.
+// had the granule claimed. The wait clobbers rax, so it recomputes the address.
+static void EmitAwaitClaimedGranule(X64Emitter& e, const I64Op& src) {
+  Xbyak::Label& unclaimed = e.NewCachedLabel();
+  e.jz(unclaimed, X64Emitter::T_NEAR);
+  e.mov(e.GetNativeParam(0).cvt32(), e.ecx);
+  e.CallNativeSafe(reinterpret_cast<void*>(X64Backend::AwaitReservation));
+  e.lea(e.rax, e.ptr[ComputeMemoryAddress(e, src)]);
+  e.L(unclaimed);
+}
 
 struct RESERVED_LOAD_INT32
     : Sequence<RESERVED_LOAD_INT32, I<OPCODE_RESERVED_LOAD, I32Op, I64Op>> {
@@ -429,8 +460,13 @@ struct RESERVED_LOAD_INT32
     // we will do a load first, but we'll need exclusive access once we do our
     // atomic op in the store
     e.prefetchw(e.ptr[e.rax]);
-    e.mov(e.ecx, i.src1.reg().cvt32());
+    if (i.src1.is_constant) {
+      e.mov(e.ecx, static_cast<uint32_t>(i.src1.constant()));
+    } else {
+      e.mov(e.ecx, i.src1.reg().cvt32());
+    }
     e.call(e.backend()->try_acquire_reservation_helper_);
+    EmitAwaitClaimedGranule(e, i.src1);
     e.mov(i.dest, e.dword[e.rax]);
 
     e.mov(
@@ -444,14 +480,19 @@ struct RESERVED_LOAD_INT64
   static void Emit(X64Emitter& e, const EmitArgType& i) {
     // try_acquire_reservation_helper_ doesnt spoil rax
     e.lea(e.rax, e.ptr[ComputeMemoryAddress(e, i.src1)]);
-    e.mov(e.ecx, i.src1.reg().cvt32());
+    if (i.src1.is_constant) {
+      e.mov(e.ecx, static_cast<uint32_t>(i.src1.constant()));
+    } else {
+      e.mov(e.ecx, i.src1.reg().cvt32());
+    }
     // begin acquiring exclusive access to the location
     // we will do a load first, but we'll need exclusive access once we do our
     // atomic op in the store
     e.prefetchw(e.ptr[e.rax]);
 
     e.call(e.backend()->try_acquire_reservation_helper_);
-    e.mov(i.dest, e.qword[ComputeMemoryAddress(e, i.src1)]);
+    EmitAwaitClaimedGranule(e, i.src1);
+    e.mov(i.dest, e.qword[e.rax]);
 
     e.mov(
         e.GetBackendCtxPtr(offsetof(X64BackendContext, cached_reserve_value_)),
@@ -468,13 +509,21 @@ struct RESERVED_STORE_INT32
     : Sequence<RESERVED_STORE_INT32,
                I<OPCODE_RESERVED_STORE, I8Op, I64Op, I32Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
-    // edx=guest addr
+    // ecx = guest addr
     // r9 = host addr
     // r8 = value
-    // if ZF is set and CF is set, we succeeded
-    e.mov(e.ecx, i.src1.reg().cvt32());
+    // if ZF is set, we succeeded
+    if (i.src1.is_constant) {
+      e.mov(e.ecx, static_cast<uint32_t>(i.src1.constant()));
+    } else {
+      e.mov(e.ecx, i.src1.reg().cvt32());
+    }
     e.lea(e.r9, e.ptr[ComputeMemoryAddress(e, i.src1)]);
-    e.mov(e.r8d, i.src2);
+    if (i.src2.is_constant) {
+      e.mov(e.r8d, static_cast<uint32_t>(i.src2.constant()));
+    } else {
+      e.mov(e.r8d, i.src2);
+    }
     e.call(e.backend()->reserved_store_32_helper);
     e.setz(i.dest);
   }
@@ -484,9 +533,17 @@ struct RESERVED_STORE_INT64
     : Sequence<RESERVED_STORE_INT64,
                I<OPCODE_RESERVED_STORE, I8Op, I64Op, I64Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
-    e.mov(e.ecx, i.src1.reg().cvt32());
+    if (i.src1.is_constant) {
+      e.mov(e.ecx, static_cast<uint32_t>(i.src1.constant()));
+    } else {
+      e.mov(e.ecx, i.src1.reg().cvt32());
+    }
     e.lea(e.r9, e.ptr[ComputeMemoryAddress(e, i.src1)]);
-    e.mov(e.r8, i.src2);
+    if (i.src2.is_constant) {
+      e.mov(e.r8, static_cast<uint64_t>(i.src2.constant()));
+    } else {
+      e.mov(e.r8, i.src2);
+    }
     e.call(e.backend()->reserved_store_64_helper);
     e.setz(i.dest);
   }
@@ -1168,11 +1225,12 @@ static T MMIOAwareLoad(void* _ctx, unsigned int guestaddr) {
       value = xe::byte_swap(value);
     }
   } else {
-    /*
-          was having issues, found by comparing the values used with exceptions
-          to these that we were reversed...
-    */
+    // The handlers return the value a byte-swapping load gives, as the
+    // exception path does for movbe, so a load without the swap reverses it.
     value = gaddr->read(nullptr, gaddr->callback_context, guestaddr);
+    if (!swap) {
+      value = xe::byte_swap(value);
+    }
   }
   return value;
 }
@@ -1208,10 +1266,10 @@ struct LOAD_OFFSET_I32
     : Sequence<LOAD_OFFSET_I32, I<OPCODE_LOAD_OFFSET, I32Op, I64Op, I64Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
     if (IsPossibleMMIOInstruction(e, i.instr)) {
-      void* addrptr = (void*)&MMIOAwareLoad<uint32_t, false>;
+      void* addrptr = reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, false>);
 
       if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-        addrptr = (void*)&MMIOAwareLoad<uint32_t, true>;
+        addrptr = reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, true>);
       }
       if (i.src1.is_constant) {
         e.mov(e.GetNativeParam(0).cvt32(), (uint32_t)i.src1.constant());
@@ -1247,9 +1305,10 @@ struct LOAD_OFFSET_I32
         e.cmp(e.eax, 0x7FFFFFFF);
         e.ja(normal_access, e.T_NEAR);
         // MMIO path
-        void* mmio_fn = (void*)&MMIOAwareLoad<uint32_t, false>;
+        void* mmio_fn =
+            reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, false>);
         if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-          mmio_fn = (void*)&MMIOAwareLoad<uint32_t, true>;
+          mmio_fn = reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, true>);
         }
         e.mov(e.GetNativeParam(0).cvt32(), e.eax);
         e.CallNativeSafe(mmio_fn);
@@ -1346,10 +1405,10 @@ struct STORE_OFFSET_I32
                I<OPCODE_STORE_OFFSET, VoidOp, I64Op, I64Op, I32Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
     if (IsPossibleMMIOInstruction(e, i.instr)) {
-      void* addrptr = (void*)&MMIOAwareStore<uint32_t, false>;
+      void* addrptr = reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, false>);
 
       if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-        addrptr = (void*)&MMIOAwareStore<uint32_t, true>;
+        addrptr = reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, true>);
       }
       if (i.src1.is_constant) {
         e.mov(e.GetNativeParam(0).cvt32(), i.src1.constant());
@@ -1388,9 +1447,10 @@ struct STORE_OFFSET_I32
         e.cmp(e.eax, 0x7FFFFFFF);
         e.ja(normal_access, e.T_NEAR);
         // MMIO path
-        void* mmio_fn = (void*)&MMIOAwareStore<uint32_t, false>;
+        void* mmio_fn =
+            reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, false>);
         if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-          mmio_fn = (void*)&MMIOAwareStore<uint32_t, true>;
+          mmio_fn = reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, true>);
         }
         e.mov(e.GetNativeParam(0).cvt32(), e.eax);
         if (i.src3.is_constant) {
@@ -1497,10 +1557,10 @@ struct LOAD_I16 : Sequence<LOAD_I16, I<OPCODE_LOAD, I16Op, I64Op>> {
 struct LOAD_I32 : Sequence<LOAD_I32, I<OPCODE_LOAD, I32Op, I64Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
     if (IsPossibleMMIOInstruction(e, i.instr)) {
-      void* addrptr = (void*)&MMIOAwareLoad<uint32_t, false>;
+      void* addrptr = reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, false>);
 
       if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-        addrptr = (void*)&MMIOAwareLoad<uint32_t, true>;
+        addrptr = reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, true>);
       }
       if (i.src1.is_constant) {
         e.mov(e.GetNativeParam(0).cvt32(), (uint32_t)i.src1.constant());
@@ -1525,9 +1585,10 @@ struct LOAD_I32 : Sequence<LOAD_I32, I<OPCODE_LOAD, I32Op, I64Op>> {
         e.cmp(e.eax, 0x7FFFFFFF);
         e.ja(normal_access, e.T_NEAR);
         // MMIO path
-        void* mmio_fn = (void*)&MMIOAwareLoad<uint32_t, false>;
+        void* mmio_fn =
+            reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, false>);
         if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-          mmio_fn = (void*)&MMIOAwareLoad<uint32_t, true>;
+          mmio_fn = reinterpret_cast<void*>(&MMIOAwareLoad<uint32_t, true>);
         }
         e.mov(e.GetNativeParam(0).cvt32(), e.eax);
         e.CallNativeSafe(mmio_fn);
@@ -1684,10 +1745,10 @@ struct STORE_I16 : Sequence<STORE_I16, I<OPCODE_STORE, VoidOp, I64Op, I16Op>> {
 struct STORE_I32 : Sequence<STORE_I32, I<OPCODE_STORE, VoidOp, I64Op, I32Op>> {
   static void Emit(X64Emitter& e, const EmitArgType& i) {
     if (IsPossibleMMIOInstruction(e, i.instr)) {
-      void* addrptr = (void*)&MMIOAwareStore<uint32_t, false>;
+      void* addrptr = reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, false>);
 
       if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-        addrptr = (void*)&MMIOAwareStore<uint32_t, true>;
+        addrptr = reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, true>);
       }
       if (i.src1.is_constant) {
         e.mov(e.GetNativeParam(0).cvt32(), (uint32_t)i.src1.constant());
@@ -1716,9 +1777,10 @@ struct STORE_I32 : Sequence<STORE_I32, I<OPCODE_STORE, VoidOp, I64Op, I32Op>> {
         e.cmp(e.eax, 0x7FFFFFFF);
         e.ja(normal_access, e.T_NEAR);
         // MMIO path
-        void* mmio_fn = (void*)&MMIOAwareStore<uint32_t, false>;
+        void* mmio_fn =
+            reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, false>);
         if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-          mmio_fn = (void*)&MMIOAwareStore<uint32_t, true>;
+          mmio_fn = reinterpret_cast<void*>(&MMIOAwareStore<uint32_t, true>);
         }
         e.mov(e.GetNativeParam(0).cvt32(), e.eax);
         if (i.src2.is_constant) {
@@ -1990,7 +2052,14 @@ EMITTER_OPCODE_TABLE(OPCODE_CACHE_CONTROL, CACHE_CONTROL);
 // ============================================================================
 struct MEMORY_BARRIER
     : Sequence<MEMORY_BARRIER, I<OPCODE_MEMORY_BARRIER, VoidOp>> {
-  static void Emit(X64Emitter& e, const EmitArgType& i) { e.mfence(); }
+  static void Emit(X64Emitter& e, const EmitArgType& i) {
+    // The reserved store's lock cmpxchg is already a full fence.
+    if (i.instr->flags & MEMORY_BARRIER_RESERVATION) {
+      return;
+    }
+
+    e.mfence();
+  }
 };
 EMITTER_OPCODE_TABLE(OPCODE_MEMORY_BARRIER, MEMORY_BARRIER);
 

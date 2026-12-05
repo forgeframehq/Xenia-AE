@@ -8,6 +8,8 @@ file(GLOB _core_sources   "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
 target_sources(xenia-core PRIVATE ${_core_sources})
 target_link_libraries(xenia-core PUBLIC fmt xenia-base)
 xe_target_defaults(xenia-core)
+# Xenia AE: version.h lives next to the xenia-canary directory.
+target_include_directories(xenia-core PRIVATE ${PROJECT_SOURCE_DIR}/..)
 
 # All subdirectories
 add_subdirectory(base)
@@ -44,16 +46,13 @@ if(NOT ANDROID)
 add_subdirectory(apu/sdl)
 add_subdirectory(helper/sdl)
 add_subdirectory(hid/sdl)
+add_subdirectory(hid/keyboard)
 endif ()
-# Platform-conditional modules
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  add_subdirectory(apu/alsa)
-endif()
 
+# Platform-conditional modules
 if(WIN32)
   add_subdirectory(apu/xaudio2)
   add_subdirectory(gpu/d3d12)
-  add_subdirectory(hid/winkey)
   add_subdirectory(hid/xinput)
   add_subdirectory(ui/d3d12)
 endif()

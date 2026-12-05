@@ -65,6 +65,7 @@ DEFINE_int32(
 
 namespace dp = disruptorplus;
 using namespace xe::literals;
+using namespace std::chrono_literals;
 
 namespace xe {
 
@@ -240,13 +241,22 @@ class Logger {
     sinks_.push_back(std::move(sink));
   }
 
+  void FlushAllSinks() {
+    for (const auto& sink : sinks_) {
+      sink->Flush();
+    }
+  }
+
  private:
   static constexpr size_t kBufferSize = 8_MiB;
-  uint8_t buffer_[kBufferSize];
+  uint8_t buffer_[kBufferSize] = {};
 
   static constexpr size_t kBlockSize = 256;
   static constexpr size_t kBlockCount = kBufferSize / kBlockSize;
   static constexpr size_t kBlockIndexMask = kBlockCount - 1;
+
+  static constexpr size_t kMaxLineLength = kBufferSize / 2 - sizeof(LogLine);
+  static constexpr size_t kMaxBatchBlockCount = kBlockCount / 2;
 
   static const size_t kClaimStrategyFootprint =
       sizeof(std::atomic<dp::sequence_t>[kBlockCount]);
@@ -287,11 +297,15 @@ class Logger {
       // many blocks needed for at least one log line.
       auto next_range = dp::sequence_range(next_sequence, desired_count);
 
-      claim_strategy_.wait_until_published(next_range.last(), last_sequence);
+      const dp::sequence_t published = claim_strategy_.wait_until_published(
+          next_range.last(), last_sequence);
+
+      const size_t available_count = std::min(
+          static_cast<size_t>(dp::difference(published, next_sequence) + 1),
+          kMaxBatchBlockCount);
+      auto available_range = dp::sequence_range(next_sequence, available_count);
 
       size_t read_count = 0;
-      auto available_range = next_range;
-      auto available_count = available_range.size();
 
       rb.set_write_offset(BlockOffset(available_range.end()));
 
@@ -382,9 +396,7 @@ class Logger {
         desired_count = 1;
 
         if (cvars::flush_log) {
-          for (const auto& sink : sinks_) {
-            sink->Flush();
-          }
+          FlushAllSinks();
         }
 
         idle_loops = 0;
@@ -403,6 +415,8 @@ class Logger {
   void AppendLine(uint32_t thread_id, const char prefix_char,
                   const char* buffer_data, size_t buffer_length,
                   bool terminate = false) {
+    buffer_length = std::min(buffer_length, kMaxLineLength);
+
     size_t count = BlockCount(sizeof(LogLine) + buffer_length);
 
     auto range = claim_strategy_.claim(count);
@@ -444,6 +458,14 @@ void InitializeLogging(const std::string_view app_name) {
     auto file_name = fmt::format("{}.log", app_name);
     auto file_path = xe::filesystem::GetExecutableFolder() / file_name;
     log_file = xe::filesystem::OpenFile(file_path, "wt");
+
+    if (!log_file) {
+      auto user_folder = xe::filesystem::GetUserFolder() / "Xenia";
+
+      if (!xe::filesystem::CreateFolder(user_folder)) {
+        log_file = xe::filesystem::OpenFile(user_folder / file_name, "wt");
+      }
+    }
   } else {
     xe::filesystem::CreateParentFolder(cvars::log_file);
     log_file = xe::filesystem::OpenFile(cvars::log_file, "wt");
@@ -466,6 +488,15 @@ void ShutdownLogging() {
 
   logger->~Logger();
   memory::AlignedFree(logger);
+}
+
+void FlushLog() {
+  if (!logger_) {
+    return;
+  }
+
+  xe::threading::Sleep(10ms);
+  logger_->FlushAllSinks();
 }
 
 static int g_saved_loglevel = static_cast<int>(LogLevel::Disabled);
@@ -492,13 +523,20 @@ void logging::internal::AppendLogLine(LogLevel log_level,
   if (!logger_ || !ShouldLog(log_level) || !written) {
     return;
   }
+  if (written > sizeof(thread_log_buffer_)) {
+    // fmt::format_to_n reports the untruncated length.
+    constexpr std::string_view kTruncated = "... [truncated]\n";
+    written = sizeof(thread_log_buffer_);
+    std::memcpy(thread_log_buffer_ + written - kTruncated.size(),
+                kTruncated.data(), kTruncated.size());
+  }
   logger_->AppendLine(xe::threading::current_thread_id(), prefix_char,
                       thread_log_buffer_, written);
 }
 
 void logging::AppendLogLine(LogLevel log_level, const char prefix_char,
                             const std::string_view str, uint32_t log_mask) {
-  if (!ShouldLog(log_level, log_mask) || !str.size()) {
+  if (!logger_ || !ShouldLog(log_level, log_mask) || !str.size()) {
     return;
   }
   logger_->AppendLine(xe::threading::current_thread_id(), prefix_char,

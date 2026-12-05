@@ -23,7 +23,7 @@ std::unique_ptr<AudioSystem> SDLAudioSystem::Create(cpu::Processor* processor) {
 SDLAudioSystem::SDLAudioSystem(cpu::Processor* processor)
     : AudioSystem(processor) {}
 
-SDLAudioSystem::~SDLAudioSystem() {}
+SDLAudioSystem::~SDLAudioSystem() = default;
 
 void SDLAudioSystem::Initialize() { AudioSystem::Initialize(); }
 
@@ -46,14 +46,6 @@ AudioDriver* SDLAudioSystem::CreateDriver(xe::threading::Semaphore* semaphore,
                                           bool need_format_conversion) {
   return new SDLAudioDriver(semaphore, frequency, channels,
                             need_format_conversion);
-}
-
-void SDLAudioSystem::DestroyDriver(AudioDriver* driver) {
-  assert_not_null(driver);
-  auto sdldriver = dynamic_cast<SDLAudioDriver*>(driver);
-  assert_not_null(sdldriver);
-  sdldriver->Shutdown();
-  delete sdldriver;
 }
 
 }  // namespace sdl

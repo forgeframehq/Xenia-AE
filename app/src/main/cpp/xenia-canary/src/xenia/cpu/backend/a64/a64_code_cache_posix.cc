@@ -116,7 +116,9 @@ static size_t WriteULEB128(uint8_t* p, uint64_t value) {
   do {
     uint8_t byte = value & 0x7F;
     value >>= 7;
-    if (value) byte |= 0x80;
+    if (value) {
+      byte |= 0x80;
+    }
     p[count++] = byte;
   } while (value);
   return count;
@@ -158,6 +160,8 @@ class PosixA64CodeCache : public A64CodeCache {
   void PlaceCode(uint32_t guest_address, void* machine_code,
                  const EmitFunctionInfo& func_info, void* code_execute_address,
                  UnwindReservation unwind_reservation) override;
+  void MarkGuestUnwindStart() override;
+  void ResetGuestUnwind() override;
 
   void InitializeUnwindEntry(uint8_t* unwind_entry_address,
                              void* code_execute_address,
@@ -171,6 +175,8 @@ class PosixA64CodeCache : public A64CodeCache {
   uint8_t* eh_frame_table_base_ = nullptr;
   size_t eh_frame_table_size_ = 0;
 #endif
+  size_t guest_registered_frames_start_ = 0;
+  uint32_t guest_unwind_table_start_ = 0;
 };
 
 std::unique_ptr<A64CodeCache> A64CodeCache::Create() {
@@ -237,6 +243,20 @@ A64CodeCache::UnwindReservation PosixA64CodeCache::RequestUnwindReservation(
   unwind_reservation.table_slot = unwind_table_count_++;
   unwind_reservation.entry_address = entry_address;
   return unwind_reservation;
+}
+
+void PosixA64CodeCache::MarkGuestUnwindStart() {
+  guest_registered_frames_start_ = registered_frames_.size();
+  guest_unwind_table_start_ = unwind_table_count_;
+}
+
+void PosixA64CodeCache::ResetGuestUnwind() {
+  for (size_t i = guest_registered_frames_start_; i < registered_frames_.size();
+       ++i) {
+    __deregister_frame(registered_frames_[i]);
+  }
+  registered_frames_.resize(guest_registered_frames_start_);
+  unwind_table_count_ = guest_unwind_table_start_;
 }
 
 void PosixA64CodeCache::PlaceCode(uint32_t guest_address, void* machine_code,

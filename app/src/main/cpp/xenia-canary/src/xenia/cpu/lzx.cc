@@ -32,12 +32,12 @@ mspack_memory_file* mspack_memory_open(mspack_system* sys, void* buffer,
                                        const size_t buffer_size) {
   assert_true(buffer_size < INT_MAX);
   if (buffer_size >= INT_MAX) {
-    return NULL;
+    return nullptr;
   }
   auto memfile =
       (mspack_memory_file*)std::calloc(1, sizeof(mspack_memory_file));
   if (!memfile) {
-    return NULL;
+    return nullptr;
   }
   memfile->buffer = buffer;
   memfile->buffer_size = (off_t)buffer_size;
@@ -51,7 +51,7 @@ void mspack_memory_close(mspack_memory_file* file) {
 }
 
 int mspack_memory_read(mspack_file* file, void* buffer, int chars) {
-  auto memfile = (mspack_memory_file*)file;
+  auto memfile = reinterpret_cast<mspack_memory_file*>(file);
   const off_t remaining = memfile->buffer_size - memfile->offset;
   const off_t total = std::min(static_cast<off_t>(chars), remaining);
   std::memcpy(buffer, (uint8_t*)memfile->buffer + memfile->offset, total);
@@ -60,7 +60,7 @@ int mspack_memory_read(mspack_file* file, void* buffer, int chars) {
 }
 
 int mspack_memory_write(mspack_file* file, void* buffer, int chars) {
-  auto memfile = (mspack_memory_file*)file;
+  auto memfile = reinterpret_cast<mspack_memory_file*>(file);
   const off_t remaining = memfile->buffer_size - memfile->offset;
   const off_t total = std::min(static_cast<off_t>(chars), remaining);
   std::memcpy((uint8_t*)memfile->buffer + memfile->offset, buffer, total);
@@ -81,7 +81,7 @@ void mspack_memory_copy(void* src, void* dest, size_t chars) {
 mspack_system* mspack_memory_sys_create() {
   auto sys = (mspack_system*)std::calloc(1, sizeof(mspack_system));
   if (!sys) {
-    return NULL;
+    return nullptr;
   }
   sys->read = mspack_memory_read;
   sys->write = mspack_memory_write;
@@ -107,8 +107,10 @@ int lzx_decompress(const void* lzx_data, size_t lzx_len, void* dest,
   mspack_memory_file* lzxsrc =
       mspack_memory_open(sys, (void*)lzx_data, lzx_len);
   mspack_memory_file* lzxdst = mspack_memory_open(sys, dest, dest_len);
-  lzxd_stream* lzxd = lzxd_init(sys, (mspack_file*)lzxsrc, (mspack_file*)lzxdst,
-                                window_bits, 0, 0x8000, (off_t)dest_len, 0);
+  lzxd_stream* lzxd =
+      lzxd_init(sys, reinterpret_cast<mspack_file*>(lzxsrc),
+                reinterpret_cast<mspack_file*>(lzxdst), window_bits, 0, 0x8000,
+                static_cast<off_t>(dest_len), 0);
 
   if (lzxd) {
     if (window_data) {
@@ -124,22 +126,22 @@ int lzx_decompress(const void* lzx_data, size_t lzx_len, void* dest,
     result_code = lzxd_decompress(lzxd, (off_t)dest_len);
 
     lzxd_free(lzxd);
-    lzxd = NULL;
+    lzxd = nullptr;
   }
 
   if (lzxsrc) {
     mspack_memory_close(lzxsrc);
-    lzxsrc = NULL;
+    lzxsrc = nullptr;
   }
 
   if (lzxdst) {
     mspack_memory_close(lzxdst);
-    lzxdst = NULL;
+    lzxdst = nullptr;
   }
 
   if (sys) {
     mspack_memory_sys_destroy(sys);
-    sys = NULL;
+    sys = nullptr;
   }
 
   return result_code;
@@ -147,15 +149,16 @@ int lzx_decompress(const void* lzx_data, size_t lzx_len, void* dest,
 
 int lzxdelta_apply_patch(xe::xex2_delta_patch* patch, size_t patch_len,
                          uint32_t window_size, void* dest) {
-  void* patch_end = (char*)patch + patch_len;
+  void* patch_end = reinterpret_cast<char*>(patch) + patch_len;
   auto* cur_patch = patch;
 
   while (patch_end > cur_patch) {
     int patch_sz = -4;  // 0 byte patches need us to remove 4 byte from next
                         // patch addr because of patch_data field
     if (cur_patch->compressed_len == 0 && cur_patch->uncompressed_len == 0 &&
-        cur_patch->new_addr == 0 && cur_patch->old_addr == 0)
+        cur_patch->new_addr == 0 && cur_patch->old_addr == 0) {
       break;
+    }
     switch (cur_patch->compressed_len) {
       case 0:  // fill with 0
         std::memset((char*)dest + cur_patch->new_addr, 0,
@@ -183,8 +186,9 @@ int lzxdelta_apply_patch(xe::xex2_delta_patch* patch, size_t patch_len,
     }
 
     cur_patch++;
-    cur_patch = (xe::xex2_delta_patch*)((char*)cur_patch +
-                                        patch_sz);  // TODO: make this less ugly
+    cur_patch = reinterpret_cast<xe::xex2_delta_patch*>(
+        reinterpret_cast<char*>(cur_patch) +
+        patch_sz);  // TODO: make this less ugly
   }
 
   return 0;

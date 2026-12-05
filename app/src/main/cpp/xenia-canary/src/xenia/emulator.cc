@@ -17,6 +17,7 @@
 #include "third_party/zarchive/include/zarchive/zarchivecommon.h"
 #include "third_party/zarchive/include/zarchive/zarchivewriter.h"
 #include "third_party/zarchive/src/sha_256.h"
+#include "version.h"
 #include "xenia/apu/audio_system.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/byte_stream.h"
@@ -24,6 +25,7 @@
 #include "xenia/base/cvar.h"
 #include "xenia/base/debugging.h"
 #include "xenia/base/exception_handler.h"
+#include "xenia/base/filesystem.h"
 #include "xenia/base/literals.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/mapped_memory.h"
@@ -48,6 +50,7 @@
 #include "xenia/kernel/xboxkrnl/xboxkrnl_module.h"
 #include "xenia/memory.h"
 #include "xenia/ui/file_picker.h"
+#include "xenia/ui/imgui_crash_dialog.h"
 #include "xenia/ui/imgui_dialog.h"
 #include "xenia/ui/imgui_drawer.h"
 #include "xenia/ui/imgui_host_notification.h"
@@ -84,8 +87,6 @@ DEFINE_bool(allow_game_relative_writes, false,
             "generating test data to compare with original hardware. ",
             "General");
 
-DECLARE_int32(user_language);
-
 DECLARE_bool(allow_plugins);
 
 DEFINE_int32(priority_class, 0,
@@ -93,6 +94,8 @@ DEFINE_int32(priority_class, 0,
              "It might affect performance and cause unexpected bugs. Possible "
              "values: 0 - Normal, 1 - Above normal, 2 - High",
              "General");
+
+DECLARE_int32(console_type);
 
 namespace xe {
 using namespace xe::literals;
@@ -193,7 +196,7 @@ Emulator::~Emulator() {
 
 X_STATUS Emulator::Setup(
     ui::Window* display_window, ui::ImGuiDrawer* imgui_drawer,
-    bool require_cpu_backend,
+    bool require_cpu_backend, bool with_presentation,
     std::function<std::unique_ptr<apu::AudioSystem>(cpu::Processor*)>
         audio_system_factory,
     std::function<std::unique_ptr<gpu::GraphicsSystem>()>
@@ -298,8 +301,11 @@ X_STATUS Emulator::Setup(
     return result;
   }
 
-  // Add inputSystem to UI
-  imgui_drawer_->LoadInputSystem(input_system_.get());
+  // Add inputSystem to UI. Headless users such as the trace dumpers don't
+  // provide an ImGui drawer.
+  if (imgui_drawer_) {
+    imgui_drawer_->LoadInputSystem(input_system_.get());
+  }
 
   XELOGI("{}: Initializing VFS...", __func__);
   // Bring up the virtual filesystem used by the kernel.
@@ -315,7 +321,11 @@ X_STATUS Emulator::Setup(
   // HLE kernel modules.
   LOAD_KERNEL_MODULE(xboxkrnl::XboxkrnlModule);
   LOAD_KERNEL_MODULE(xam::XamModule);
-  LOAD_KERNEL_MODULE(xbdm::XbdmModule);
+
+  // 415608C3 anti-cheat checks if XDBM is loaded.
+  if (cvars::console_type >= 0) {
+    LOAD_KERNEL_MODULE(xbdm::XbdmModule);
+  }
 #undef LOAD_KERNEL_MODULE
   plugin_loader_ = std::make_unique<xe::patcher::PluginLoader>(
       kernel_state_.get(), storage_root() / "plugins");
@@ -325,7 +335,7 @@ X_STATUS Emulator::Setup(
   result = graphics_system_->Setup(
       processor_.get(), kernel_state_.get(),
       display_window_ ? &display_window_->app_context() : nullptr,
-      display_window_ != nullptr);
+      with_presentation);
   if (result) {
     XELOGE("{}: Failed to setup graphics_system!", __func__);
     return result;
@@ -355,9 +365,43 @@ X_STATUS Emulator::TerminateTitle() {
   }
 
   kernel_state_->TerminateTitle();
+
+  if (audio_media_player_) {
+    audio_media_player_->ResetForTitleTermination();
+  }
+
+  if (graphics_system_) {
+    graphics_system_->ClearGuestOutput();
+  }
+
+  // Destroying the main thread frees its stack and TLS, so it must happen
+  // before the title memory is released.
+  main_thread_.reset();
+
+  // Release everything the title allocated, keeping the memory of host threads
+  // created while it was running.
+  memory_->ReleaseTitleAllocations(
+      kernel_state_->GetHostThreadGuestAddresses());
+
+  file_system_->UnregisterSymbolicLink(kDefaultPartitionSymbolicLink);
+  file_system_->UnregisterSymbolicLink(kDefaultGameSymbolicLink);
+
+  if (!title_mount_path_.empty()) {
+    file_system_->UnregisterDevice(title_mount_path_);
+    title_mount_path_.clear();
+  }
+
+  plugin_loader_->UnloadTitlePlugins();
+  patcher_->Reset();
+
   title_id_ = std::nullopt;
   title_name_ = "";
   title_version_ = "";
+
+  if (display_window_) {
+    display_window_->ResetIcon();
+  }
+
   on_terminate();
   return X_STATUS_SUCCESS;
 }
@@ -366,6 +410,10 @@ const std::unique_ptr<vfs::Device> Emulator::CreateVfsDevice(
     const std::filesystem::path& path, const std::string_view mount_path) {
   // Must check if the type has changed e.g. XamSwapDisc
   switch (GetFileSignature(path)) {
+    case FileSignatureType::XEX0:
+    case FileSignatureType::XEXQ:
+    case FileSignatureType::XEXH:
+    case FileSignatureType::XEX25:
     case FileSignatureType::XEX1:
     case FileSignatureType::XEX2:
     case FileSignatureType::ELF: {
@@ -376,8 +424,8 @@ const std::unique_ptr<vfs::Device> Emulator::CreateVfsDevice(
     case FileSignatureType::LIVE:
     case FileSignatureType::CON:
     case FileSignatureType::PIRS: {
-      return vfs::XContentContainerDevice::CreateContentDevice(mount_path,
-                                                               path);
+      return kernel_state_->content_manager()->MountPackageUnregistered(
+          mount_path, kernel_state_->content_manager()->OpenPackage(path));
     } break;
     case FileSignatureType::XISO: {
       return std::make_unique<vfs::DiscImageDevice>(mount_path, path);
@@ -385,6 +433,7 @@ const std::unique_ptr<vfs::Device> Emulator::CreateVfsDevice(
     case FileSignatureType::ZAR: {
       return std::make_unique<vfs::DiscZarchiveDevice>(mount_path, path);
     } break;
+    case FileSignatureType::XBE:
     case FileSignatureType::EXE:
     case FileSignatureType::Unknown:
     default:
@@ -406,7 +455,7 @@ uint64_t Emulator::GetPersistentEmulatorFlags() {
     return 0ULL;
   }
 
-  lstat = RegQueryValueExA(xenia_hkey, "XEFLAGS", 0, NULL,
+  lstat = RegQueryValueExA(xenia_hkey, "XEFLAGS", nullptr, nullptr,
                            reinterpret_cast<LPBYTE>(&value), &value_size);
   RegCloseKey(xenia_hkey);
   if (lstat) {
@@ -444,18 +493,23 @@ X_STATUS Emulator::MountPath(const std::filesystem::path& path,
         "corrupted.");
     return X_STATUS_NO_SUCH_FILE;
   }
+
+  const std::string mpath = std::string(device->mount_path());
+
   if (!file_system_->RegisterDevice(std::move(device))) {
     XELOGE("Unable to register the input file to {}.", mount_path);
     return X_STATUS_NO_SUCH_FILE;
   }
+
+  title_mount_path_ = mpath;
 
   file_system_->UnregisterSymbolicLink(kDefaultPartitionSymbolicLink);
   file_system_->UnregisterSymbolicLink(kDefaultGameSymbolicLink);
   file_system_->UnregisterSymbolicLink("plugins:");
 
   // Create symlinks to the device.
-  file_system_->RegisterSymbolicLink(kDefaultGameSymbolicLink, mount_path);
-  file_system_->RegisterSymbolicLink(kDefaultPartitionSymbolicLink, mount_path);
+  file_system_->RegisterSymbolicLink(kDefaultGameSymbolicLink, mpath);
+  file_system_->RegisterSymbolicLink(kDefaultPartitionSymbolicLink, mpath);
 
   return X_STATUS_SUCCESS;
 }
@@ -484,6 +538,14 @@ Emulator::FileSignatureType Emulator::GetFileSignature(
   fclose(file);
 
   switch (magic_value) {
+    case xe::cpu::kXEX0Signature:
+      return FileSignatureType::XEX0;
+    case xe::cpu::kXEXQSignature:
+      return FileSignatureType::XEXQ;
+    case xe::cpu::kXEXHSignature:
+      return FileSignatureType::XEXH;
+    case xe::cpu::kXEX25Signature:
+      return FileSignatureType::XEX25;
     case xe::cpu::kXEX1Signature:
       return FileSignatureType::XEX1;
     case xe::cpu::kXEX2Signature:
@@ -496,6 +558,8 @@ Emulator::FileSignatureType Emulator::GetFileSignature(
       return FileSignatureType::PIRS;
     case xe::vfs::kXSFSignature:
       return FileSignatureType::XISO;
+    case xe::cpu::kXBESignature:
+      return FileSignatureType::XBE;
     case xe::cpu::kElfSignature:
       return FileSignatureType::ELF;
     default:
@@ -538,6 +602,10 @@ X_STATUS Emulator::LaunchPath(const std::filesystem::path& path) {
   X_STATUS mount_result = X_STATUS_SUCCESS;
 
   switch (GetFileSignature(path)) {
+    case FileSignatureType::XEX0:
+    case FileSignatureType::XEXQ:
+    case FileSignatureType::XEXH:
+    case FileSignatureType::XEX25:
     case FileSignatureType::XEX1:
     case FileSignatureType::XEX2:
     case FileSignatureType::ELF: {
@@ -547,12 +615,16 @@ X_STATUS Emulator::LaunchPath(const std::filesystem::path& path) {
     case FileSignatureType::LIVE:
     case FileSignatureType::CON:
     case FileSignatureType::PIRS: {
-      mount_result = MountPath(path, "\\Device\\Cdrom0");
+      mount_result = MountPath(path, "\\Device\\Package_0");
       return mount_result ? mount_result : LaunchStfsContainer(path);
     } break;
     case FileSignatureType::XISO: {
       mount_result = MountPath(path, "\\Device\\Cdrom0");
       return mount_result ? mount_result : LaunchDiscImage(path);
+    } break;
+    case FileSignatureType::XBE: {
+      XELOGE("OG Xbox games are not supported");
+      return X_STATUS_NOT_SUPPORTED;
     } break;
     case FileSignatureType::ZAR: {
       mount_result = MountPath(path, "\\Device\\Cdrom0");
@@ -821,8 +893,7 @@ X_STATUS Emulator::DataMigration(const uint64_t xuid) {
   // Savefiles must go to user specific directory
   // Everything else goes to common
   const auto titles_to_move = xe::filesystem::FilterByName(
-      xe::filesystem::ListDirectories(content_root_),
-      std::regex("[A-F0-9]{8}"));
+      xe::filesystem::ListDirectories(content_root_), "[A-Fa-f0-9]{8}");
 
   for (const auto& title : titles_to_move) {
     if (xe::path_to_utf8(title.name) == "FFFE07D1" ||
@@ -833,7 +904,7 @@ X_STATUS Emulator::DataMigration(const uint64_t xuid) {
 
     const auto content_type_dirs = xe::filesystem::FilterByName(
         xe::filesystem::ListDirectories(title.path / title.name),
-        std::regex("[A-F0-9]{8}"));
+        "[A-Fa-f0-9]{8}");
 
     for (const auto& content_type : content_type_dirs) {
       const std::string used_xuid =
@@ -971,13 +1042,20 @@ X_STATUS Emulator::ProcessContentPackageHeader(
   installation_info.content_type_ = XContentType::kInvalid;
   installation_info.data_installation_path_ = xe::path_to_utf8(path.filename());
 
-  const auto header = vfs::XContentContainerDevice::ReadContainerHeader(path);
+  auto package = kernel_state_->content_manager()->OpenPackage(path);
+  if (!package) {
+    installation_info.installation_state_ = InstallState::failed;
+    installation_info.installation_result_ = X_STATUS_INVALID_PARAMETER;
+    installation_info.installation_error_message_ = "Cannot open package!";
+    return X_STATUS_INVALID_PARAMETER;
+  }
+
+  const auto header = package->GetContainerHeader();
 
   if (!header || !header->content_header.is_magic_valid()) {
     installation_info.installation_state_ = InstallState::failed;
     installation_info.installation_result_ = X_STATUS_INVALID_PARAMETER;
     installation_info.installation_error_message_ = "Invalid Package Type!";
-    XELOGE("Failed to initialize device");
     return X_STATUS_INVALID_PARAMETER;
   }
 
@@ -992,28 +1070,36 @@ X_STATUS Emulator::ProcessContentPackageHeader(
     xuid = profile->xuid();
   }
 
-  installation_info.data_installation_path_ = fmt::format(
-      "{:016X}/{:08X}/{:08X}/{}", xuid,
-      header->content_metadata.execution_info.title_id.get(),
-      static_cast<uint32_t>(header->content_metadata.content_type.get()),
-      path.filename());
+  installation_info.filename_ = path.filename();
+  installation_info.data_installation_path_ =
+      content_root() /
+      fmt::format(
+          "{:016X}/{:08X}/{:08X}/", xuid,
+          header->content_metadata.execution_info.title_id.get(),
+          static_cast<uint32_t>(header->content_metadata.content_type.get()));
 
-  installation_info.header_installation_path_ = fmt::format(
-      "{:016X}/{:08X}/Headers/{:08X}/{}", xuid,
-      header->content_metadata.execution_info.title_id.get(),
-      static_cast<uint32_t>(header->content_metadata.content_type.get()),
-      path.filename());
+  installation_info.header_installation_path_ =
+      content_root() /
+      fmt::format(
+          "{:016X}/{:08X}/Headers/{:08X}/{}.header", xuid,
+          header->content_metadata.execution_info.title_id.get(),
+          static_cast<uint32_t>(header->content_metadata.content_type.get()),
+          path.filename());
 
   installation_info.name_ =
       xe::to_utf8(header->content_metadata.display_name(XLanguage::kEnglish));
+  installation_info.name_.append(
+      fmt::format(" (filename: {})", installation_info.filename_));
+
   installation_info.content_type_ =
       static_cast<XContentType>(header->content_metadata.content_type);
-  installation_info.content_size_ = header->content_metadata.content_size;
+  installation_info.content_size_ = package->GetPackageSize();
   installation_info.installation_state_ = InstallState::pending;
 
   installation_info.icon_ = imgui_drawer_->LoadImGuiIcon(
       std::span<const uint8_t>(header->content_metadata.title_thumbnail,
                                header->content_metadata.title_thumbnail_size));
+
   return X_STATUS_SUCCESS;
 }
 
@@ -1021,10 +1107,10 @@ X_STATUS Emulator::InstallContentPackage(
     const std::filesystem::path& path, ContentInstallEntry& installation_info) {
   installation_info.installation_state_ = InstallState::preparing;
 
-  std::unique_ptr<vfs::XContentContainerDevice> device =
-      vfs::XContentContainerDevice::CreateContentDevice("", path);
+  auto package =
+      kernel_state_->content_manager()->OpenAndMountPackage(path, "");
 
-  if (!device || !device->Initialize()) {
+  if (!package) {
     installation_info.installation_state_ = InstallState::failed;
     installation_info.installation_error_message_ =
         "Device initialization failed!";
@@ -1033,18 +1119,14 @@ X_STATUS Emulator::InstallContentPackage(
     return X_STATUS_INVALID_PARAMETER;
   }
 
-  const std::filesystem::path installation_path =
-      content_root() / installation_info.data_installation_path_;
-
-  const std::filesystem::path header_path =
-      content_root() / installation_info.header_installation_path_;
-
   if (!std::filesystem::exists(content_root())) {
     const std::error_code ec = xe::filesystem::CreateFolder(content_root());
     if (ec) {
       installation_info.installation_state_ = InstallState::failed;
       installation_info.installation_error_message_ = ec.message();
       installation_info.installation_result_ = X_STATUS_ACCESS_DENIED;
+      kernel_state_->content_manager()->CloseContentByDeviceName(
+          package->GetDevicePath());
       return X_STATUS_ACCESS_DENIED;
     }
   }
@@ -1054,44 +1136,103 @@ X_STATUS Emulator::InstallContentPackage(
     installation_info.installation_state_ = InstallState::failed;
     installation_info.installation_error_message_ = "Insufficient disk space!";
     installation_info.installation_result_ = X_STATUS_DISK_FULL;
+    kernel_state_->content_manager()->CloseContentByDeviceName(
+        package->GetDevicePath());
     return X_STATUS_DISK_FULL;
   }
 
-  if (std::filesystem::exists(installation_path)) {
+  if (std::filesystem::exists(installation_info.data_installation_path_)) {
     // TODO(Gliniak): Popup
     // Do you want to overwrite already existing data?
   } else {
-    std::error_code error_code;
-    std::filesystem::create_directories(installation_path, error_code);
+    std::error_code error_code =
+        xe::filesystem::CreateFolder(installation_info.data_installation_path_);
     if (error_code) {
       installation_info.installation_state_ = InstallState::failed;
       installation_info.installation_error_message_ =
           "Cannot Create Content Directory!";
       installation_info.installation_result_ = error_code.value();
+      kernel_state_->content_manager()->CloseContentByDeviceName(
+          package->GetDevicePath());
       return error_code.value();
     }
   }
 
-  installation_info.content_size_ = device->data_size();
   installation_info.installation_state_ = InstallState::installing;
 
-  vfs::VirtualFileSystem::ExtractContentHeader(device.get(), header_path);
-
-  X_STATUS error_code = vfs::VirtualFileSystem::ExtractContentFiles(
-      device.get(), installation_path,
+  X_STATUS error_code = kernel_state_->content_manager()->InstallContentPackage(
+      package,
+      installation_info.data_installation_path_ / installation_info.filename_,
+      installation_info.header_installation_path_,
       installation_info.currently_installed_size_);
+
   if (error_code != X_ERROR_SUCCESS) {
     installation_info.installation_state_ = InstallState::failed;
-    return error_code;
+    installation_info.installation_error_message_ =
+        "Cannot install package file!";
+    installation_info.installation_result_ = error_code;
+  } else {
+    installation_info.installation_state_ = InstallState::installed;
+    installation_info.currently_installed_size_ =
+        installation_info.content_size_;
   }
 
-  installation_info.installation_state_ = InstallState::installed;
-  installation_info.currently_installed_size_ = installation_info.content_size_;
   kernel_state()->BroadcastNotification(kXNotificationLiveContentInstalled, 0);
+
+  kernel_state_->content_manager()->CloseContentByDeviceName(
+      package->GetDevicePath());
 
   if (installation_info.content_type_ == XContentType::kProfile) {
     kernel_state_->xam_state()->profile_manager()->ReloadProfiles();
   }
+
+  return error_code;
+}
+
+X_STATUS Emulator::ExtractContentPackage(
+    const std::filesystem::path& path, ContentInstallEntry& installation_info) {
+  installation_info.installation_state_ = InstallState::preparing;
+
+  auto package =
+      kernel_state_->content_manager()->OpenAndMountPackage(path, "");
+
+  if (!package) {
+    installation_info.installation_state_ = InstallState::failed;
+    installation_info.installation_error_message_ = "Cannot mount package!";
+    return X_STATUS_INVALID_PARAMETER;
+  }
+
+  const auto disk_space =
+      std::filesystem::space(installation_info.data_installation_path_);
+  if (disk_space.available < installation_info.content_size_ * 1.1f) {
+    installation_info.installation_state_ = InstallState::failed;
+    installation_info.installation_error_message_ = "Insufficient disk space!";
+    installation_info.installation_result_ = X_STATUS_DISK_FULL;
+    kernel_state_->content_manager()->CloseContentByDeviceName(
+        package->GetDevicePath());
+    return X_STATUS_DISK_FULL;
+  }
+
+  installation_info.installation_state_ = InstallState::installing;
+
+  X_STATUS error_code = kernel_state_->content_manager()->InstallContentPackage(
+      package,
+      installation_info.data_installation_path_ / installation_info.filename_,
+      installation_info.header_installation_path_,
+      installation_info.currently_installed_size_, true);
+
+  installation_info.installation_result_ = error_code;
+  installation_info.installation_state_ = error_code == X_STATUS_SUCCESS
+                                              ? InstallState::installed
+                                              : InstallState::failed;
+
+  if (installation_info.currently_installed_size_ < package->GetPackageSize() &&
+      error_code == X_STATUS_SUCCESS) {
+    installation_info.currently_installed_size_ = package->GetPackageSize();
+  }
+
+  kernel_state_->content_manager()->CloseContentByDeviceName(
+      package->GetDevicePath());
 
   return error_code;
 }
@@ -1118,8 +1259,8 @@ X_STATUS Emulator::ExtractZarchivePackage(
   }
 
   uint64_t progress = 0;
-  return vfs::VirtualFileSystem::ExtractContentFiles(device.get(), extract_dir,
-                                                     progress);
+  return vfs::VirtualFileSystem::ExtractDeviceFiles(device.get(), extract_dir,
+                                                    progress);
 }
 
 X_STATUS Emulator::CreateZarchivePackage(
@@ -1140,7 +1281,7 @@ X_STATUS Emulator::CreateZarchivePackage(
 
         if (!packContext->currentOutputFile.is_open()) {
           XELOGI("Failed to create output file: {}\n",
-                 packContext->outputFilePath.string());
+                 packContext->outputFilePath);
           packContext->hasError = true;
         }
       },
@@ -1161,13 +1302,20 @@ X_STATUS Emulator::CreateZarchivePackage(
         std::filesystem::relative(dirEntry.path(), inputDirectory, ec);
 
     if (ec) {
-      XELOGI("Failed to get relative path {}\n", pathEntry.string());
+      XELOGI("Failed to get relative path {}\n", dirEntry.path());
       return X_STATUS_UNSUCCESSFUL;
     }
 
+    // Zarchive entry names are UTF-8 with '/' separators. generic_string()
+    // would convert through the ANSI code page on Windows and throw on
+    // characters it can't represent.
+    const std::u8string archive_path_u8 = pathEntry.generic_u8string();
+    const std::string archive_path(archive_path_u8.cbegin(),
+                                   archive_path_u8.cend());
+
     if (dirEntry.is_directory()) {
-      if (!zWriter.MakeDir(pathEntry.generic_string().c_str(), false)) {
-        XELOGI("Failed to create directory {}\n", pathEntry.string());
+      if (!zWriter.MakeDir(archive_path.c_str(), false)) {
+        XELOGI("Failed to create directory {}\n", pathEntry);
         return X_STATUS_UNSUCCESSFUL;
       }
     } else if (dirEntry.is_regular_file()) {
@@ -1176,10 +1324,10 @@ X_STATUS Emulator::CreateZarchivePackage(
         continue;
       }
 
-      XELOGI("Adding file: {}\n", pathEntry.string());
+      XELOGI("Adding file: {}\n", pathEntry);
 
-      if (!zWriter.StartNewFile(pathEntry.generic_string().c_str())) {
-        XELOGI("Failed to create archive file {}\n", pathEntry.string());
+      if (!zWriter.StartNewFile(archive_path.c_str())) {
+        XELOGI("Failed to create archive file {}\n", pathEntry);
         return X_STATUS_UNSUCCESSFUL;
       }
 
@@ -1187,7 +1335,7 @@ X_STATUS Emulator::CreateZarchivePackage(
       FILE* file = xe::filesystem::OpenFile(file_to_pack_path, "rb");
 
       if (!file) {
-        XELOGI("Failed to open input file {}\n", pathEntry.string());
+        XELOGI("Failed to open input file {}\n", pathEntry);
         return X_STATUS_UNSUCCESSFUL;
       }
 
@@ -1375,6 +1523,24 @@ bool Emulator::RestoreFromFile(const std::filesystem::path& path) {
 
 const std::filesystem::path Emulator::GetNewDiscPath(
     std::string window_message) {
+  // GTK only allows widgets to be built on the UI thread, and XamSwapDisc
+  // calls this from a guest thread.
+  ui::Window* window = display_window();
+  if (window && !window->app_context().IsInUIThread()) {
+    std::filesystem::path path;
+    if (!window->app_context().CallInUIThreadSynchronous(
+            [this, &window_message, &path]() {
+              path = ShowDiscPicker(window_message);
+            })) {
+      return std::filesystem::path();
+    }
+    return path;
+  }
+  return ShowDiscPicker(window_message);
+}
+
+const std::filesystem::path Emulator::ShowDiscPicker(
+    std::string window_message) {
   std::filesystem::path path = "";
 
   auto file_picker = xe::ui::FilePicker::Create();
@@ -1397,6 +1563,115 @@ const std::filesystem::path Emulator::GetNewDiscPath(
     }
   }
   return path;
+}
+
+static std::string DescribeException(const Exception& ex) {
+  switch (ex.code()) {
+    case Exception::Code::kAccessViolation: {
+      const char* op_str = "unknown";
+
+      switch (ex.access_violation_operation()) {
+        case Exception::AccessViolationOperation::kRead:
+          op_str = "read";
+          break;
+        case Exception::AccessViolationOperation::kWrite:
+          op_str = "write";
+          break;
+        default:
+          break;
+      }
+
+      return fmt::format("Access violation ({}) at 0x{:016X}", op_str,
+                         ex.fault_address());
+    }
+    case Exception::Code::kIllegalInstruction:
+      return "Illegal instruction";
+    default:
+      return "Unknown exception";
+  }
+}
+
+static std::string FormatCrashDump(kernel::XThread* thread,
+                                   const cpu::ppc::PPCContext* context,
+                                   uint32_t guest_pc,
+                                   std::string_view exception) {
+  std::string dump;
+  dump.append("==== CRASH DUMP ====\n");
+  dump.append(fmt::format("Thread ID (Host: 0x{:08X} / Guest: 0x{:08X})\n",
+                          thread->thread()->system_id(), thread->thread_id()));
+  dump.append(fmt::format("Thread Handle: 0x{:08X}\n", thread->handle()));
+  dump.append(fmt::format("PC: 0x{:08X}\n", guest_pc));
+  dump.append(
+      fmt::format("LR: 0x{:08X}\n", static_cast<uint32_t>(context->lr)));
+  dump.append(exception);
+  dump.push_back('\n');
+
+  dump.append("Registers:\n");
+
+  for (int i = 0; i < 32; i++) {
+    dump.append(fmt::format(" r{:<3} = {:016X}\n", i, context->r[i]));
+  }
+
+  for (int i = 0; i < 32; i++) {
+    dump.append(fmt::format(" f{:<3} = {:016X} = (double){} = (float){}\n", i,
+                            *reinterpret_cast<const uint64_t*>(&context->f[i]),
+                            context->f[i],
+                            *reinterpret_cast<const float*>(&context->f[i])));
+  }
+
+  for (int i = 0; i < 128; i++) {
+    dump.append(
+        fmt::format(" v{:<3} = [0x{:08X}, 0x{:08X}, 0x{:08X}, 0x{:08X}]\n", i,
+                    context->v[i].u32[0], context->v[i].u32[1],
+                    context->v[i].u32[2], context->v[i].u32[3]));
+  }
+
+  return dump;
+}
+
+void Emulator::ShowCrashDialog(ui::CrashReport report) {
+  if (!display_window_ || !imgui_drawer_) {
+    return;
+  }
+
+  std::vector<std::pair<std::string, std::string>> title_details;
+
+  if (is_title_open()) {
+    title_details.emplace_back(
+        "Title",
+        fmt::format("{} ({:08X})",
+                    title_name_.empty() ? "Unknown" : title_name_, title_id()));
+
+    if (!title_version_.empty()) {
+      title_details.emplace_back("Version", title_version_);
+    }
+
+    const xex2_opt_execution_info* exec_info =
+        kernel_state_->GetExecutionInfo();
+
+    if (exec_info) {
+      title_details.emplace_back(
+          "Media ID",
+          fmt::format("{:08X}", static_cast<uint32_t>(exec_info->media_id)));
+    }
+
+    const auto executable = kernel_state_->GetExecutableModule();
+
+    if (executable && executable->hash()) {
+      title_details.emplace_back(
+          "Module hash", fmt::format("{:016X}", executable->hash().value()));
+    }
+  }
+
+  report.details.insert(report.details.begin(), title_details.begin(),
+                        title_details.end());
+  report.details.emplace_back("Xenia build", XE_BUILD_BRANCH
+                              "@" XE_BUILD_COMMIT_SHORT " on " XE_BUILD_DATE);
+  report.details.emplace_back("Platform", xe::GetPlatformDescription());
+
+  display_window_->app_context().CallInUIThreadSynchronous([this, &report]() {
+    xe::ui::ShowCrashDialog(imgui_drawer_, std::move(report));
+  });
 }
 
 bool Emulator::ExceptionCallbackThunk(Exception* ex, void* data) {
@@ -1424,10 +1699,8 @@ bool Emulator::ExceptionCallback(Exception* ex) {
     return false;
   }
 
-  // Within range. Pause the emulator and eat the exception.
-  Pause();
-
-  // Dump information into the log.
+  // Within range. Dump information into the log before pausing, Pause() can
+  // block (e.g. waiting on the GPU/audio systems) and the dump would be lost.
   auto current_thread = kernel::XThread::GetCurrentThread();
   assert_not_null(current_thread);
 
@@ -1436,58 +1709,53 @@ bool Emulator::ExceptionCallback(Exception* ex) {
 
   auto context = current_thread->thread_state()->context();
 
-  std::string crash_msg;
-  crash_msg.append("==== CRASH DUMP ====\n");
-  crash_msg.append(fmt::format("Thread ID (Host: 0x{:08X} / Guest: 0x{:08X})\n",
-                               current_thread->thread()->system_id(),
-                               current_thread->thread_id()));
-  crash_msg.append(
-      fmt::format("Thread Handle: 0x{:08X}\n", current_thread->handle()));
-  crash_msg.append(
-      fmt::format("PC: 0x{:08X}\n",
-                  guest_function->MapMachineCodeToGuestAddress(ex->pc())));
-  if (ex->code() == Exception::Code::kAccessViolation) {
-    const char* op_str = "unknown";
-    if (ex->access_violation_operation() ==
-        Exception::AccessViolationOperation::kRead)
-      op_str = "read";
-    else if (ex->access_violation_operation() ==
-             Exception::AccessViolationOperation::kWrite)
-      op_str = "write";
-    crash_msg.append(fmt::format("Access Violation: {} at 0x{:016X}\n", op_str,
-                                 ex->fault_address()));
-  } else if (ex->code() == Exception::Code::kIllegalInstruction) {
-    crash_msg.append("Illegal Instruction\n");
+  const uint32_t guest_pc =
+      guest_function->MapMachineCodeToGuestAddress(ex->pc());
+  const std::string exception_str = DescribeException(*ex);
+  std::string crash_dump =
+      FormatCrashDump(current_thread, context, guest_pc, exception_str);
+
+  XELOGE("{}", crash_dump);
+  FlushLog();
+
+  // Pause the emulator and eat the exception.
+  Pause();
+
+  std::string function_str =
+      guest_function->name().empty()
+          ? fmt::format("sub_{:08X}", guest_function->address())
+          : guest_function->name();
+
+  if (guest_function->module()) {
+    function_str =
+        fmt::format("{} ({})", function_str, guest_function->module()->name());
   }
-  crash_msg.append("Registers:\n");
-  for (int i = 0; i < 32; i++) {
-    crash_msg.append(fmt::format(" r{:<3} = {:016X}\n", i, context->r[i]));
+
+  std::string thread_str = fmt::format(
+      "0x{:08X} (host 0x{:08X}, handle 0x{:08X})", current_thread->thread_id(),
+      current_thread->thread()->system_id(), current_thread->handle());
+
+  if (!current_thread->name().empty()) {
+    thread_str = fmt::format("{} {}", current_thread->name(), thread_str);
   }
-  for (int i = 0; i < 32; i++) {
-    crash_msg.append(fmt::format(" f{:<3} = {:016X} = (double){} = (float){}\n",
-                                 i,
-                                 *reinterpret_cast<uint64_t*>(&context->f[i]),
-                                 context->f[i], *(float*)&context->f[i]));
-  }
-  for (int i = 0; i < 128; i++) {
-    crash_msg.append(
-        fmt::format(" v{:<3} = [0x{:08X}, 0x{:08X}, 0x{:08X}, 0x{:08X}]\n", i,
-                    context->v[i].u32[0], context->v[i].u32[1],
-                    context->v[i].u32[2], context->v[i].u32[3]));
-  }
-  XELOGE("{}", crash_msg);
-  std::string crash_dlg = fmt::format(
-      "The guest has crashed.\n\n"
-      "Xenia has now paused itself.\n\n"
-      "{}",
-      crash_msg);
-  // Display a dialog telling the user the guest has crashed.
-  if (display_window_ && imgui_drawer_) {
-    display_window_->app_context().CallInUIThreadSynchronous([this,
-                                                              &crash_dlg]() {
-      xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_, "Uh-oh!", crash_dlg);
-    });
-  }
+
+  xe::ui::CrashReport report;
+  report.heading = "The game has crashed";
+  report.description =
+      "Emulation has been paused. Copy the details or attach the log when "
+      "reporting this crash.";
+
+  report.details.emplace_back("Exception", exception_str);
+  report.details.emplace_back(
+      "Address", fmt::format("0x{:08X} in {}", guest_pc, function_str));
+  report.details.emplace_back(
+      "Return address",
+      fmt::format("0x{:08X}", static_cast<uint32_t>(context->lr)));
+  report.details.emplace_back("Thread", thread_str);
+
+  report.dump = std::move(crash_dump);
+
+  ShowCrashDialog(std::move(report));
 
   // Now suspend ourself (we should be a guest thread).
   current_thread->Suspend(nullptr);
@@ -1500,7 +1768,16 @@ bool Emulator::ExceptionCallback(Exception* ex) {
 void Emulator::WaitUntilExit() {
   while (true) {
     if (main_thread_) {
-      xe::threading::Wait(main_thread_->thread(), false);
+      // The title may also request to exit (launch another executable or
+      // return to the dashboard) from any of its threads, it is then
+      // terminated from the host.
+      xe::threading::WaitHandle* wait_handles[] = {main_thread_->thread(),
+                                                   title_exit_event_.get()};
+      xe::threading::WaitAny(wait_handles, xe::countof(wait_handles), false);
+    }
+
+    if (title_exit_request_ != TitleExitRequest::kNone) {
+      break;
     }
 
     if (restoring_) {
@@ -1520,9 +1797,8 @@ void Emulator::AddGameConfigLoadCallback(GameConfigLoadCallback* callback) {
   assert_true(!display_window_ ||
               display_window_->app_context().IsInUIThread());
   // Check if already added.
-  if (std::find(game_config_load_callbacks_.cbegin(),
-                game_config_load_callbacks_.cend(),
-                callback) != game_config_load_callbacks_.cend()) {
+  if (std::ranges::find(std::as_const(game_config_load_callbacks_), callback) !=
+      game_config_load_callbacks_.cend()) {
     return;
   }
   game_config_load_callbacks_.push_back(callback);
@@ -1533,8 +1809,8 @@ void Emulator::RemoveGameConfigLoadCallback(GameConfigLoadCallback* callback) {
   // Game config load callbacks handling is entirely in the UI thread.
   assert_true(!display_window_ ||
               display_window_->app_context().IsInUIThread());
-  auto it = std::find(game_config_load_callbacks_.cbegin(),
-                      game_config_load_callbacks_.cend(), callback);
+  auto it =
+      std::ranges::find(std::as_const(game_config_load_callbacks_), callback);
   if (it == game_config_load_callbacks_.cend()) {
     return;
   }
@@ -1567,12 +1843,13 @@ std::string Emulator::FindLaunchModule() {
           kDefaultGameSymbolicLink);
 
       file_path /= std::filesystem::path(xam->loader_data().launch_path);
+      const auto registered_path =
+          xe::path_to_utf8(file_path.parent_path()) + kGuestPathSeparator;
 
       kernel_state_->file_system()->RegisterSymbolicLink(
-          kDefaultPartitionSymbolicLink,
-          xe::path_to_utf8(file_path.parent_path()));
+          kDefaultPartitionSymbolicLink, registered_path);
       kernel_state_->file_system()->RegisterSymbolicLink(
-          kDefaultGameSymbolicLink, xe::path_to_utf8(file_path.parent_path()));
+          kDefaultGameSymbolicLink, registered_path);
 
       return xe::path_to_utf8(file_path);
     }
@@ -1620,6 +1897,9 @@ X_STATUS Emulator::CompleteLaunch(const std::filesystem::path& path,
                      std::string("\\Cache1")};
   auto null_device =
       std::make_unique<vfs::NullDevice>("\\Device\\Harddisk0", null_paths);
+  // Registered by a previously launched title.
+  file_system_->UnregisterDevice(null_device->mount_path());
+
   if (null_device->Initialize()) {
     file_system_->RegisterDevice(std::move(null_device));
   }
@@ -1632,6 +1912,12 @@ X_STATUS Emulator::CompleteLaunch(const std::filesystem::path& path,
 
   // Allow xam to request module loads.
   auto xam = kernel_state()->GetKernelModule<kernel::xam::XamModule>("xam.xex");
+
+  // Anything allocated from now on belongs to titles and is released when
+  // they are terminated.
+  if (!memory_->has_system_allocations()) {
+    memory_->CaptureSystemAllocations();
+  }
 
   XELOGI("Loading module {}", module_path);
   auto module = kernel_state_->LoadUserModule(module_path);
@@ -1704,8 +1990,9 @@ X_STATUS Emulator::CompleteLaunch(const std::filesystem::path& path,
     kernel_state_->xam_state()->user_tracker()->AddTitleToPlayedList();
 
     if (game_info_database_->IsValid()) {
-      title_name_ = game_info_database_->GetTitleName(
-          static_cast<XLanguage>(cvars::user_language));
+      title_name_ = game_info_database_->GetTitleName(static_cast<XLanguage>(
+          kernel_state_->xconfig()->ReadSetting<uint32_t>(
+              kernel::XCONFIG_USER_CATEGORY, kernel::XCONFIG_USER_LANGUAGE)));
       XELOGI("Title name: {}", title_name_);
 
       // Show achievments data
@@ -1730,12 +2017,16 @@ X_STATUS Emulator::CompleteLaunch(const std::filesystem::path& path,
       const std::vector<kernel::util::GameInfoDatabase::Property>
           properties_list = game_info_database_->GetProperties();
 
+      // 4D5307DC SPA contains a lot of properties, limit properties to log.
+      const auto properties_list_limit =
+          properties_list | std::views::take(150);
+
       table = tabulate::Table();
       table.format().multi_byte_characters(true);
       table.add_row({"ID", "Name", "Matchmaking", "Data Size"});
 
       for (const kernel::util::GameInfoDatabase::Property& entry :
-           properties_list) {
+           properties_list_limit) {
         std::string label =
             string_util::remove_eol(string_util::trim(entry.description));
 
@@ -1743,8 +2034,17 @@ X_STATUS Emulator::CompleteLaunch(const std::filesystem::path& path,
                        entry.is_matchmaking ? "True" : "False",
                        fmt::format("{}", entry.data_size)});
       }
-      XELOGI("\n-------------------- PROPERTIES --------------------\n{}",
-             table.str());
+
+      std::string properties_totals;
+
+      if (properties_list.size() > properties_list_limit.size()) {
+        properties_totals =
+            fmt::format("\nProperties: {}/{}", properties_list_limit.size(),
+                        properties_list.size());
+      }
+
+      XELOGI("\n-------------------- PROPERTIES --------------------{}\n{}",
+             properties_totals.c_str(), table.str());
 
       const std::vector<kernel::util::GameInfoDatabase::Context> contexts_list =
           game_info_database_->GetContexts();
@@ -1794,14 +2094,14 @@ X_STATUS Emulator::CompleteLaunch(const std::filesystem::path& path,
                        entry.view.online_only ? "True" : "False"});
       }
 
-      std::string totals;
+      std::string stats_view_totals;
 
       if (stats_views.size() > stats_views_limit.size()) {
-        totals = fmt::format("\nViews: {}/{}", stats_views_limit.size(),
-                             stats_views.size());
+        stats_view_totals = fmt::format(
+            "\nViews: {}/{}", stats_views_limit.size(), stats_views.size());
       }
-      XELOGI("\n-------------------- Stats Views --------------------{}\n{}",
-             totals.c_str(), table.str());
+      XELOGI("\n-------------------- STATS VIEWS --------------------{}\n{}",
+             stats_view_totals.c_str(), table.str());
 
       const std::vector<kernel::util::GameInfoDatabase::PresenceMode>
           presence_modes = game_info_database_->GetPresenceModes();
@@ -1857,6 +2157,11 @@ X_STATUS Emulator::CompleteLaunch(const std::filesystem::path& path,
                                        module->hash().value());
     }
   }
+
+  // Resume the main thread now.
+  // If the debugger has requested a suspend this will just decrement the
+  // suspend count without resuming it until the debugger wants.
+  main_thread_->Resume();
 
   return X_STATUS_SUCCESS;
 }

@@ -49,11 +49,12 @@ DEFINE_bool(
 
 DECLARE_bool(allow_plugins);
 
-DECLARE_bool(disable_context_promotion);
-
 static constexpr uint8_t xe_xex1_retail_key[16] = {
     0xA2, 0x6C, 0x10, 0xF7, 0x1F, 0xD9, 0x35, 0xE9,
     0x8B, 0x99, 0x92, 0x2C, 0xE9, 0x32, 0x15, 0x72};
+static constexpr uint8_t xe_xex1_devkit_key[16] = {
+    0xA8, 0xB0, 0x05, 0x12, 0xED, 0xE3, 0x63, 0x8D,
+    0xC6, 0x58, 0xB3, 0x10, 0x1F, 0x9F, 0x50, 0xD1};
 static constexpr uint8_t xe_xex2_retail_key[16] = {
     0x20, 0xB1, 0x85, 0xA5, 0x9D, 0x28, 0xFD, 0xC3,
     0x40, 0x58, 0x3F, 0xBB, 0x08, 0x96, 0xBF, 0x91};
@@ -87,9 +88,9 @@ namespace cpu {
 using xe::kernel::KernelState;
 
 XexModule::XexModule(Processor* processor, KernelState* kernel_state)
-    : Module(processor), processor_(processor), kernel_state_(kernel_state) {}
+    : Module(processor), kernel_state_(kernel_state) {}
 
-XexModule::~XexModule() {}
+XexModule::~XexModule() = default;
 
 bool XexModule::GetOptHeader(const xex2_header* header, xex2_header_keys key,
                              void** out_ptr) {
@@ -166,7 +167,7 @@ uint32_t XexModule::GetProcAddress(uint16_t ordinal) const {
   // Second: Check the PE exports.
   assert_not_zero(base_address_);
 
-  xex2_opt_data_directory* pe_export_directory = 0;
+  xex2_opt_data_directory* pe_export_directory = nullptr;
   if (GetOptHeader(XEX_HEADER_EXPORTS_BY_NAME, &pe_export_directory)) {
     auto e = memory()->TranslateVirtual<const X_IMAGE_EXPORT_DIRECTORY*>(
         base_address_ + pe_export_directory->offset);
@@ -186,7 +187,7 @@ uint32_t XexModule::GetProcAddress(uint16_t ordinal) const {
 uint32_t XexModule::GetProcAddress(const std::string_view name) const {
   assert_not_zero(base_address_);
 
-  xex2_opt_data_directory* pe_export_directory = 0;
+  xex2_opt_data_directory* pe_export_directory = nullptr;
   if (!GetOptHeader(XEX_HEADER_EXPORTS_BY_NAME, &pe_export_directory)) {
     // No exports by name.
     return 0;
@@ -234,7 +235,12 @@ int XexModule::ApplyPatch(XexModule* module) {
   xex2_opt_delta_patch_descriptor* patch_header = nullptr;
   GetOptHeader(XEX_HEADER_DELTA_PATCH_DESCRIPTOR,
                reinterpret_cast<void**>(&patch_header));
-  assert_not_null(patch_header);
+  if (!patch_header) {
+    // is_patch() only checks the module flags, so a malformed patch file can
+    // still lack the descriptor.
+    XELOGE("XEX patch has no delta patch descriptor");
+    return 1;
+  }
 
   uint32_t size = module->xex_header()->header_size;
   if (patch_header->delta_headers_source_offset > size) {
@@ -443,7 +449,8 @@ int XexModule::ApplyPatch(XexModule* module) {
   sha1::SHA1 s;
   // Now loop through each block and apply the delta patches inside
   while (cur_block->block_size) {
-    const auto* next_block = (const xex2_compressed_block_info*)p;
+    const auto* next_block =
+        reinterpret_cast<const xex2_compressed_block_info*>(p);
 
     // Compare block hash, if no match we probably used wrong decrypt key
     s.reset();
@@ -659,12 +666,21 @@ int XexModule::ReadImageBasicCompressed(const void* xex_addr,
     const uint32_t data_size = comp_info.blocks[n].data_size;
     const uint32_t zero_size = comp_info.blocks[n].zero_size;
 
+    // Block sizes come from the file. Decryption works in 16-byte blocks.
+    const size_t copy_size =
+        opt_file_format_info()->encryption_type == XEX_ENCRYPTION_NORMAL
+            ? xe::align<size_t>(data_size, 16)
+            : data_size;
+    const size_t source_offset = size_t(p - source_buffer);
+    const size_t dest_offset = size_t(d - buffer);
+    if (copy_size > exe_length - source_offset || dest_offset > total_size ||
+        copy_size > total_size - dest_offset) {
+      XELOGE("XEX basic compression block {} is out of bounds", n);
+      return 1;
+    }
+
     switch (opt_file_format_info()->encryption_type) {
       case XEX_ENCRYPTION_NONE:
-        if (data_size > uncompressed_size - (d - buffer)) {
-          // Overflow.
-          return 1;
-        }
         memcpy(d, p, data_size);
         break;
       case XEX_ENCRYPTION_NORMAL: {
@@ -707,9 +723,9 @@ int XexModule::ReadImageCompressed(const void* xex_addr, size_t xex_length) {
   //    Nb block uint8_ts
   // - decompress block contents
 
-  uint8_t* compress_buffer = NULL;
-  const uint8_t* p = NULL;
-  uint8_t* d = NULL;
+  uint8_t* compress_buffer = nullptr;
+  const uint8_t* p = nullptr;
+  uint8_t* d = nullptr;
   sha1::SHA1 s;
 
   // Decrypt (if needed).
@@ -748,7 +764,8 @@ int XexModule::ReadImageCompressed(const void* xex_addr, size_t xex_length) {
   uint8_t block_calced_digest[0x14];
   while (cur_block->block_size) {
     const uint8_t* pnext = p + cur_block->block_size;
-    const auto* next_block = (const xex2_compressed_block_info*)p;
+    const auto* next_block =
+        reinterpret_cast<const xex2_compressed_block_info*>(p);
 
     // Compare block hash, if no match we probably used wrong decrypt key
     s.reset();
@@ -884,32 +901,52 @@ int XexModule::ReadPEHeaders() {
 }
 
 void XexModule::ReadSecurityInfo() {
-  if (xex_format_ == kFormatXex1) {
-    const xex1_security_info* xex1_sec_info =
-        reinterpret_cast<const xex1_security_info*>(
-            GetSecurityInfo(xex_header()));
+  switch (xex_format_) {
+    case kFormatXex25: {
+      const xex25_security_info* xex25_sec_info =
+          reinterpret_cast<const xex25_security_info*>(
+              GetSecurityInfo(xex_header()));
 
-    security_info_.rsa_signature = xex1_sec_info->rsa_signature;
-    security_info_.aes_key = xex1_sec_info->aes_key;
-    security_info_.image_size = xex1_sec_info->image_size;
-    security_info_.image_flags = xex1_sec_info->image_flags;
-    security_info_.export_table = xex1_sec_info->export_table;
-    security_info_.load_address = xex1_sec_info->load_address;
-    security_info_.page_descriptor_count = xex1_sec_info->page_descriptor_count;
-    security_info_.page_descriptors = xex1_sec_info->page_descriptors;
-  } else if (xex_format_ == kFormatXex2) {
-    const xex2_security_info* xex2_sec_info =
-        reinterpret_cast<const xex2_security_info*>(
-            GetSecurityInfo(xex_header()));
+      security_info_.rsa_signature = xex25_sec_info->rsa_signature;
+      security_info_.aes_key = xex25_sec_info->aes_key;
+      security_info_.image_size = xex25_sec_info->image_size;
+      security_info_.image_flags = xex25_sec_info->image_flags;
+      security_info_.export_table = xex25_sec_info->export_table;
+      security_info_.load_address = xex25_sec_info->load_address;
+      security_info_.page_descriptor_count =
+          xex25_sec_info->page_descriptor_count;
+      security_info_.page_descriptors = xex25_sec_info->page_descriptors;
+    } break;
+    case kFormatXex1: {
+      const xex1_security_info* xex1_sec_info =
+          reinterpret_cast<const xex1_security_info*>(
+              GetSecurityInfo(xex_header()));
 
-    security_info_.rsa_signature = xex2_sec_info->rsa_signature;
-    security_info_.aes_key = xex2_sec_info->aes_key;
-    security_info_.image_size = xex2_sec_info->image_size;
-    security_info_.image_flags = xex2_sec_info->image_flags;
-    security_info_.export_table = xex2_sec_info->export_table;
-    security_info_.load_address = xex2_sec_info->load_address;
-    security_info_.page_descriptor_count = xex2_sec_info->page_descriptor_count;
-    security_info_.page_descriptors = xex2_sec_info->page_descriptors;
+      security_info_.rsa_signature = xex1_sec_info->rsa_signature;
+      security_info_.aes_key = xex1_sec_info->aes_key;
+      security_info_.image_size = xex1_sec_info->image_size;
+      security_info_.image_flags = xex1_sec_info->image_flags;
+      security_info_.export_table = xex1_sec_info->export_table;
+      security_info_.load_address = xex1_sec_info->load_address;
+      security_info_.page_descriptor_count =
+          xex1_sec_info->page_descriptor_count;
+      security_info_.page_descriptors = xex1_sec_info->page_descriptors;
+    } break;
+    case kFormatXex2: {
+      const xex2_security_info* xex2_sec_info =
+          reinterpret_cast<const xex2_security_info*>(
+              GetSecurityInfo(xex_header()));
+
+      security_info_.rsa_signature = xex2_sec_info->rsa_signature;
+      security_info_.aes_key = xex2_sec_info->aes_key;
+      security_info_.image_size = xex2_sec_info->image_size;
+      security_info_.image_flags = xex2_sec_info->image_flags;
+      security_info_.export_table = xex2_sec_info->export_table;
+      security_info_.load_address = xex2_sec_info->load_address;
+      security_info_.page_descriptor_count =
+          xex2_sec_info->page_descriptor_count;
+      security_info_.page_descriptors = xex2_sec_info->page_descriptors;
+    } break;
   }
 }
 
@@ -917,12 +954,33 @@ bool XexModule::Load(const std::string_view name, const std::string_view path,
                      const void* xex_addr, size_t xex_length) {
   auto src_header = reinterpret_cast<const xex2_header*>(xex_addr);
 
-  if (src_header->magic == kXEX1Signature) {
-    xex_format_ = kFormatXex1;
-  } else if (src_header->magic == kXEX2Signature) {
-    xex_format_ = kFormatXex2;
-  } else {
-    return false;
+  switch (src_header->magic) {
+    case kXEX0Signature:
+      XELOGE("XEX0 format not supported");
+      return false;
+      break;
+    case kXEXQSignature:
+      XELOGE("XEX? format not supported");
+      return false;
+      break;
+    case kXEXHSignature:
+      XELOGE("XEX- format not supported");
+      return false;
+      break;
+    case kXEX25Signature:
+      xex_format_ = kFormatXex25;
+      XELOGI("Loading XEX%");
+      break;
+    case kXEX1Signature:
+      xex_format_ = kFormatXex1;
+      XELOGI("Loading XEX1");
+      break;
+    case kXEX2Signature:
+      xex_format_ = kFormatXex2;
+      break;
+    default:
+      XELOGE("XEX format not supported");
+      return false;
   }
 
   assert_false(loaded_);
@@ -941,8 +999,9 @@ bool XexModule::Load(const std::string_view name, const std::string_view path,
   // back to xex_security_info otherwise
   base_address_ = xex_security_info()->load_address;
   xe::be<uint32_t>* base_addr_opt = nullptr;
-  if (GetOptHeader(XEX_HEADER_IMAGE_BASE_ADDRESS, &base_addr_opt))
+  if (GetOptHeader(XEX_HEADER_IMAGE_BASE_ADDRESS, &base_addr_opt)) {
     base_address_ = *base_addr_opt;
+  }
 
   // Setup debug info.
   name_ = name;
@@ -957,13 +1016,23 @@ bool XexModule::Load(const std::string_view name, const std::string_view path,
 
     result_code = ReadImage(xex_addr, xex_length, xe_xex2_devkit_key);
     if (result_code) {
-      XELOGE("XEX load failed with code {}, trying with xex1 encryption key...",
-             result_code);
+      XELOGE(
+          "XEX load failed with code {}, trying with xex1 retail encryption "
+          "key...",
+          result_code);
 
       result_code = ReadImage(xex_addr, xex_length, xe_xex1_retail_key);
       if (result_code) {
-        XELOGE("XEX load failed with code {}", result_code);
-        return false;
+        XELOGE(
+            "XEX load failed with code {}, trying with xex1 devkit encryption "
+            "key...",
+            result_code);
+
+        result_code = ReadImage(xex_addr, xex_length, xe_xex1_devkit_key);
+        if (result_code) {
+          XELOGE("XEX load failed with code {}", result_code);
+          return false;
+        }
       }
     }
   }
@@ -1319,8 +1388,8 @@ bool XexModule::SetupLibraryImports(const std::string_view name,
         GuestFunction::ExternHandler handler = nullptr;
         if (kernel_export) {
           if (kernel_export->function_data.trampoline) {
-            handler = (GuestFunction::ExternHandler)
-                          kernel_export->function_data.trampoline;
+            handler = reinterpret_cast<GuestFunction::ExternHandler>(
+                kernel_export->function_data.trampoline);
           } else {
             //__debugbreak();
             // handler =
@@ -1354,10 +1423,7 @@ std::unique_ptr<Function> XexModule::CreateFunction(uint32_t address) {
       processor_->backend()->CreateGuestFunction(this, address));
 }
 void XexInfoCache::Init(XexModule* xexmod) {
-  // If context promotion is disabled then disable instruction info cache as
-  // well, otherwise XMA will write to unknown registers.
-  if (cvars::disable_instruction_infocache ||
-      cvars::disable_context_promotion) {
+  if (cvars::disable_instruction_infocache) {
     return;
   }
 
@@ -1495,9 +1561,10 @@ std::vector<uint32_t> XexModule::PreanalyzeCode() {
     // all functions seem to start on 8 byte boundaries, except for obvious ones
     // like the save/rest funcs
     uint32_t* range_start =
-        (uint32_t*)memory()->TranslateVirtual(low_8_aligned);
-    uint32_t* range_end = (uint32_t*)memory()->TranslateVirtual(
-        high_8_aligned);  // align down to multiple of 8
+        reinterpret_cast<uint32_t*>(memory()->TranslateVirtual(low_8_aligned));
+    uint32_t* range_end =
+        reinterpret_cast<uint32_t*>(memory()->TranslateVirtual(
+            high_8_aligned));  // align down to multiple of 8
 
     constexpr uint8_t mfspr_r12_lr[4] = {0x7D, 0x88, 0x02, 0xA6};
 
@@ -1570,8 +1637,8 @@ std::vector<uint32_t> XexModule::PreanalyzeCode() {
     auto pdata = this->GetPESection(".pdata");
 
     if (pdata) {
-      uint32_t* pdata_base =
-          (uint32_t*)this->memory()->TranslateVirtual(pdata->address);
+      uint32_t* pdata_base = reinterpret_cast<uint32_t*>(
+          this->memory()->TranslateVirtual(pdata->address));
 
       uint32_t n_pdata_entries = pdata->raw_size / 8;
 

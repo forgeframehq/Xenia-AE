@@ -91,7 +91,7 @@ XThread::~XThread() {
   if (thread_state_) {
     delete thread_state_;
   }
-  kernel_state()->memory()->SystemHeapFree(tls_static_address_);
+  kernel_state()->memory()->SystemHeapFree(tls_dynamic_address_);
   kernel_state()->memory()->SystemHeapFree(pcr_address_);
   FreeStack();
 
@@ -181,26 +181,30 @@ static uint8_t GetFakeCpuNumber(uint8_t proc_mask) {
 void XThread::InitializeGuestObject() {
   auto guest_thread = guest_object<X_KTHREAD>();
   auto thread_guest_ptr = guest_object();
-  guest_thread->header.type = 6;
+  guest_thread->header.type = X_OBJECT_TYPES::ThreadObject;
   guest_thread->suspend_count =
       (creation_params_.creation_flags & X_CREATE_SUSPENDED) ? 1 : 0;
 
-  guest_thread->unk_10 = (thread_guest_ptr + 0x10);
-  guest_thread->unk_14 = (thread_guest_ptr + 0x10);
+  guest_thread->mutants_list.flink_ptr = (thread_guest_ptr + 0x10);
+  guest_thread->mutants_list.blink_ptr = (thread_guest_ptr + 0x10);
+
+  auto timer_wait_header_list_entry = memory()->HostToGuestVirtual(
+      &guest_thread->wait_timeout_timer.header.wait_list);
   guest_thread->wait_timeout_block.wait_list_entry.flink_ptr =
-      thread_guest_ptr + 0x20;
+      timer_wait_header_list_entry;
   guest_thread->wait_timeout_block.wait_list_entry.blink_ptr =
-      thread_guest_ptr + 0x20;
+      timer_wait_header_list_entry;
   guest_thread->wait_timeout_block.thread = thread_guest_ptr;
-  uint32_t v6 = thread_guest_ptr + 0x18;
-  guest_thread->wait_timeout_block.wait_result_xstatus = 0x0100;
-  guest_thread->wait_timeout_block.wait_type = 0x0201;
-  guest_thread->wait_timeout_block.object = v6;
+  guest_thread->wait_timeout_block.object =
+      memory()->HostToGuestVirtual(&guest_thread->wait_timeout_timer);
+  guest_thread->wait_timeout_block.wait_result_xstatus = X_STATUS_TIMEOUT;
+  guest_thread->wait_timeout_block.wait_type = X_KWAIT_REASON::WaitAny;
+
   guest_thread->stack_base = (this->stack_base_);
   guest_thread->stack_limit = (this->stack_limit_);
   guest_thread->stack_kernel = (this->stack_base_ - 240);
   guest_thread->tls_address = (this->tls_dynamic_address_);
-  guest_thread->thread_state = 0;
+  guest_thread->thread_state = KTHREAD_STATE_READY;
   uint32_t process_info_block_address =
       creation_params_.guest_process ? creation_params_.guest_process
                                      : this->kernel_state_->GetTitleProcess();
@@ -245,7 +249,8 @@ void XThread::InitializeGuestObject() {
   guest_thread->last_error = 0;
   guest_thread->unk_154.blink_ptr = v9 + 340;
   guest_thread->creation_flags = this->creation_params_.creation_flags;
-  guest_thread->unk_17C = 1;
+  // According to nukernel.
+  // guest_thread->host_xthread_stash = reinterpret_cast<void*>(this);
 
   /*
    * not doing this right at all! we're not using our threads context, because
@@ -266,26 +271,41 @@ void XThread::InitializeGuestObject() {
                                   old_irql);
 }
 
+XThread::StackRange XThread::GetStackRange(uint32_t size, bool system) {
+  if (size & 0xFFFF) {
+    return system ? StackRange{kSystemStack4KBAddressRangeBegin,
+                               kStack4KBAddressRangeEnd}
+                  : StackRange{kStack4KBAddressRangeBegin,
+                               kSystemStack4KBAddressRangeBegin};
+  }
+
+  return system
+             ? StackRange{kSystemStackAddressRangeBegin, kStackAddressRangeEnd}
+             : StackRange{kStackAddressRangeBegin,
+                          kSystemStackAddressRangeBegin};
+}
+
 bool XThread::AllocateStack(uint32_t size) {
-  auto heap = memory()->LookupHeap(kStackAddressRangeBegin);
+  size = xe::round_up(size, uint32_t(0x1000));
+  const StackRange range = GetStackRange(size, false);
+  auto heap = memory()->LookupHeap(range.begin);
 
   auto alignment = heap->page_size();
   auto padding = heap->page_size() * 2;  // Guard page size * 2
-  size = xe::round_up(size, alignment);
-  auto actual_size = size + padding;
+  auto actual_size = xe::round_up(size, alignment) + padding;
 
   uint32_t address = 0;
-  if (!heap->AllocRange(
-          kStackAddressRangeBegin, kStackAddressRangeEnd, actual_size,
-          alignment, kMemoryAllocationReserve | kMemoryAllocationCommit,
-          kMemoryProtectRead | kMemoryProtectWrite, false, &address)) {
+  if (!heap->AllocRange(range.begin, range.end, actual_size, alignment,
+                        kMemoryAllocationReserve | kMemoryAllocationCommit,
+                        kMemoryProtectRead | kMemoryProtectWrite, false,
+                        &address)) {
     return false;
   }
 
   stack_alloc_base_ = address;
   stack_alloc_size_ = actual_size;
-  stack_limit_ = address + (padding / 2);
-  stack_base_ = stack_limit_ + size;
+  stack_base_ = address + actual_size - (padding / 2);
+  stack_limit_ = stack_base_ - size;
 
   // Setup the guard pages
   heap->Protect(stack_alloc_base_, padding / 2, kMemoryProtectNoAccess);
@@ -296,7 +316,7 @@ bool XThread::AllocateStack(uint32_t size) {
 
 void XThread::FreeStack() {
   if (stack_alloc_base_) {
-    auto heap = memory()->LookupHeap(kStackAddressRangeBegin);
+    auto heap = memory()->LookupHeap(stack_alloc_base_);
     heap->Release(stack_alloc_base_);
 
     stack_alloc_base_ = 0;
@@ -336,18 +356,19 @@ X_STATUS XThread::Create() {
 
   // Allocate both the slots and the extended data.
   // Some TLS is compiled with the binary (declspec(thread)) vars. The game
-  // will directly access those through 0(r13).
+  // will directly access those through 0(r13). The slots sit just below them,
+  // slot 0 first, counting down.
   uint32_t tls_slot_size = tls_slots * 4;
   tls_total_size_ = tls_slot_size + tls_extended_size;
-  tls_static_address_ = memory()->SystemHeapAlloc(tls_total_size_);
-  tls_dynamic_address_ = tls_static_address_ + tls_extended_size;
-  if (!tls_static_address_) {
+  tls_dynamic_address_ = memory()->SystemHeapAlloc(tls_total_size_);
+  if (!tls_dynamic_address_) {
     XELOGW("Unable to allocate thread local storage block");
     return X_STATUS_NO_MEMORY;
   }
+  tls_static_address_ = tls_dynamic_address_ + tls_slot_size;
 
   // Zero all of TLS.
-  memory()->Fill(tls_static_address_, tls_total_size_, 0);
+  memory()->Fill(tls_dynamic_address_, tls_total_size_, 0);
   if (tls_extended_size) {
     // If game has extended data, copy in the default values.
     assert_not_zero(tls_header->raw_data_address);
@@ -476,11 +497,22 @@ X_STATUS XThread::Exit(int exit_code) {
   auto kthread = guest_object<X_KTHREAD>();
   auto cpu_context = thread_state_->context();
   kthread->terminated = 1;
+  kthread->may_queue_apcs = 0;
+
+  // A DPC this thread queued at a raised IRQL runs once the IRQL drops, which
+  // it never would after the thread has gone, so drop it now and run them.
+  auto kpcr = cpu_context->TranslateVirtualGPR<X_KPCR*>(cpu_context->r[13]);
+  if (!kpcr->prcb_data.dpc_active) {
+    kpcr->current_irql = 0;
+    kernel_state()->RunQueuedDpcs(cpu_context);
+  }
 
   // TODO(benvanik): dispatch events? waiters? etc?
   RundownAPCs();
 
   // Set exit code.
+  kthread->thread_state = KTHREAD_STATE_TERMINATED;
+  kthread->exit_time = Clock::QueryGuestSystemTime();
   kthread->header.signal_state = 1;
   kthread->exit_status = exit_code;
 
@@ -528,6 +560,10 @@ X_STATUS XThread::Terminate(int exit_code) {
 
   // Set exit code.
   X_KTHREAD* thread = guest_object<X_KTHREAD>();
+  thread->terminated = 1;
+  thread->may_queue_apcs = 0;
+  thread->thread_state = KTHREAD_STATE_TERMINATED;
+  thread->exit_time = Clock::QueryGuestSystemTime();
   thread->header.signal_state = 1;
   thread->exit_status = exit_code;
 
@@ -556,6 +592,7 @@ void XThread::Execute() {
               thread_id_, handle(), thread_name_, thread_->system_id());
   // Let the kernel know we are starting.
   kernel_state()->OnThreadExecute(this);
+  guest_object<X_KTHREAD>()->thread_state = KTHREAD_STATE_RUNNING;
 
   // Dispatch any APCs that were queued before the thread was created first.
   DeliverAPCs();
@@ -755,9 +792,13 @@ void XThread::SetPriority(int32_t increment) {
 }
 
 void XThread::CheckQuantumAndDecay() {
-  if (cvars::ignore_thread_priorities) return;
+  if (cvars::ignore_thread_priorities) {
+    return;
+  }
   // Real-time threads (current priority >= 0x12) don't decay on Xenon.
-  if (priority_ >= 18) return;
+  if (priority_ >= 18) {
+    return;
+  }
 
   uint64_t now = Clock::QueryHostUptimeMillis();
   uint64_t elapsed = now - quantum_start_ms_;
@@ -767,7 +808,9 @@ void XThread::CheckQuantumAndDecay() {
   // effective priority by exactly 1 and resets quantum.  We approximate
   // this by decaying 1 priority level per 20ms of elapsed wall-clock time.
   constexpr uint64_t kQuantumPeriodMs = 20;
-  if (elapsed < kQuantumPeriodMs) return;
+  if (elapsed < kQuantumPeriodMs) {
+    return;
+  }
 
   int32_t decay_steps = static_cast<int32_t>(elapsed / kQuantumPeriodMs);
   // On the first decay step, drain the accumulated priority boost as well.
@@ -792,7 +835,9 @@ void XThread::CheckQuantumAndDecay() {
 }
 
 void XThread::BoostOnWake(int32_t increment) {
-  if (cvars::ignore_thread_priorities) return;
+  if (cvars::ignore_thread_priorities) {
+    return;
+  }
 
   // Real-time threads (priority >= 0x12) just get their quantum reset.
   if (priority_ >= 18) {
@@ -879,22 +924,26 @@ void XThread::SetActiveCpu(uint8_t cpu_index) {
   }
 }
 
+uint32_t XThread::TLSSlotAddress(uint32_t slot) const {
+  return tls_static_address_ - (slot + 1) * 4;
+}
+
 bool XThread::GetTLSValue(uint32_t slot, uint32_t* value_out) {
-  if (slot * 4 > tls_total_size_) {
+  if (slot >= (tls_static_address_ - tls_dynamic_address_) / 4) {
     return false;
   }
 
-  auto mem = memory()->TranslateVirtual(tls_dynamic_address_ + slot * 4);
+  auto mem = memory()->TranslateVirtual(TLSSlotAddress(slot));
   *value_out = xe::load_and_swap<uint32_t>(mem);
   return true;
 }
 
 bool XThread::SetTLSValue(uint32_t slot, uint32_t value) {
-  if (slot * 4 >= tls_total_size_) {
+  if (slot >= (tls_static_address_ - tls_dynamic_address_) / 4) {
     return false;
   }
 
-  auto mem = memory()->TranslateVirtual(tls_dynamic_address_ + slot * 4);
+  auto mem = memory()->TranslateVirtual(TLSSlotAddress(slot));
   xe::store_and_swap<uint32_t>(mem, value);
   return true;
 }
@@ -916,11 +965,21 @@ X_STATUS XThread::Resume(uint32_t* out_suspend_count) {
   uint32_t unused_host_suspend_count = 0;
 
 #if XE_PLATFORM_WIN32
-  uint8_t previous_suspend_count =
-      reinterpret_cast<std::atomic_uint8_t*>(&guest_thread->suspend_count)
-          ->fetch_sub(1);
+  // KeResumeThread leaves a count of 0 alone and returns 0.
+  auto suspend_count =
+      reinterpret_cast<std::atomic_uint8_t*>(&guest_thread->suspend_count);
+  uint8_t previous_suspend_count = suspend_count->load();
+  while (previous_suspend_count &&
+         !suspend_count->compare_exchange_weak(previous_suspend_count,
+                                               previous_suspend_count - 1)) {
+  }
+
   if (out_suspend_count) {
     *out_suspend_count = previous_suspend_count;
+  }
+
+  if (!previous_suspend_count) {
+    return X_STATUS_SUCCESS;
   }
 
   if (thread_->Resume(&unused_host_suspend_count)) {
@@ -958,20 +1017,30 @@ X_STATUS XThread::Suspend(uint32_t* out_suspend_count) {
 
   X_KTHREAD* guest_thread = guest_object<X_KTHREAD>();
 
-  uint8_t previous_suspend_count =
-      reinterpret_cast<std::atomic_uint8_t*>(&guest_thread->suspend_count)
-          ->fetch_add(1);
+  auto suspend_count =
+      reinterpret_cast<std::atomic_uint8_t*>(&guest_thread->suspend_count);
+  uint8_t previous_suspend_count = suspend_count->load();
+  do {
+    if (previous_suspend_count >= kMaxSuspendCount) {
+      return X_STATUS_SUSPEND_COUNT_EXCEEDED;
+    }
+  } while (!suspend_count->compare_exchange_weak(previous_suspend_count,
+                                                 previous_suspend_count + 1));
+
   if (out_suspend_count) {
     *out_suspend_count = previous_suspend_count;
   }
-  // If we are suspending ourselves, we can't hold the lock.
-  uint32_t unused_host_suspend_count = 0;
 
-  // If we had suspend count wrap around and go back to 0 then thread is not
-  // suspended.
-  if (guest_thread->suspend_count == 0) {
+#if !XE_PLATFORM_WIN32
+  // Resume only resumes the host thread once the count is back to 0, so only
+  // suspend it when the count leaves 0.
+  if (previous_suspend_count) {
     return X_STATUS_SUCCESS;
   }
+#endif
+
+  // If we are suspending ourselves, we can't hold the lock.
+  uint32_t unused_host_suspend_count = 0;
 
   if (thread_->Suspend(&unused_host_suspend_count)) {
     return X_STATUS_SUCCESS;
@@ -981,14 +1050,24 @@ X_STATUS XThread::Suspend(uint32_t* out_suspend_count) {
 }
 
 #if !XE_PLATFORM_WIN32
-uint32_t XThread::SelfSuspend() {
+X_STATUS XThread::SelfSuspend(uint32_t* out_suspend_count) {
   auto guest_thread = guest_object<X_KTHREAD>();
   std::unique_lock<std::mutex> lock(suspend_mutex_);
-  uint32_t previous = guest_thread->suspend_count;
+  uint8_t previous = guest_thread->suspend_count;
+
+  if (previous >= kMaxSuspendCount) {
+    return X_STATUS_SUSPEND_COUNT_EXCEEDED;
+  }
+
   guest_thread->suspend_count++;
+
+  if (out_suspend_count) {
+    *out_suspend_count = previous;
+  }
+
   suspend_cv_.wait(
       lock, [guest_thread]() { return guest_thread->suspend_count == 0; });
-  return previous;
+  return X_STATUS_SUCCESS;
 }
 #endif  // !XE_PLATFORM_WIN32
 
@@ -997,10 +1076,11 @@ X_STATUS XThread::Delay(uint32_t processor_mode, uint32_t alertable,
   int64_t timeout_ticks = interval;
   uint32_t timeout_ms;
   if (timeout_ticks > 0) {
-    // Absolute time, based on January 1, 1601.
-    // TODO(benvanik): convert time to relative time.
-    assert_always();
-    timeout_ms = 0;
+    // Absolute time, based on January 1, 1601. A time that has passed
+    // returns at once.
+    uint64_t now = Clock::QueryGuestSystemTime();
+    uint64_t due = static_cast<uint64_t>(timeout_ticks);
+    timeout_ms = due > now ? uint32_t((due - now) / 10000) : 0;
   } else if (timeout_ticks < 0) {
     // Relative time.
     timeout_ms = uint32_t(-timeout_ticks / 10000);  // Ticks -> MS
@@ -1218,7 +1298,8 @@ object_ref<XThread> XThread::Restore(KernelState* kernel_state,
       // Acquire any mutants
       for (auto mutant : thread->pending_mutant_acquires_) {
         uint64_t timeout = 0;
-        auto status = mutant->Wait(0, 0, 0, &timeout);
+        auto status =
+            mutant->Wait(0, X_KPROCESSOR_MODE::KernelMode, 0, &timeout);
         assert_true(status == X_STATUS_SUCCESS);
       }
       thread->pending_mutant_acquires_.clear();

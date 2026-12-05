@@ -9,6 +9,8 @@
 
 #include "xenia/app/emulator_window.h"
 
+#include <regex>
+
 #include "third_party/imgui/imgui.h"
 #include "third_party/stb/stb_image_write.h"
 #if defined(__clang__)
@@ -1572,7 +1574,7 @@ void EmulatorWindow::ToggleProfilesConfigDialog() {
     emulator_->kernel_state()->BroadcastNotification(kXNotificationSystemUI, 1);
     profile_config_dialog_ =
         std::make_unique<ProfileConfigDialog>(imgui_drawer_.get(), this);
-    emulator_->kernel_state()->xam_state()->xam_dialogs_shown_++;
+    emulator_->kernel_state()->xam_state()->SetUIActive(true);
   } else {
     disable_hotkeys_ = false;
     emulator_->kernel_state()->BroadcastNotification(kXNotificationSystemUI, 0);
@@ -1581,7 +1583,7 @@ void EmulatorWindow::ToggleProfilesConfigDialog() {
     } else {
       profile_config_dialog_.reset();
     }
-    emulator_->kernel_state()->xam_state()->xam_dialogs_shown_--;
+    emulator_->kernel_state()->xam_state()->SetUIActive(false);
   }
 }
 
@@ -2195,7 +2197,7 @@ xe::X_STATUS EmulatorWindow::RunTitle(
 
   if (profile_config_dialog_) {
     profile_config_dialog_.reset();
-    emulator_->kernel_state()->xam_state()->xam_dialogs_shown_--;
+    emulator_->kernel_state()->xam_state()->SetUIActive(false);
   }
 
   if (display_config_dialog_) {
@@ -2340,7 +2342,7 @@ void EmulatorWindow::ClearDialogs() {
   }
 
   imgui_drawer_.get()->ClearDialogs();
-  emulator_->kernel_state()->xam_state()->xam_dialogs_shown_ = 0;
+  emulator_->kernel_state()->xam_state()->SetUIActive(false);
 }
 
 }  // namespace app

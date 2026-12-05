@@ -23,6 +23,8 @@ DEFINE_bool(
 namespace xe {
 namespace patcher {
 
+static constexpr std::string_view kPluginsMountPath = "\\Device\\Plugins";
+
 PluginLoader::PluginLoader(kernel::KernelState* kernel_state,
                            const std::filesystem::path plugins_root) {
   kernel_state_ = kernel_state;
@@ -42,8 +44,7 @@ void PluginLoader::LoadConfigs() {
   std::vector<xe::filesystem::FileInfo> dir_files =
       xe::filesystem::ListDirectories(plugins_root_);
 
-  dir_files =
-      xe::filesystem::FilterByName(dir_files, std::regex("[A-Fa-f0-9]{8}"));
+  dir_files = xe::filesystem::FilterByName(dir_files, "[A-Fa-f0-9]{8}");
 
   for (const auto& entry : dir_files) {
     const uint32_t title_id = string_util::from_string<uint32_t>(
@@ -57,7 +58,7 @@ void PluginLoader::LoadConfigs() {
 
 void PluginLoader::LoadTitleConfig(const uint32_t title_id) {
   const std::filesystem::path title_plugins_config =
-      plugins_root_ / fmt::format("{:08X}\\plugins.toml", title_id);
+      plugins_root_ / fmt::format("{:08X}", title_id) / "plugins.toml";
 
   if (!std::filesystem::exists(title_plugins_config)) {
     return;
@@ -159,12 +160,10 @@ std::vector<uint64_t> PluginLoader::GetHashes(
 
 bool PluginLoader::IsAnyPluginForTitleAvailable(
     const uint32_t title_id, const uint64_t module_hash) const {
-  const auto result = std::find_if(
-      plugin_configs_.cbegin(), plugin_configs_.cend(),
-      [title_id, module_hash](const PluginInfoEntry& entry) {
+  const auto result = std::ranges::find_if(
+      plugin_configs_, [title_id, module_hash](const PluginInfoEntry& entry) {
         const auto hash_exists =
-            std::find(entry.hashes.cbegin(), entry.hashes.cend(),
-                      module_hash) != entry.hashes.cend();
+            std::ranges::find(entry.hashes, module_hash) != entry.hashes.cend();
 
         return entry.is_enabled && entry.title_id == title_id && hash_exists;
       });
@@ -176,15 +175,13 @@ void PluginLoader::LoadTitlePlugins(const uint32_t title_id,
                                     const uint64_t module_hash) {
   std::vector<PluginInfoEntry> title_plugins;
 
-  std::copy_if(plugin_configs_.cbegin(), plugin_configs_.cend(),
-               std::back_inserter(title_plugins),
-               [title_id, module_hash](const PluginInfoEntry& entry) {
-                 const auto hash_exists =
-                     std::find(entry.hashes.cbegin(), entry.hashes.cend(),
-                               module_hash) != entry.hashes.cend();
-                 return entry.is_enabled && entry.title_id == title_id &&
-                        hash_exists;
-               });
+  std::ranges::copy_if(
+      std::as_const(plugin_configs_), std::back_inserter(title_plugins),
+      [title_id, module_hash](const PluginInfoEntry& entry) {
+        const auto hash_exists =
+            std::ranges::find(entry.hashes, module_hash) != entry.hashes.cend();
+        return entry.is_enabled && entry.title_id == title_id && hash_exists;
+      });
 
   if (title_plugins.empty()) {
     return;
@@ -232,15 +229,20 @@ void PluginLoader::LoadTitlePlugin(const PluginInfoEntry& entry) {
   XELOGI("Plugin Loader: {} Plugin successfully loaded!", entry.name);
 }
 
-void PluginLoader::CreatePluginDevice(const uint32_t title_id) {
-  constexpr std::string_view mount_plugins = "\\Device\\Plugins";
+void PluginLoader::UnloadTitlePlugins() {
+  kernel_state_->file_system()->UnregisterSymbolicLink("plugins:");
+  kernel_state_->file_system()->UnregisterDevice(kPluginsMountPath);
+  is_any_plugin_loaded_ = false;
+}
 
+void PluginLoader::CreatePluginDevice(const uint32_t title_id) {
   const std::filesystem::path plugins_host_path =
       plugins_root_ / fmt::format("{:08X}", title_id);
 
-  kernel_state_->file_system()->RegisterSymbolicLink("plugins:", mount_plugins);
+  kernel_state_->file_system()->RegisterSymbolicLink("plugins:",
+                                                     kPluginsMountPath);
   auto device_plugins = std::make_unique<xe::vfs::HostPathDevice>(
-      mount_plugins, plugins_host_path, false);
+      kPluginsMountPath, plugins_host_path, false);
 
   if (!device_plugins->Initialize()) {
     xe::FatalError("Unable to mount {}; file not found or corrupt.");

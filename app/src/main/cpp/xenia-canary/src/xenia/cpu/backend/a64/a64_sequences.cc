@@ -11,7 +11,9 @@
 
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <type_traits>
+#include <vector>
 
 #include "xenia/base/byte_order.h"
 #include "xenia/base/clock.h"
@@ -586,6 +588,53 @@ static void EmitFpBinOpWithPpcNan_F64(A64Emitter& e, DReg dest, DReg s1,
 
   e.L(done);
 }
+// ARITHMETIC_SINGLE_RANGE, ahead of the operation: the default QNaN if an
+// operand is nonzero and outside [2^-149, 2^128) and none is infinite or NaN,
+// see PPCHIRBuilder::SingleOutOfRangeOperand. The bits are compared without the
+// sign, shifted up by one. A branch rather than a select keeps the check out of
+// the result's dependency chain. Returns a label to place after the operation,
+// if one's needed.
+static Xbyak_aarch64::Label* EmitSingleRangeCheck(
+    A64Emitter& e, uint32_t flags, DReg dest,
+    std::initializer_list<DReg> operands) {
+  if (!(flags & ARITHMETIC_SINGLE_RANGE)) {
+    return nullptr;
+  }
+  // Ahead of the branch, as the quirk skips the operation that would do this
+  e.ChangeFpcrMode(FPCRMode::Fpu);
+  auto& done = e.NewCachedLabel();
+  auto& resume = e.NewCachedLabel();
+  std::vector<DReg> regs(operands);
+  auto& out_of_range = e.AddToTail(
+      [dest, regs, &done, &resume](A64Emitter& e, Xbyak_aarch64::Label& tail) {
+        // An infinite or NaN operand takes precedence
+        e.mov(e.x1, static_cast<uint64_t>(0xFFE0000000000000ull));
+        for (const DReg& reg : regs) {
+          e.fmov(e.x0, reg);
+          e.add(e.x0, e.x0, e.x0);
+          e.cmp(e.x0, e.x1);
+          e.b(HS, resume);
+        }
+        e.mov(e.x0, static_cast<uint64_t>(0x7FF8000000000000ull));
+        e.fmov(dest, e.x0);
+        e.b(done);
+      });
+  e.mov(e.x1, static_cast<uint64_t>(0x6D40000000000000ull));  // 2^-149
+  e.mov(e.x2, static_cast<uint64_t>(0x22A0000000000000ull));  // To 2^128
+  for (const DReg& reg : regs) {
+    auto& next = e.NewCachedLabel();
+    e.fmov(e.x0, reg);
+    e.add(e.x0, e.x0, e.x0);
+    e.cbz(e.x0, next);
+    e.sub(e.x0, e.x0, e.x1);
+    e.cmp(e.x0, e.x2);
+    e.b(HS, out_of_range);
+    e.L(next);
+  }
+  e.L(resume);
+  return &done;
+}
+
 // PPC FMA NaN selection (PowerISA 4.6.7.2):
 // The first NaN operand by position (frA=s1, frC=s2, frB=s3) wins,
 // regardless of QNaN vs SNaN.  If it's an SNaN, quiet it (set the
@@ -606,10 +655,11 @@ static void EmitFmaWithPpcNan_F64(A64Emitter& e, DReg dest, DReg s1, DReg s2,
   e.b(VS, nan_path);
 
   // Fast path: no NaN input → hardware FMA.
-  if (is_sub)
+  if (is_sub) {
     e.fnmsub(dest, s1, s2, s3);
-  else
+  } else {
     e.fmadd(dest, s1, s2, s3);
+  }
   // If result is NaN (0*inf or inf-inf), canonicalize to PPC default.
   e.fcmp(dest, dest);
   e.b(VC, done);
@@ -656,10 +706,11 @@ static void EmitFmaWithPpcNan_F32(A64Emitter& e, SReg dest, SReg s1, SReg s2,
   e.fccmp(s3, s3, 0b0001, VC);
   e.b(VS, nan_path);
 
-  if (is_sub)
+  if (is_sub) {
     e.fnmsub(dest, s1, s2, s3);
-  else
+  } else {
     e.fmadd(dest, s1, s2, s3);
+  }
   e.fcmp(dest, dest);
   e.b(VC, done);
   e.mov(e.w0, static_cast<uint64_t>(0xFFC00000u));
@@ -739,7 +790,12 @@ struct ADD_F64 : Sequence<ADD_F64, I<OPCODE_ADD, F64Op, F64Op, F64Op>> {
       e.mov(e.x0, c.u);
       e.fmov(e.d1, e.x0);
     }
+    auto* range_done =
+        EmitSingleRangeCheck(e, i.instr->flags, i.dest, {s1, s2});
     EmitFpBinOpWithPpcNan_F64(e, i.dest, s1, s2, FpBinOp::Add);
+    if (range_done) {
+      e.L(*range_done);
+    }
   }
 };
 struct ADD_V128 : Sequence<ADD_V128, I<OPCODE_ADD, V128Op, V128Op, V128Op>> {
@@ -1010,7 +1066,12 @@ struct SUB_F64 : Sequence<SUB_F64, I<OPCODE_SUB, F64Op, F64Op, F64Op>> {
       e.mov(e.x0, c.u);
       e.fmov(e.d1, e.x0);
     }
+    auto* range_done =
+        EmitSingleRangeCheck(e, i.instr->flags, i.dest, {s1, s2});
     EmitFpBinOpWithPpcNan_F64(e, i.dest, s1, s2, FpBinOp::Sub);
+    if (range_done) {
+      e.L(*range_done);
+    }
   }
 };
 struct SUB_V128 : Sequence<SUB_V128, I<OPCODE_SUB, V128Op, V128Op, V128Op>> {
@@ -1074,7 +1135,9 @@ struct ADD_CARRY_I16
       e.add(e.w0, e.w0, i.src2);
     }
     if (i.src3.is_constant) {
-      if (i.src3.constant()) e.add(e.w0, e.w0, 1);
+      if (i.src3.constant()) {
+        e.add(e.w0, e.w0, 1);
+      }
     } else {
       e.add(e.w0, e.w0, i.src3);
     }
@@ -1098,7 +1161,9 @@ struct ADD_CARRY_I32
       e.add(e.w0, e.w0, i.src2);
     }
     if (i.src3.is_constant) {
-      if (i.src3.constant()) e.add(e.w0, e.w0, 1);
+      if (i.src3.constant()) {
+        e.add(e.w0, e.w0, 1);
+      }
     } else {
       e.add(e.w0, e.w0, i.src3);
     }
@@ -1120,7 +1185,9 @@ struct ADD_CARRY_I64
       e.add(e.x0, e.x0, i.src2);
     }
     if (i.src3.is_constant) {
-      if (i.src3.constant()) e.add(e.x0, e.x0, 1);
+      if (i.src3.constant()) {
+        e.add(e.x0, e.x0, 1);
+      }
     } else {
       // Zero-extend the I8 carry to 64-bit.
       e.mov(e.w1, i.src3);
@@ -1217,7 +1284,12 @@ struct MUL_F64 : Sequence<MUL_F64, I<OPCODE_MUL, F64Op, F64Op, F64Op>> {
       e.mov(e.x0, c.u);
       e.fmov(e.d1, e.x0);
     }
+    auto* range_done =
+        EmitSingleRangeCheck(e, i.instr->flags, i.dest, {s1, s2});
     EmitFpBinOpWithPpcNan_F64(e, i.dest, s1, s2, FpBinOp::Mul);
+    if (range_done) {
+      e.L(*range_done);
+    }
   }
 };
 struct MUL_V128 : Sequence<MUL_V128, I<OPCODE_MUL, V128Op, V128Op, V128Op>> {
@@ -1920,7 +1992,9 @@ struct SHL_V128 : Sequence<SHL_V128, I<OPCODE_SHL, V128Op, V128Op, I8Op>> {
     if (i.src2.is_constant) {
       uint8_t sh = i.src2.constant() & 0x7;
       if (sh == 0) {
-        if (d != s) e.mov(VReg(d).b16, VReg(s).b16);
+        if (d != s) {
+          e.mov(VReg(d).b16, VReg(s).b16);
+        }
         return;
       }
       // Read carry before writing result (handles dest==src aliasing).
@@ -2045,7 +2119,9 @@ struct SHR_V128 : Sequence<SHR_V128, I<OPCODE_SHR, V128Op, V128Op, I8Op>> {
     if (i.src2.is_constant) {
       uint8_t sh = i.src2.constant() & 0x7;
       if (sh == 0) {
-        if (d != s) e.mov(VReg(d).b16, VReg(s).b16);
+        if (d != s) {
+          e.mov(VReg(d).b16, VReg(s).b16);
+        }
         return;
       }
       // Read carry before writing result (handles dest==src aliasing).
@@ -3331,6 +3407,11 @@ struct CONVERT_I32_F64
       e.frintx(e.d0, src);
       e.fcvtzs(i.dest, e.d0);
     }
+    // fcvtzs saturates as PPC does, but gives 0 for a NaN, where PPC gives
+    // 0x80000000
+    e.fcmp(src, src);
+    e.mov(e.w0, static_cast<uint64_t>(0x80000000u));
+    e.csel(i.dest, e.w0, i.dest, VS);
   }
 };
 struct CONVERT_I64_F64
@@ -3352,6 +3433,10 @@ struct CONVERT_I64_F64
       e.frintx(e.d0, src);
       e.fcvtzs(i.dest, e.d0);
     }
+    // As for CONVERT_I32_F64: a NaN gives 0x8000000000000000
+    e.fcmp(src, src);
+    e.mov(e.x0, static_cast<uint64_t>(0x8000000000000000ull));
+    e.csel(i.dest, e.x0, i.dest, VS);
   }
 };
 struct CONVERT_F32_I32
@@ -3955,7 +4040,12 @@ struct MUL_ADD_F64
       e.mov(e.x0, c.u);
       e.fmov(e.d2, e.x0);
     }
+    auto* range_done =
+        EmitSingleRangeCheck(e, i.instr->flags, i.dest, {s1, s2, s3});
     EmitFmaWithPpcNan_F64(e, i.dest, s1, s2, s3, /*is_sub=*/false);
+    if (range_done) {
+      e.L(*range_done);
+    }
   }
 };
 struct MUL_ADD_V128
@@ -3972,7 +4062,9 @@ struct MUL_ADD_V128
 
       // Flush s3 → v3, save to stack slot 2.
       int s3 = SrcVReg(e, i.src3, 3);
-      if (s3 != 3) e.mov(VReg(3).b16, VReg(s3).b16);
+      if (s3 != 3) {
+        e.mov(VReg(3).b16, VReg(s3).b16);
+      }
       if (!e.IsFeatureEnabled(xe::arm64::kA64FZFlushesInputs)) {
         FlushDenormals_V128(e, 3, 0, 1);
       }
@@ -4046,7 +4138,12 @@ struct MUL_SUB_F64
       e.mov(e.x0, c.u);
       e.fmov(e.d2, e.x0);
     }
+    auto* range_done =
+        EmitSingleRangeCheck(e, i.instr->flags, i.dest, {s1, s2, s3});
     EmitFmaWithPpcNan_F64(e, i.dest, s1, s2, s3, /*is_sub=*/true);
+    if (range_done) {
+      e.L(*range_done);
+    }
   }
 };
 struct MUL_SUB_V128
@@ -4060,7 +4157,9 @@ struct MUL_SUB_V128
 
       // Flush s3 → v3, save un-negated for NaN fixup.
       int s3 = SrcVReg(e, i.src3, 3);
-      if (s3 != 3) e.mov(VReg(3).b16, VReg(s3).b16);
+      if (s3 != 3) {
+        e.mov(VReg(3).b16, VReg(s3).b16);
+      }
       if (!e.IsFeatureEnabled(xe::arm64::kA64FZFlushesInputs)) {
         FlushDenormals_V128(e, 3, 0, 1);
       }
@@ -4493,7 +4592,9 @@ static uint32_t PpcVrsqrtefpLane(uint32_t bits) {
   uint32_t mantissa = bits & 0x007FFFFF;
 
   // -Inf → QNaN
-  if (bits == 0xFF800000u) return 0x7FC00000u;
+  if (bits == 0xFF800000u) {
+    return 0x7FC00000u;
+  }
 
   // Denormal or zero (exp == 0)
   if (biased_exp == 0) {
@@ -4512,7 +4613,9 @@ static uint32_t PpcVrsqrtefpLane(uint32_t bits) {
   }
 
   // Negative normal → QNaN
-  if (sign) return 0x7FC00000u;
+  if (sign) {
+    return 0x7FC00000u;
+  }
 
   // Normal positive: table lookup + interpolation
   int32_t unbiased_exp = (int32_t)biased_exp - 127;
@@ -4545,7 +4648,9 @@ static uint32_t PpcVrsqrtefpLane(uint32_t bits) {
   }
 
   // Rounding
-  if ((raw & 5) && (raw & 2)) raw += 4;
+  if ((raw & 5) && (raw & 2)) {
+    raw += 4;
+  }
 
   // Assemble result
   uint32_t res_exp = (uint32_t)((result_exp << 23) + 0x3F800000);

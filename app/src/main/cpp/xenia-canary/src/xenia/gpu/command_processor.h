@@ -141,6 +141,8 @@ class CommandProcessor {
 
   void InitializeRingBuffer(uint32_t ptr, uint32_t size_log2);
   void EnableReadPointerWriteBack(uint32_t ptr, uint32_t block_size_log2);
+  // Drops the commands a terminated title left in the ring buffer.
+  void ResetRingBuffer();
 
   void UpdateWritePointer(uint32_t value);
 

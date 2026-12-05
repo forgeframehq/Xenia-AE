@@ -29,6 +29,7 @@ struct CreateOptions {
   static constexpr uint32_t FILE_DIRECTORY_FILE = 0x00000001;
   // Optimization - files access will be sequential, not random.
   static constexpr uint32_t FILE_SEQUENTIAL_ONLY = 0x00000004;
+  static constexpr uint32_t FILE_NO_INTERMEDIATE_BUFFERING = 0x00000008;
   static constexpr uint32_t FILE_SYNCHRONOUS_IO_ALERT = 0x00000010;
   static constexpr uint32_t FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020;
   static constexpr uint32_t FILE_NON_DIRECTORY_FILE = 0x00000040;
@@ -60,7 +61,8 @@ dword_result_t NtCreateFile_entry(lpdword_t handle_out, dword_t desired_access,
   vfs::Entry* root_entry = nullptr;
 
   // Compute path, possibly attrs relative.
-  auto target_path = util::TranslateAnsiPath(kernel_memory(), object_name);
+  auto target_path = std::string(StripDosDevicesPrefix(
+      util::TranslateAnsiPath(kernel_memory(), object_name)));
 
   // Enforce that the path is ASCII.
   if (!IsValidPath(target_path, false)) {
@@ -94,7 +96,10 @@ dword_result_t NtCreateFile_entry(lpdword_t handle_out, dword_t desired_access,
     bool synchronous =
         (create_options & CreateOptions::FILE_SYNCHRONOUS_IO_ALERT) ||
         (create_options & CreateOptions::FILE_SYNCHRONOUS_IO_NONALERT);
-    file = object_ref<XFile>(new XFile(kernel_state(), vfs_file, synchronous));
+    bool allow_buffering =
+        !(create_options & CreateOptions::FILE_NO_INTERMEDIATE_BUFFERING);
+    file = object_ref<XFile>(
+        new XFile(kernel_state(), vfs_file, synchronous, allow_buffering));
 
     // Handle ref is incremented, so return that.
     handle = file->handle();
@@ -114,10 +119,11 @@ DECLARE_XBOXKRNL_EXPORT1(NtCreateFile, kFileSystem, kImplemented);
 dword_result_t NtOpenFile_entry(
     lpdword_t handle_out, dword_t desired_access,
     pointer_t<X_OBJECT_ATTRIBUTES> object_attributes,
-    pointer_t<X_IO_STATUS_BLOCK> io_status_block, dword_t open_options) {
+    pointer_t<X_IO_STATUS_BLOCK> io_status_block, dword_t share_access,
+    dword_t open_options) {
   return NtCreateFile_entry(
       handle_out, desired_access, object_attributes, io_status_block, nullptr,
-      0, 0, static_cast<uint32_t>(xe::vfs::FileDisposition::kOpen),
+      0, share_access, static_cast<uint32_t>(xe::vfs::FileDisposition::kOpen),
       open_options);
 }
 DECLARE_XBOXKRNL_EXPORT1(NtOpenFile, kFileSystem, kImplemented);
@@ -130,6 +136,7 @@ dword_result_t NtReadFile_entry(dword_t file_handle, dword_t event_handle,
   X_STATUS result = X_STATUS_SUCCESS;
 
   bool signal_event = false;
+  bool pending = false;
   auto ev = kernel_state()->object_table()->LookupObject<XEvent>(event_handle);
   if (event_handle && !ev) {
     result = X_STATUS_INVALID_HANDLE;
@@ -147,7 +154,8 @@ dword_result_t NtReadFile_entry(dword_t file_handle, dword_t event_handle,
       result = file->Read(
           buffer.guest_address(), buffer_length,
           byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : -1,
-          &bytes_read, apc_context);
+          &bytes_read, apc_context, true, &pending);
+
       if (io_status_block) {
         io_status_block->status = result;
         io_status_block->information = bytes_read;
@@ -162,10 +170,6 @@ dword_result_t NtReadFile_entry(dword_t file_handle, dword_t event_handle,
           thread->EnqueueApc(static_cast<uint32_t>(apc_routine_ptr) & ~1u,
                              apc_context, io_status_block, 0);
         }
-      }
-
-      if (!file->is_synchronous() && result != X_STATUS_END_OF_FILE) {
-        result = X_STATUS_PENDING;
       }
 
       // Mark that we should signal the event now. We do this after
@@ -211,7 +215,7 @@ dword_result_t NtReadFile_entry(dword_t file_handle, dword_t event_handle,
     ev->Set(0, false);
   }
 
-  return result;
+  return pending ? X_STATUS_PENDING : result;
 }
 DECLARE_XBOXKRNL_EXPORT2(NtReadFile, kFileSystem, kImplemented, kHighFrequency);
 
@@ -222,6 +226,7 @@ dword_result_t NtReadFileScatter_entry(
   X_STATUS result = X_STATUS_SUCCESS;
 
   bool signal_event = false;
+  bool pending = false;
   auto ev = kernel_state()->object_table()->LookupObject<XEvent>(event_handle);
   if (event_handle && !ev) {
     result = X_STATUS_INVALID_HANDLE;
@@ -239,7 +244,7 @@ dword_result_t NtReadFileScatter_entry(
       result = file->ReadScatter(
           segment_array.guest_address(), length,
           byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : -1,
-          &bytes_read, apc_context);
+          &bytes_read, apc_context, &pending);
       if (io_status_block) {
         io_status_block->status = result;
         io_status_block->information = bytes_read;
@@ -254,10 +259,6 @@ dword_result_t NtReadFileScatter_entry(
           thread->EnqueueApc(static_cast<uint32_t>(apc_routine_ptr) & ~1u,
                              apc_context, io_status_block, 0);
         }
-      }
-
-      if (!file->is_synchronous()) {
-        result = X_STATUS_PENDING;
       }
 
       // Mark that we should signal the event now. We do this after
@@ -288,7 +289,7 @@ dword_result_t NtReadFileScatter_entry(
     }
   }
 
-  if (XFAILED(result) && io_status_block) {
+  if (XFAILED(result) && io_status_block && !signal_event) {
     io_status_block->status = result;
     io_status_block->information = 0;
   }
@@ -297,7 +298,7 @@ dword_result_t NtReadFileScatter_entry(
     ev->Set(0, false);
   }
 
-  return result;
+  return pending ? X_STATUS_PENDING : result;
 }
 DECLARE_XBOXKRNL_EXPORT1(NtReadFileScatter, kFileSystem, kImplemented);
 
@@ -310,6 +311,7 @@ dword_result_t NtWriteFile_entry(dword_t file_handle, dword_t event_handle,
 
   // Grab event to signal.
   bool signal_event = false;
+  bool pending = false;
   auto ev = kernel_state()->object_table()->LookupObject<XEvent>(event_handle);
   if (event_handle && !ev) {
     result = X_STATUS_INVALID_HANDLE;
@@ -330,7 +332,7 @@ dword_result_t NtWriteFile_entry(dword_t file_handle, dword_t event_handle,
       result = file->Write(
           buffer.guest_address(), buffer_length,
           byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : -1,
-          &bytes_written, apc_context);
+          &bytes_written, apc_context, &pending);
 
       if (io_status_block) {
         io_status_block->status = result;
@@ -346,10 +348,6 @@ dword_result_t NtWriteFile_entry(dword_t file_handle, dword_t event_handle,
           thread->EnqueueApc(static_cast<uint32_t>(apc_routine) & ~1u,
                              apc_context, io_status_block, 0);
         }
-      }
-
-      if (!file->is_synchronous()) {
-        result = X_STATUS_PENDING;
       }
 
       // Mark that we should signal the event now. We do this after
@@ -384,15 +382,73 @@ dword_result_t NtWriteFile_entry(dword_t file_handle, dword_t event_handle,
     ev->Set(0, false);
   }
 
-  return result;
+  return pending ? X_STATUS_PENDING : result;
 }
 DECLARE_XBOXKRNL_EXPORT1(NtWriteFile, kFileSystem, kImplemented);
 
-dword_result_t NtCreateIoCompletion_entry(lpdword_t out_handle,
-                                          dword_t desired_access,
-                                          lpvoid_t object_attribs,
-                                          dword_t num_concurrent_threads) {
-  auto completion = new XIOCompletion(kernel_state());
+dword_result_t NtWriteFileGather_entry(
+    dword_t file_handle, dword_t event_handle, lpvoid_t apc_routine_ptr,
+    lpvoid_t apc_context, pointer_t<X_IO_STATUS_BLOCK> io_status_block,
+    lpdword_t segment_array, dword_t length, lpqword_t byte_offset_ptr) {
+  X_STATUS result = X_STATUS_SUCCESS;
+
+  auto ev = kernel_state()->object_table()->LookupObject<XEvent>(event_handle);
+
+  if (event_handle && !ev) {
+    result = X_STATUS_INVALID_HANDLE;
+  }
+
+  auto file = kernel_state()->object_table()->LookupObject<XFile>(file_handle);
+
+  if (!file) {
+    result = X_STATUS_INVALID_HANDLE;
+  }
+
+  if (XFAILED(result)) {
+    if (io_status_block) {
+      io_status_block->status = result;
+      io_status_block->information = 0;
+    }
+
+    return result;
+  }
+
+  // Always completes synchronously, like NtReadFileScatter.
+  uint32_t bytes_written = 0;
+  result = file->WriteGather(
+      segment_array.guest_address(), length,
+      byte_offset_ptr ? static_cast<uint64_t>(*byte_offset_ptr) : -1,
+      &bytes_written, apc_context);
+
+  if (io_status_block) {
+    io_status_block->status = result;
+    io_status_block->information = XSUCCEEDED(result) ? bytes_written : 0;
+  }
+
+  // The APC must be delivered even though the write completed immediately.
+  // The low bit probably means do not queue to IO ports.
+  if ((uint32_t)apc_routine_ptr & ~1) {
+    if (apc_context) {
+      auto thread = XThread::GetCurrentThread();
+      thread->EnqueueApc(static_cast<uint32_t>(apc_routine_ptr) & ~1u,
+                         apc_context, io_status_block, 0);
+    }
+  }
+
+  if (ev) {
+    ev->Set(0, false);
+  }
+
+  return result;
+}
+DECLARE_XBOXKRNL_EXPORT1(NtWriteFileGather, kFileSystem, kImplemented);
+
+dword_result_t NtCreateIoCompletion_entry(
+    lpdword_t out_handle, dword_t desired_access,
+    pointer_t<X_OBJECT_ATTRIBUTES> object_attribs,
+    dword_t num_concurrent_threads) {
+  auto completion =
+      object_ref<XIOCompletion>(new XIOCompletion(kernel_state()));
   if (out_handle) {
     *out_handle = completion->handle();
   }
@@ -433,14 +489,13 @@ dword_result_t NtRemoveIoCompletion_entry(
   auto port =
       kernel_state()->object_table()->LookupObject<XIOCompletion>(handle);
   if (!port) {
-    status = X_STATUS_INVALID_HANDLE;
+    return X_STATUS_INVALID_HANDLE;
   }
 
-  uint64_t timeout_ticks =
-      timeout ? static_cast<uint32_t>(*timeout)
-              : static_cast<uint64_t>(std::numeric_limits<int64_t>::min());
+  uint64_t timeout_ticks = timeout ? static_cast<uint64_t>(*timeout) : 0;
   XIOCompletion::IONotification notification;
-  if (port->WaitForNotification(timeout_ticks, &notification)) {
+  if (port->WaitForNotification(timeout ? &timeout_ticks : nullptr,
+                                &notification)) {
     if (key_context) {
       *key_context = notification.key_context;
     }
@@ -487,7 +542,8 @@ dword_result_t NtQueryFullAttributesFile_entry(
     assert_always();
   }
 
-  auto target_path = util::TranslateAnsiPath(kernel_memory(), object_name);
+  auto target_path = std::string(StripDosDevicesPrefix(
+      util::TranslateAnsiPath(kernel_memory(), object_name)));
 
   // Enforce that the path is ASCII.
   if (!IsValidPath(target_path, false)) {
@@ -498,6 +554,7 @@ dword_result_t NtQueryFullAttributesFile_entry(
   auto entry = kernel_state()->file_system()->ResolvePath(target_path);
   if (entry) {
     // Found.
+    entry->update();
     file_info->creation_time = entry->create_timestamp();
     file_info->last_access_time = entry->access_timestamp();
     file_info->last_write_time = entry->write_timestamp();
@@ -509,7 +566,16 @@ dword_result_t NtQueryFullAttributesFile_entry(
     return X_STATUS_SUCCESS;
   }
 
-  return X_STATUS_NO_SUCH_FILE;
+  // A missing folder or drive on the way fails differently from a missing
+  // last name.
+  auto folder_path = xe::utf8::find_base_guest_path(target_path);
+
+  if (!folder_path.empty() &&
+      !kernel_state()->file_system()->ResolvePath(folder_path)) {
+    return X_STATUS_OBJECT_PATH_NOT_FOUND;
+  }
+
+  return X_STATUS_OBJECT_NAME_NOT_FOUND;
 }
 DECLARE_XBOXKRNL_EXPORT1(NtQueryFullAttributesFile, kFileSystem, kImplemented);
 
@@ -583,7 +649,8 @@ dword_result_t NtOpenSymbolicLinkObject_entry(
   auto object_name =
       kernel_memory()->TranslateVirtual<X_ANSI_STRING*>(object_attrs->name_ptr);
 
-  auto target_path = util::TranslateAnsiPath(kernel_memory(), object_name);
+  auto target_path = std::string(StripDosDevicesPrefix(
+      util::TranslateAnsiPath(kernel_memory(), object_name)));
 
   // Enforce that the path is ASCII.
   if (!IsValidPath(target_path, false)) {
@@ -594,14 +661,10 @@ dword_result_t NtOpenSymbolicLinkObject_entry(
     assert_always();
   }
 
-  if (utf8::starts_with(target_path, "\\??\\")) {
-    target_path = target_path.substr(4);  // Strip the full qualifier
-  }
-
   std::string link_path;
   if (!kernel_state()->file_system()->FindSymbolicLink(target_path,
                                                        link_path)) {
-    return X_STATUS_NO_SUCH_FILE;
+    return X_STATUS_OBJECT_NAME_NOT_FOUND;
   }
 
   object_ref<XSymbolicLink> symlink(new XSymbolicLink(kernel_state()));
@@ -614,15 +677,21 @@ dword_result_t NtOpenSymbolicLinkObject_entry(
 DECLARE_XBOXKRNL_EXPORT1(NtOpenSymbolicLinkObject, kFileSystem, kImplemented);
 
 // https://docs.microsoft.com/en-us/windows/win32/devnotes/ntquerysymboliclinkobject
-dword_result_t NtQuerySymbolicLinkObject_entry(
-    dword_t handle, pointer_t<X_ANSI_STRING> target) {
+dword_result_t NtQuerySymbolicLinkObject_entry(dword_t handle,
+                                               pointer_t<X_ANSI_STRING> target,
+                                               lpdword_t returned_length_ptr) {
   auto symlink =
       kernel_state()->object_table()->LookupObject<XSymbolicLink>(handle);
   if (!symlink) {
     return X_STATUS_NO_SUCH_FILE;
   }
-  auto length = std::min(static_cast<size_t>(target->maximum_length),
-                         symlink->target().size());
+  const auto length = static_cast<uint32_t>(symlink->target().size());
+  if (returned_length_ptr) {
+    *returned_length_ptr = length;
+  }
+  if (length > target->maximum_length) {
+    return X_STATUS_BUFFER_TOO_SMALL;
+  }
   if (length > 0) {
     auto target_buf = kernel_memory()->TranslateVirtual(target->pointer);
     std::memcpy(target_buf, symlink->target().c_str(), length);
@@ -641,6 +710,19 @@ dword_result_t FscSetCacheElementCount_entry(dword_t unk_0, dword_t unk_1) {
   return X_STATUS_SUCCESS;
 }
 DECLARE_XBOXKRNL_EXPORT1(FscSetCacheElementCount, kFileSystem, kStub);
+
+struct X_DRIVE_GEOMETRY {
+  xe::be<uint32_t> sector_count;
+  xe::be<uint32_t> sector_size;
+};
+static_assert_size(X_DRIVE_GEOMETRY, 0x8);
+
+struct X_PARTITION_INFO {
+  xe::be<uint64_t> unk;
+  xe::be<uint64_t> total_size;
+};
+static_assert_size(X_PARTITION_INFO, 0x10);
+
 // todo: this should fill in the io status block and queue the apc
 dword_result_t NtDeviceIoControlFile_entry(
     dword_t handle, dword_t event_handle, dword_t apc_routine,
@@ -653,19 +735,21 @@ dword_result_t NtDeviceIoControlFile_entry(
   constexpr uint32_t cache_size = 0xFF000;
 
   if (io_control_code == X_IOCTL_DISK_GET_DRIVE_GEOMETRY) {
-    if (output_buffer_len < 0x8) {
+    if (output_buffer_len < sizeof(X_DRIVE_GEOMETRY)) {
       assert_always();
       return X_STATUS_BUFFER_TOO_SMALL;
     }
-    xe::store_and_swap<uint32_t>(output_buffer, cache_size / 512);
-    xe::store_and_swap<uint32_t>(output_buffer + 4, 512);
+    auto buffer = output_buffer.as<X_DRIVE_GEOMETRY*>();
+    buffer->sector_count = cache_size / 0x200;
+    buffer->sector_size = 0x200;  // 0x200, 0x1000, 0x4000
   } else if (io_control_code == X_IOCTL_DISK_GET_PARTITION_INFO) {
-    if (output_buffer_len < 0x10) {
+    if (output_buffer_len < sizeof(X_PARTITION_INFO)) {
       assert_always();
       return X_STATUS_BUFFER_TOO_SMALL;
     }
-    xe::store_and_swap<uint64_t>(output_buffer, 0);
-    xe::store_and_swap<uint64_t>(output_buffer + 8, cache_size);
+    auto buffer = output_buffer.as<X_PARTITION_INFO*>();
+    buffer->unk = 0;
+    buffer->total_size = cache_size;
   } else {
     XELOGD("NtDeviceIoControlFile(0x{:X}) - unhandled IOCTL!",
            uint32_t(io_control_code));
@@ -685,7 +769,109 @@ DECLARE_XBOXKRNL_EXPORT1(NtDeviceIoControlFile, kFileSystem, kStub);
 // ObCreateObject
 
 // todo: need device guest object struct + host object for device
-dword_result_t IoCreateDevice_entry(dword_t driver_object,
+struct X_DRIVER_OBJECT {
+  xe::be<uint32_t> driver_start_io_ptr;
+  xe::be<uint32_t> driver_delete_device_ptr;
+  xe::be<uint32_t> driver_dismount_volume_ptr;
+  xe::be<uint32_t> major_function_ptr[11];
+};
+static_assert_size(X_DRIVER_OBJECT, 0x38);
+
+struct X_KDEVICE_QUEUE {
+  xe::be<uint16_t> type;                  // 0x0 sz:0x2
+  xe::be<uint8_t> padding;                // 0x2 sz:0x1
+  xe::be<uint8_t> busy;                   // 0x3 sz:0x1
+  xe::be<uint32_t> lock;                  // 0x4 sz:0x4
+  xe::be<X_LIST_ENTRY> device_list_head;  // 0x8 sz:0x8
+};
+static_assert_size(X_KDEVICE_QUEUE, 0x10);
+
+struct X_KDEVICE_QUEUE_ENTRY {
+  X_LIST_ENTRY device_list_entry;  // 0x0 sz:0x2
+  xe::be<uint32_t> sort_key;       // 0x8 sz:0x4
+  xe::be<uint8_t> inserted;        // 0xC sz:0x1
+};
+static_assert_size(X_KDEVICE_QUEUE_ENTRY, 0x10);
+
+struct X_IRP_ASYNC_PARAM {
+  xe::be<uint32_t> user_apc_routine_ptr;  // 0x0 sz:0x4
+  xe::be<uint32_t> user_apc_context_ptr;  // 0x4 sz:0x4
+};
+static_assert_size(X_IRP_ASYNC_PARAM, 0x8);
+
+union X_UNION_IRP_OVERLAY {
+  X_IRP_ASYNC_PARAM asynchronous_parameters;
+  xe::be<int64_t> allocation_size;
+};
+
+struct X_IRP_OVERLAY {
+  union {
+    X_KDEVICE_QUEUE_ENTRY device_queue_entry;  // 0x0 sz:0x10
+    X_LIST_ENTRY device_list_entry;            // 0x0 sz:0x8
+    xe::be<uint32_t> driver_context_ptr[4];    // 0x0 sz:0x10
+  };
+  xe::be<uint32_t> locked_buffer_length;    // 0x10 sz:0x4
+  TypedGuestPointer<X_KTHREAD> thread_ptr;  // 0x14 sz:0x4
+  X_LIST_ENTRY list_entry;                  // 0x18 sz:0x8
+  union {
+    xe::be<uint32_t>
+        current_stack_location_ptr;  // 0x20 sz:0x4, X_IO_STACK_LOCATION -> 0x24
+    xe::be<uint32_t> packet_type;    // 0x20 sz:0x4
+  };
+  xe::be<uint32_t>
+      original_file_object_ptr;  // 0x24 sz:0x4, X_FILE_OBJECT -> 0x68
+};
+static_assert_size(X_IRP_OVERLAY, 0x28);
+
+union X_IRP_TAIL {
+  X_IRP_OVERLAY overlay;                // 0x0 sz:0x28
+  xe::be<XAPC> apc;                     // 0x0 sz:0x28
+  xe::be<uint32_t> completion_key_ptr;  // 0x0 sz:0x4
+};
+
+struct X_IRP {
+  xe::be<uint16_t> type;                               // 0x0 sz:0x2
+  xe::be<uint16_t> size;                               // 0x2 sz:0x2
+  xe::be<uint32_t> flags;                              // 0x4 sz:0x4
+  X_LIST_ENTRY thread_list_entry;                      // 0x8 sz:0x8
+  X_IO_STATUS_BLOCK io_status;                         // 0x10 sz:0x8
+  xe::be<uint8_t> stack_count;                         // 0x18 sz:0x1
+  xe::be<uint8_t> current_location;                    // 0x19 sz:0x1
+  xe::be<uint8_t> pending_returned;                    // 0x1A sz:0x1
+  xe::be<uint8_t> cancel;                              // 0x1B sz:0x1
+  xe::be<uint32_t> user_buffer_ptr;                    // 0x1C sz:0x4
+  TypedGuestPointer<X_IO_STATUS_BLOCK> user_iosb_ptr;  // 0x20 sz:0x4
+  TypedGuestPointer<X_KEVENT> user_event_ptr;          // 0x24 sz:0x4
+  X_UNION_IRP_OVERLAY overlay;                         // 0x28 sz:0x8
+  X_IRP_TAIL tail;                                     // 0x30 sz:0x28
+  xe::be<uint32_t> cancel_routine_ptr;                 // 0x58 sz:0x4
+};
+static_assert_size(X_IRP, 0x60);
+
+struct X_DEVICE_OBJECT {
+  xe::be<uint16_t> type;                                      // 0x0 sz:0x2
+  xe::be<uint16_t> device_extension_size;                     // 0x2 sz:0x2
+  xe::be<uint32_t> reference_count;                           // 0x4 sz:0x4
+  TypedGuestPointer<X_DRIVER_OBJECT> drive_object_ptr;        // 0x8 sz:0x4
+  TypedGuestPointer<X_DEVICE_OBJECT> mounted_or_self_device;  // 0xC sz:0x4
+  TypedGuestPointer<X_IRP> current_irp_ptr;                   // 0x10 sz:0x4
+  xe::be<uint32_t> flags;                                     // 0x14 sz:0x4
+  xe::be<uint32_t> device_extension_ptr;                      // 0x18 sz:0x4
+  xe::be<uint8_t> device_type;                                // 0x1C sz:0x1
+  xe::be<uint8_t> start_io_flags;                             // 0x1D sz:0x1
+  xe::be<uint8_t> stack_size;                                 // 0x1E sz:0x1
+  xe::be<uint8_t> delete_pending;                             // 0x1F sz:0x1
+  xe::be<uint32_t> sector_size;  // 0x20 sz:0x4, set by XamRamDriveCreate
+  xe::be<uint32_t>
+      alignment;  // 0x24 sz:0x4, NtQueryInformationFile called to verify
+  xe::be<X_KDEVICE_QUEUE> device_queue;  // 0x28 sz:0x10
+  xe::be<X_KEVENT> device_lock;          // 0x38 sz:0x10
+  xe::be<uint32_t> start_io_count;       // 0x48 sz:0x4
+  xe::be<uint32_t> start_io_key;         // 0x4C sz:0x4
+};
+static_assert_size(X_DEVICE_OBJECT, 0x50);
+
+dword_result_t IoCreateDevice_entry(pointer_t<X_DRIVER_OBJECT> driver_object,
                                     dword_t device_extension_size,
                                     pointer_t<X_ANSI_STRING> device_name,
                                     dword_t device_type,
@@ -693,27 +879,22 @@ dword_result_t IoCreateDevice_entry(dword_t driver_object,
                                     lpdword_t device_object,
                                     const ppc_context_t& ctx) {
   // Called from XMountUtilityDrive XAM-task code
-  // That code tries writing things to a pointer at out_struct+0x18
   // We'll alloc some scratch space for it so it doesn't cause any exceptions
+  auto kernel_mem = ctx->kernel_state->memory();
 
-  // 0x24 is guessed size from accesses to out_struct - likely incorrect
-  auto current_kernel = ctx->kernel_state;
-
-  uint32_t required_size = 80 + xe::align<uint32_t>(device_extension_size, 8);
-
-  auto kernel_mem = current_kernel->memory();
+  uint32_t required_size =
+      sizeof(X_DEVICE_OBJECT) + xe::align<uint32_t>(device_extension_size, 8);
 
   auto out_guest = kernel_mem->SystemHeapAlloc(required_size);
 
-  auto out = kernel_mem->TranslateVirtual<uint8_t*>(out_guest);
+  auto out = kernel_mem->TranslateVirtual<X_DEVICE_OBJECT*>(out_guest);
 
   memset(out, 0, required_size);
 
-  xe::store<unsigned char>(out, 3);  // maybe device object's Ob type?
+  out->type = 3;  // maybe device object's Ob type?
 
   // this stores the total object size, without alignment!
-
-  xe::store_and_swap<uint16_t>(out + 2, device_extension_size + 80);
+  out->device_extension_size = device_extension_size + sizeof(X_DEVICE_OBJECT);
 
   // from 17559
   if (device_type == 7 || device_type == 58 || device_type == 62 ||
@@ -722,28 +903,27 @@ dword_result_t IoCreateDevice_entry(dword_t driver_object,
       device_type == 65 || device_type == 66 || device_type == 67 ||
       device_type == 68 || device_type == 69 || device_type == 70 ||
       device_type == 72 || device_type == 73) {
-    xe::store_and_swap<uint32_t>(out + 0xC, 0);
+    out->mounted_or_self_device = 0;
   } else {
-    // pointer to itself?
-    xe::store_and_swap<uint32_t>(out + 0xC, out_guest);
+    out->mounted_or_self_device = static_cast<uint32_t>(out_guest);
   }
-  xe::store<uint8_t>(out + 0x1C, static_cast<uint8_t>(device_type));
+  out->device_type = static_cast<uint8_t>(device_type);
 
   uint32_t flags_field_value = 16;
   if (device_name) {
     flags_field_value |= 8;
   }
-  xe::store<unsigned char>(out + 0x1e, 1);
-  xe::store_and_swap<uint32_t>(out + 0x14, flags_field_value);
+  out->stack_size = 1;
+  out->flags = flags_field_value;
   if (device_extension_size != 0) {
     // pointer to device specific data
-    //  XMountUtilityDrive writes some kind of header here
-    xe::store_and_swap<uint32_t>(out + 0x18, out_guest + 80);
+    // XMountUtilityDrive writes some kind of header here
+    out->device_extension_ptr = out_guest + 80;
   }
 
-  xe::store_and_swap<uint32_t>(out + 8, driver_object);
+  out->drive_object_ptr = static_cast<uint32_t>(driver_object);
 
-  *device_object = out_guest;
+  *device_object = static_cast<uint32_t>(out_guest);
   return X_STATUS_SUCCESS;
 }
 DECLARE_XBOXKRNL_EXPORT1(IoCreateDevice, kFileSystem, kStub);
@@ -751,7 +931,8 @@ DECLARE_XBOXKRNL_EXPORT1(IoCreateDevice, kFileSystem, kStub);
 // supposed to invoke a callback on the driver object! its some sort of
 // destructor function intended to be called for all devices created from the
 // driver
-void IoDeleteDevice_entry(dword_t device_ptr, const ppc_context_t& ctx) {
+void IoDeleteDevice_entry(pointer_t<X_DEVICE_OBJECT> device_ptr,
+                          const ppc_context_t& ctx) {
   if (device_ptr) {
     auto kernel_mem = ctx->kernel_state->memory();
     kernel_mem->SystemHeapFree(device_ptr);

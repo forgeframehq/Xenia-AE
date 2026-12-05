@@ -10,6 +10,9 @@
 #ifndef XENIA_APU_AUDIO_MEDIA_PLAYER_H_
 #define XENIA_APU_AUDIO_MEDIA_PLAYER_H_
 
+#include <condition_variable>
+#include <mutex>
+
 #include "xenia/apu/audio_driver.h"
 #include "xenia/apu/audio_system.h"
 #include "xenia/kernel/xam/apps/xmp_app.h"
@@ -34,6 +37,7 @@ class AudioMediaPlayer {
   X_STATUS Previous();
 
   void Stop(bool change_state = false, bool force = true);
+  void ResetForTitleTermination();
   void Pause();
   void Continue();
 
@@ -68,16 +72,24 @@ class AudioMediaPlayer {
   }
   XmpApp::PlaybackFlags GetPlaybackFlags() const { return playback_flags_; }
 
+  struct ControllerSettings {
+    XmpApp::PlaybackMode playback_mode = XmpApp::PlaybackMode::kInOrder;
+    XmpApp::RepeatMode repeat_mode = XmpApp::RepeatMode::kPlaylist;
+    XmpApp::PlaybackFlags playback_flags = XmpApp::PlaybackFlags::kDefault;
+    // Initial return before anything sets it.
+    // 20 × log10(0.251189) = -12 dB
+    float volume = 0.251189f;
+  };
+  ControllerSettings& GetControllerSettings(XMP_CLIENT xmp_client);
+
   void SetXMPOverride(bool xmp_override) { xmp_override_ = xmp_override; }
   bool IsXMPOverrideEnabled() const { return xmp_override_; }
 
-  uint32_t GetDashInItState() const { return dash_init_state; }
+  uint32_t GetDashInitState() const { return dash_init_state; }
 
   void SetXMPClient(XMP_CLIENT xmp_client) { xmp_client_ = xmp_client; }
 
-  void SetPlaybackController(PlaybackController playback_controller) {
-    playback_controller_ = playback_controller;
-  }
+  void SetPlaybackController(PlaybackController playback_controller);
 
   PlaybackController GetPlaybackController() const {
     return playback_controller_;
@@ -86,6 +98,10 @@ class AudioMediaPlayer {
   XMP_CLIENT GetXMPClient() const { return xmp_client_; }
 
   bool IsTitleInPlaybackControl() const {
+    if (IsXMPOverrideEnabled()) {
+      return false;
+    }
+
     const bool game_control = xmp_client_ == XMP_CLIENT::Game &&
                               playback_controller_ == PlaybackController::Game;
 
@@ -116,6 +132,7 @@ class AudioMediaPlayer {
   XmpApp::PlaybackFlags playback_flags_ = XmpApp::PlaybackFlags::kDefault;
   PlaybackController playback_controller_ = PlaybackController::Game;
   XMP_CLIENT xmp_client_ = XMP_CLIENT::Game;
+  ControllerSettings controller_settings_[4];
   std::atomic<float> volume_ = 0.0f;
   uint32_t dash_init_state = 0;
 
@@ -135,6 +152,9 @@ class AudioMediaPlayer {
 
   xe::global_critical_region global_critical_region_;
   std::atomic<bool> worker_running_ = {false};
+  std::mutex playback_mutex_;
+  std::condition_variable playback_cv_;
+  bool in_playback_ = false;
   std::unique_ptr<threading::Thread> worker_thread_;
   xe::threading::Fence resume_fence_;  // Signaled when resume requested.
   xe::threading::Fence processing_end_fence_;

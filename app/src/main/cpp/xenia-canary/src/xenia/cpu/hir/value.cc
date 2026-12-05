@@ -17,6 +17,7 @@
 #include "xenia/base/byte_order.h"
 #include "xenia/base/math.h"
 #include "xenia/cpu/hir/hir_builder.h"
+#include "xenia/cpu/ppc/ppc_estimates.h"
 namespace xe {
 namespace cpu {
 namespace hir {
@@ -24,7 +25,7 @@ namespace hir {
 Value::Use* Value::AddUse(Arena* arena, Instr* instr) {
   Use* use = HIRBuilder::GetCurrent()->AllocateUse();
   use->instr = instr;
-  use->prev = NULL;
+  use->prev = nullptr;
   use->next = use_head;
   if (use_head) {
     use_head->prev = use;
@@ -230,13 +231,26 @@ void Value::Convert(TypeName target_type, RoundMode round_mode) {
           type = target_type;
           constant.f32 = (float)constant.f64;
           return;
+        // As fctiw and fctid: saturated, with a NaN giving the smallest value
         case INT32_TYPE:
           type = target_type;
-          constant.i32 = (int32_t)constant.f64;
+          if (std::isnan(constant.f64) || constant.f64 <= INT32_MIN) {
+            constant.i32 = INT32_MIN;
+          } else if (constant.f64 >= INT32_MAX) {
+            constant.i32 = INT32_MAX;
+          } else {
+            constant.i32 = (int32_t)constant.f64;
+          }
           return;
         case INT64_TYPE:
           type = target_type;
-          constant.i64 = (int64_t)constant.f64;
+          if (std::isnan(constant.f64) || constant.f64 <= -0x1p63) {
+            constant.i64 = INT64_MIN;
+          } else if (constant.f64 >= 0x1p63) {
+            constant.i64 = INT64_MAX;
+          } else {
+            constant.i64 = (int64_t)constant.f64;
+          }
           return;
         default:
           assert_unhandled_case(target_type);
@@ -625,11 +639,13 @@ void Value::Recip() {
       constant.f32 = 1.0f / constant.f32;
       break;
     case FLOAT64_TYPE:
-      constant.f64 = 1.0f / constant.f64;
+      // fres
+      constant.f64 = ppc::EstimateReciprocalSingle(constant.f64);
       break;
     case VEC128_TYPE:
+      // vrefp
       for (int i = 0; i < 4; i++) {
-        constant.v128.f32[i] = 1.0f / constant.v128.f32[i];
+        constant.v128.u32[i] = ppc::EstimateReciprocal(constant.v128.u32[i]);
       }
       break;
     default:
@@ -830,17 +846,18 @@ void Value::RotateLeft(Value* other) {
 void Value::Extract(Value* vec, Value* index) {
   assert_true(vec->type == VEC128_TYPE);
   switch (type) {
+    // Guest element numbers need the backends' VEC128_B/W flip.
     case INT8_TYPE:
-      constant.u8 = vec->constant.v128.u8[index->constant.u8 & 0x1F];
+      constant.u8 = vec->constant.v128.u8[(index->constant.u8 & 0xF) ^ 3];
       break;
     case INT16_TYPE:
-      constant.u16 = vec->constant.v128.u16[index->constant.u16 & 0x7];
+      constant.u16 = vec->constant.v128.u16[(index->constant.u8 & 0x7) ^ 1];
       break;
     case INT32_TYPE:
-      constant.u32 = vec->constant.v128.u32[index->constant.u32 & 0x3];
+      constant.u32 = vec->constant.v128.u32[index->constant.u8 & 0x3];
       break;
     case INT64_TYPE:
-      constant.u64 = vec->constant.v128.u64[index->constant.u64 & 0x1];
+      constant.u64 = vec->constant.v128.u64[index->constant.u8 & 0x1];
       break;
     default:
       assert_unhandled_case(type);
@@ -890,12 +907,13 @@ void Value::Permute(Value* src1, Value* src2, TypeName type) {
       }
     }
 
-    // Blend: select from shuf1 where mask bit is set, shuf2 otherwise
+    // Blend the same way the backends do: vpblendw takes its *second* source
+    // where the mask bit is set, so a set bit selects shuf2.
     for (int i = 0; i < 8; i++) {
       if (mask & (1 << i)) {
-        constant.v128.u16[i] = shuf1.u16[i];
-      } else {
         constant.v128.u16[i] = shuf2.u16[i];
+      } else {
+        constant.v128.u16[i] = shuf1.u16[i];
       }
     }
 
@@ -1005,17 +1023,29 @@ void Value::VectorCompareEQ(Value* other, TypeName type) {
       }
       break;
     case INT32_TYPE:
-    case FLOAT32_TYPE:
       for (int i = 0; i < 4; i++) {
         constant.v128.u32[i] =
             constant.v128.u32[i] == other->constant.v128.u32[i] ? -1 : 0;
       }
       break;
     case INT64_TYPE:
-    case FLOAT64_TYPE:
       for (int i = 0; i < 2; i++) {
         constant.v128.u64[i] =
             constant.v128.u64[i] == other->constant.v128.u64[i] ? -1 : 0;
+      }
+      break;
+    // Float compares are unordered and treat the two zeroes as equal, which
+    // a bitwise compare gets wrong both ways.
+    case FLOAT32_TYPE:
+      for (int i = 0; i < 4; i++) {
+        constant.v128.u32[i] =
+            constant.v128.f32[i] == other->constant.v128.f32[i] ? -1 : 0;
+      }
+      break;
+    case FLOAT64_TYPE:
+      for (int i = 0; i < 2; i++) {
+        constant.v128.u64[i] =
+            constant.v128.f64[i] == other->constant.v128.f64[i] ? -1 : 0;
       }
       break;
     default:

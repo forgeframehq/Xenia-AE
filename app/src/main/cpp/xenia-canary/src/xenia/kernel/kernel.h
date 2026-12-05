@@ -19,6 +19,8 @@ namespace kernel {
 
 // IOCTL_, used by NtDeviceIoControlFile
 constexpr uint32_t X_IOCTL_DISK_GET_DRIVE_GEOMETRY = 0x70000;
+constexpr uint32_t X_IOCTL_DISK_UNK =
+    0x70042;  // used when accessing storage in dash
 constexpr uint32_t X_IOCTL_DISK_GET_PARTITION_INFO = 0x74004;
 
 // MEM_*, used by NtAllocateVirtualMemory
@@ -49,7 +51,8 @@ enum X_PAGE : uint32_t {
   X_PAGE_EXECUTE_WRITECOPY = 0x00000080,
   X_PAGE_GUARD = 0x00000100,
   X_PAGE_NOCACHE = 0x00000200,
-  X_PAGE_WRITECOMBINE = 0x00000400
+  X_PAGE_WRITECOMBINE = 0x00000400,
+  X_PAGE_USER_READONLY = 0x00001000
 };
 
 // Known as XOVERLAPPED to 360 code.
@@ -131,7 +134,6 @@ struct X_UNICODE_STRING {
 };
 static_assert_size(X_UNICODE_STRING, 8);
 
-// https://github.com/CodeAsm/ffplay360/blob/master/Common/XTLOnPC.h
 struct X_VIDEO_MODE {
   be<uint32_t> display_width;
   be<uint32_t> display_height;

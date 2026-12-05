@@ -14,11 +14,14 @@ from glob import glob
 from json import loads as jsonloads
 import os
 from re import findall as re_findall
+from re import fullmatch as re_fullmatch
 import platform
-from shutil import rmtree
+from shutil import rmtree, which
 import subprocess
 import sys
 import stat
+from time import monotonic
+from xml.etree import ElementTree
 import enum
 
 __author__ = "ben.vanik@gmail.com (Ben Vanik)"
@@ -48,7 +51,6 @@ XENIA_TARGETS = [
     "xenia-app",
     "xenia-app-discord",
     "xenia-apu",
-    "xenia-apu-alsa",
     "xenia-apu-nop",
     "xenia-apu-sdl",
     "xenia-base",
@@ -153,6 +155,47 @@ def import_subprocess_environment(args):
                     break
 
 VSVERSION_MINIMUM = 2022
+VS_GENERATOR_MAP = {
+    2022: "Visual Studio 17 2022",
+    2026: "Visual Studio 18 2026",
+}
+
+
+def get_vs_generator(vs_path, product_line_version, platform_type):
+    """Returns the CMake Visual Studio generator and optional platform toolset.
+
+    For newer VS versions, use the latest generator in the table with the newest
+    toolset found in the installation.
+    """
+    vs_generator = VS_GENERATOR_MAP.get(product_line_version)
+    if vs_generator:
+        return vs_generator, None
+    latest_known = max(VS_GENERATOR_MAP.keys())
+    vs_generator = VS_GENERATOR_MAP[latest_known]
+    print(f"  Note: VS {product_line_version} detected.")
+    print(f"  Using \"{vs_generator}\" generator with that instance.")
+    toolset = None
+    vc_dir = os.path.join(vs_path or "", "MSBuild", "Microsoft", "VC")
+    if os.path.isdir(vc_dir):
+        # Newest VC targets folder (e.g. v180)
+        vc_versions = sorted(
+            (d for d in os.listdir(vc_dir) if re_fullmatch(r"v\d+", d)),
+            key=lambda d: int(d[1:]))
+        for vc_version in reversed(vc_versions):
+            toolsets_dir = os.path.join(
+                vc_dir, vc_version, "Platforms", platform_type, "PlatformToolsets")
+            if not os.path.isdir(toolsets_dir):
+                continue
+            toolsets = sorted(
+                (d for d in os.listdir(toolsets_dir) if re_fullmatch(r"v\d+", d)),
+                key=lambda d: int(d[1:]))
+            if toolsets:
+                toolset = toolsets[-1]
+                break
+    print(f"  Using \"{toolset}\" toolset.")
+    return vs_generator, toolset
+
+
 def import_vs_environment():
     """Finds the installed Visual Studio version and imports
     interesting environment variables into os.environ.
@@ -168,8 +211,10 @@ def import_vs_environment():
     install_path = None
     env_tool_args = None
 
+    # Backslashes, so Windows finds it in the working directory even with
+    # NoDefaultCurrentDirectoryInExePath set
     vswhere = subprocess.check_output(
-        "tools/vswhere/vswhere.exe -version \"[17,)\" -latest -prerelease -format json -utf8 -products"
+        "tools\\vswhere\\vswhere.exe -version \"[17,)\" -latest -prerelease -format json -utf8 -products"
         " Microsoft.VisualStudio.Product.Enterprise"
         " Microsoft.VisualStudio.Product.Professional"
         " Microsoft.VisualStudio.Product.Community"
@@ -182,6 +227,9 @@ def import_vs_environment():
         version = int(vswhere[0].get("catalog", {}).get("productLineVersion", VSVERSION_MINIMUM))
         install_path = vswhere[0].get("installationPath", None)
 
+    if not version or not install_path:
+        return None
+
     vsdevcmd_path = os.path.join(install_path, "Common7", "Tools", "VsDevCmd.bat")
     if os.access(vsdevcmd_path, os.X_OK):
         env_tool_args = [vsdevcmd_path, "-arch=amd64", "-host_arch=amd64", "&&", "set"]
@@ -189,9 +237,8 @@ def import_vs_environment():
         vcvars_path = os.path.join(install_path, "VC", "Auxiliary", "Build", "vcvarsall.bat")
         env_tool_args = [vcvars_path, "x64", "&&", "set"]
 
-    if not version:
-        return None
-
+    # VsDevCmd launches PowerShell to send telemetry unless told not to.
+    os.environ["VSCMD_SKIP_SENDTELEMETRY"] = "1"
     import_subprocess_environment(env_tool_args)
     os.environ["VSVERSION"] = f"{version}"
     return version
@@ -593,25 +640,68 @@ def get_pr_number():
     if github_ref and github_ref.startswith('refs/pull/'):
         return github_ref.split('/')[2]
 
+def git_submodules_up_to_date(submodules):
+    """Checks whether the submodules are checked out at their recorded commits.
+
+    Reads each submodule's HEAD file directly, because git spawns a process per
+    submodule for sync, update and status, which takes seconds on Windows.
+
+    Args:
+      submodules: Submodule paths to check, or an empty list for all of them.
+
+    Returns:
+      True if nothing needs updating. False if anything is missing, differs,
+      or could not be determined.
+    """
+    try:
+        index = subprocess.check_output(["git", "ls-files", "-s"], text=True)
+        for line in index.splitlines():
+            if not line.startswith("160000 "):
+                continue
+            info, path = line.split("\t", 1)
+            if submodules and path not in submodules:
+                continue
+            git_dir = os.path.join(path, ".git")
+            if os.path.isfile(git_dir):
+                with open(git_dir) as f:
+                    pointer = f.read().strip()
+                if not pointer.startswith("gitdir: "):
+                    return False
+                git_dir = os.path.join(path, pointer[len("gitdir: "):])
+            with open(os.path.join(git_dir, "HEAD")) as f:
+                head = f.read().strip()
+            # A HEAD on a branch reads as "ref: ...", which also returns False.
+            if head != info.split()[1]:
+                return False
+        return True
+    except (OSError, subprocess.CalledProcessError):
+        return False
+
+
 def git_submodule_update():
     """Runs a git submodule sync, init, and update.
     """
     if sys.platform == "linux":
         submodules_ignore = ["DirectX-Headers", "DirectXShaderCompiler"]
     else:
-        submodules_ignore = None
+        submodules_ignore = []
+    if is_amd64():
+        submodules_ignore.append("xbyak_aarch64")
     if submodules_ignore:
         with open(".gitmodules") as f:
             gitmodules = f.read()
         submodules = re_findall(r"(?<=path = )(?!third_party\/(?:" + "|".join(submodules_ignore) + r")).+", gitmodules)
     else:
-        submodules = None
+        submodules = []
+    if git_submodules_up_to_date(submodules):
+        print("  submodules already up to date")
+        return
     # Sync submodule URLs from .gitmodules to local config
     shell_call([
         "git",
         "submodule",
         "sync",
-        *(submodules or []),
+        *submodules,
         ])
     # Then update all submodules to their recorded commits
     shell_call([
@@ -623,18 +713,301 @@ def git_submodule_update():
         "--init",
         "--depth=1",
         "-j", f"{os.cpu_count()}",
-        *(submodules or []),
+        *submodules,
         ])
 
 
-def get_cc(cc=None):
-    if sys.platform == "linux":
-        if os.environ.get("CC"):
-            if "gcc" in os.environ.get("CC"):
-                return "gcc"
-        return "clang"
-    if sys.platform == "win32":
-        return "msc"
+# LLVM major version the Linux build uses, the same as CI (see
+# .github/workflows/Orchestrator.yml).
+LINUX_LLVM_VERSION = 20
+
+# Packages needed to build xenia on Linux, per package manager. Keep in sync
+# with docs/building.md.
+LINUX_DEPENDENCIES = {
+    "apt-get": [
+        "build-essential", "pkg-config", "cmake", "ninja-build",
+        "libc++-dev", "libc++abi-dev", "libgtk-3-dev", "liblz4-dev",
+        "libudev-dev", "libasound2-dev", "libpulse-dev", "libpipewire-0.3-dev",
+        "libvulkan-dev", "libx11-xcb-dev", "libxcb1-dev", "libfontconfig-dev",
+        "mesa-vulkan-drivers", "spirv-tools", "glslang-tools",
+    ],
+    "dnf": [
+        "gcc-c++", "make", "pkgconf-pkg-config", "cmake", "ninja-build",
+        "clang", "lld", "llvm", "compiler-rt",
+        "libcxx-devel", "libcxxabi-devel", "gtk3-devel", "lz4-devel",
+        "systemd-devel", "alsa-lib-devel", "pulseaudio-libs-devel",
+        "pipewire-devel", "vulkan-loader-devel", "libX11-devel",
+        "libxcb-devel", "fontconfig-devel",
+        "mesa-vulkan-drivers", "spirv-tools", "glslang",
+    ],
+    "pacman": [
+        "base-devel", "pkgconf", "cmake", "ninja",
+        "clang", "lld", "llvm", "compiler-rt",
+        "libc++", "gtk3", "lz4", "systemd-libs", "alsa-lib", "libpulse",
+        "pipewire", "vulkan-icd-loader", "vulkan-headers", "libx11", "libxcb",
+        "fontconfig", "spirv-tools", "glslang",
+    ],
+}
+
+# apt-get installs LLVM as versioned packages so the build gets the same
+# clang as CI whatever the distro's default is. dnf and pacman ship one
+# current LLVM, which is in the lists above.
+LINUX_APT_LLVM_PACKAGES = [
+    f"clang-{LINUX_LLVM_VERSION}", f"lld-{LINUX_LLVM_VERSION}",
+    f"llvm-{LINUX_LLVM_VERSION}",
+]
+LINUX_APT_LLVM_FALLBACK_PACKAGES = ["clang", "lld", "llvm"]
+
+# Oldest SPIRV-Tools version that can compile the shaders, as (major, minor).
+LINUX_MIN_SPIRV_TOOLS_VERSION = (2026, 1)
+
+
+def is_linux_package_installed(package_manager, package):
+    """Checks whether a system package is installed.
+
+    Args:
+      package_manager: Key of LINUX_DEPENDENCIES.
+      package: Package name.
+
+    Returns:
+      True if the package is installed.
+    """
+    query = {
+        "apt-get": ["dpkg-query", "-W", "-f=${Status}", package],
+        "dnf": ["rpm", "-q", package],
+        "pacman": ["pacman", "-Q", package],
+    }[package_manager]
+
+    result = subprocess.run(query, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True)
+    if result.returncode != 0:
+        return False
+
+    # dpkg also knows about packages that were removed but not purged.
+    if package_manager == "apt-get":
+        return result.stdout.strip() == "install ok installed"
+
+    return True
+
+
+def get_tool_version(command):
+    """Runs a --version style command and returns the first version number.
+
+    Args:
+      command: Command to run, as a list of parameters.
+
+    Returns:
+      A (major, minor) tuple, or None if the tool is missing or prints no
+      version.
+    """
+    if not has_bin(command[0]):
+        return None
+
+    try:
+        output = subprocess.run(command, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True).stdout
+    except OSError:
+        return None
+
+    versions = re_findall(r"(\d+)\.(\d+)", output)
+    if not versions:
+        return None
+    major, minor = versions[0]
+
+    return int(major), int(minor)
+
+
+def format_version(version):
+    """Formats a (major, minor) tuple as "major.minor"."""
+    return f"{version[0]}.{version[1]}"
+
+
+def is_apt_package_available(package):
+    """Checks whether apt can install a package from the configured sources.
+
+    Args:
+      package: Package name.
+
+    Returns:
+      True if apt has an installation candidate for the package.
+    """
+    result = subprocess.run(["apt-cache", "policy", package],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            text=True)
+    if result.returncode != 0:
+        return False
+    candidates = re_findall(r"Candidate:\s*(\S+)", result.stdout)
+
+    return bool(candidates) and candidates[0] != "(none)"
+
+
+def get_linux_dependencies(package_manager, warn=True):
+    """Returns the packages to install for a package manager.
+
+    Args:
+      package_manager: Key of LINUX_DEPENDENCIES.
+      warn: Whether to warn when apt falls back to the default clang.
+
+    Returns:
+      A list of package names.
+    """
+    packages = list(LINUX_DEPENDENCIES[package_manager])
+    if package_manager != "apt-get":
+        return packages
+
+    if all(is_apt_package_available(package)
+           for package in LINUX_APT_LLVM_PACKAGES):
+        return packages + LINUX_APT_LLVM_PACKAGES
+
+    if warn:
+        print_warning(
+            f"clang-{LINUX_LLVM_VERSION} isn't available from your apt "
+            f"sources, installing the distro's default clang instead. CI "
+            f"builds with clang-{LINUX_LLVM_VERSION}, which you can get from "
+            f"apt.llvm.org.")
+
+    return packages + LINUX_APT_LLVM_FALLBACK_PACKAGES
+
+
+def check_linux_tool_versions():
+    """Warns when SPIRV-Tools is missing or too old to compile the shaders.
+    """
+    spirv_version = get_tool_version(["spirv-opt", "--version"])
+    if not spirv_version:
+        print_warning(
+            "spirv-opt not found. Install the Vulkan SDK from LunarG and set "
+            "VULKAN_SDK, see docs/building.md.")
+    elif spirv_version < LINUX_MIN_SPIRV_TOOLS_VERSION:
+        print_warning(
+            f"spirv-opt {format_version(spirv_version)} is older than "
+            f"{format_version(LINUX_MIN_SPIRV_TOOLS_VERSION)} and can't "
+            f"compile the shaders. Install the Vulkan SDK from LunarG and set "
+            f"VULKAN_SDK, see docs/building.md.")
+
+
+def get_missing_linux_dependencies(package_manager, warn=True):
+    """Returns the build dependencies that aren't installed.
+
+    Args:
+      package_manager: Key of LINUX_DEPENDENCIES.
+      warn: Passed on to get_linux_dependencies.
+
+    Returns:
+      A list of package names.
+    """
+    return [package
+            for package in get_linux_dependencies(package_manager, warn)
+            if not is_linux_package_installed(package_manager, package)]
+
+
+def run_as_root(command):
+    """Runs a command as root, through sudo unless already running as root.
+
+    Args:
+      command: Command to run, as a list of parameters.
+
+    Returns:
+      The command's exit code, or 1 if sudo is needed but missing.
+    """
+    if os.geteuid() != 0:
+        if not has_bin("sudo"):
+            print_error(
+                "sudo not found. Install the missing packages as root, or run "
+                "this as root.")
+            return 1
+        command = ["sudo", *command]
+
+    return shell_call(command, throw_on_error=False)
+
+
+def install_linux_dependencies():
+    """Installs the system packages needed to build xenia on Linux.
+
+    Picks apt-get, dnf or pacman, whichever is present, and installs only the
+    packages that are missing, through sudo unless already running as root.
+
+    Returns:
+      0 on success or when there is nothing to do, non-zero on error.
+    """
+    if sys.platform != "linux" or host_linux_platform_is_android:
+        return 0
+
+    package_manager = next(
+        (name for name in LINUX_DEPENDENCIES if has_bin(name)), None)
+    if not package_manager:
+        print_warning(
+            "No supported package manager found (apt-get, dnf or pacman). "
+            "Install the dependencies listed in docs/building.md by hand.")
+        return 0
+
+    # On apt the list may be picked again after refreshing the package lists
+    # below, so only that second pick warns about the clang fallback.
+    missing = get_missing_linux_dependencies(
+        package_manager, warn=package_manager != "apt-get")
+
+    # apt only knows what its package lists hold, which may be stale. Refresh
+    # them before installing, and pick the packages again since
+    # clang-<version> may only show up afterwards.
+    if package_manager == "apt-get" and missing:
+        print("  updating apt package lists")
+        ret = run_as_root(["apt-get", "update"])
+        if ret:
+            print_error("Updating the apt package lists failed.")
+            return ret
+        missing = get_missing_linux_dependencies(package_manager)
+
+    if not missing:
+        print("  all dependencies already installed")
+        check_linux_tool_versions()
+        return 0
+
+    print(f"  missing: {' '.join(missing)}")
+    if package_manager == "pacman":
+        command = ["pacman", "-S", "--needed", *missing]
+    else:
+        command = [package_manager, "install", *missing]
+
+    ret = run_as_root(command)
+    if ret:
+        print_error("Installing dependencies failed.")
+        return ret
+
+    check_linux_tool_versions()
+
+    return 0
+
+
+def get_linux_compilers(cc=None):
+    """Picks the C and C++ compilers for a non-Windows build.
+
+    Args:
+      cc: Toolchain from --cc ("clang" or "gcc"), or None.
+
+    Returns:
+      A (c_compiler, cxx_compiler) tuple. CC and CXX win when set, then
+      clang-<LINUX_LLVM_VERSION> when installed, then plain clang.
+    """
+    if cc == "gcc":
+        return "gcc", "g++"
+
+    if not cc and os.environ.get("CC"):
+        c_compiler = os.environ["CC"]
+        cxx_compiler = os.environ.get("CXX")
+        if cxx_compiler:
+            return c_compiler, cxx_compiler
+        if "gcc" in c_compiler:
+            return c_compiler, "g++"
+        if "clang" in c_compiler:
+            return c_compiler, c_compiler.replace("clang", "clang++", 1)
+        return c_compiler, "clang++"
+
+    versioned_c = f"clang-{LINUX_LLVM_VERSION}"
+    versioned_cxx = f"clang++-{LINUX_LLVM_VERSION}"
+    if has_bin(versioned_c) and has_bin(versioned_cxx):
+        return versioned_c, versioned_cxx
+
+    return "clang", "clang++"
+
 
 def get_clang_format_binary():
     """Finds a clang-format binary. Aborts if none is found.
@@ -643,6 +1016,15 @@ def get_clang_format_binary():
       A path to the clang-format executable.
     """
     clang_format_version_min = 19
+
+    preferred_binary = f"clang-format-{LINUX_LLVM_VERSION}"
+    if has_bin(preferred_binary):
+        try:
+            print(subprocess.check_output([preferred_binary, "--version"],
+                                          text=True))
+            return preferred_binary
+        except (OSError, subprocess.CalledProcessError):
+            pass
 
     # Build list of all potential clang-format binaries
     all_binaries = []
@@ -704,7 +1086,7 @@ def is_amd64():
     return normalize_target_arch(platform.machine()) in ("x64", "x86_64", "amd64", "x86")
 
 def is_arm():
-    return normalize_target_arch(platform.machine()) in ("x64", "x86_64", "amd64", "x86")
+    return normalize_target_arch(platform.machine()) == "arm64"
 
 def get_build_dir(target_arch=None):
     """Returns the Ninja build directory for the given target architecture.
@@ -754,10 +1136,7 @@ def run_cmake_configure(build_type="Release", cc=None, build_tests=False,
         "-G", "Ninja Multi-Config",
     ]
     if sys.platform != "win32":
-        if not cc:
-            cc = get_cc(cc=cc)
-        c_compiler = cc or os.environ.get("CC", "clang")
-        cxx_compiler = (cc + "++") if cc else os.environ.get("CXX", "clang++")
+        c_compiler, cxx_compiler = get_linux_compilers(cc)
         args += [
             f"-DCMAKE_C_COMPILER={c_compiler}",
             f"-DCMAKE_CXX_COMPILER={cxx_compiler}",
@@ -945,7 +1324,7 @@ def discover_commands(subparsers):
     commands = {
         "setup": SetupCommand(subparsers),
         "pull": PullCommand(subparsers),
-        "premake": PremakeCommand(subparsers),
+        "configure": ConfigureCommand(subparsers),
         "build": BuildCommand(subparsers),
         "buildshaders": BuildShadersCommand(subparsers),
         "devenv": DevenvCommand(subparsers),
@@ -1014,6 +1393,9 @@ class SetupCommand(Command):
         self.parser.add_argument(
             "--target-arch", type=normalize_target_arch, default=None,
             help="Target architecture (arm64/aarch64, x64/amd64/x86_64/x86).")
+        self.parser.add_argument(
+            "--skip-deps", action="store_true",
+            help="Don't install the system packages needed to build (Linux).")
 
     def execute(self, args, pass_args, cwd):
         print("Setting up the build environment...\n")
@@ -1024,6 +1406,12 @@ class SetupCommand(Command):
             git_submodule_update()
         else:
             print_warning("Git not available or not a repository. Dependencies may be missing.")
+        if sys.platform == "linux" and not args["skip_deps"]:
+            print("\n- installing system dependencies...")
+            ret = install_linux_dependencies()
+            if ret:
+                print_status(ResultStatus.FAILURE)
+                return ret
 
         print("\n- running cmake configure...")
         ret = run_cmake_configure(target_arch=args["target_arch"])
@@ -1078,14 +1466,14 @@ class PullCommand(Command):
         return 0
 
 
-class PremakeCommand(Command):
-    """'premake' command (now runs cmake configure).
+class ConfigureCommand(Command):
+    """'configure' command: runs cmake configure.
     """
 
     def __init__(self, subparsers, *args, **kwargs):
-        super(PremakeCommand, self).__init__(
+        super(ConfigureCommand, self).__init__(
             subparsers,
-            name="premake",
+            name="configure",
             help_short="Runs cmake configure to update all projects.",
             *args, **kwargs)
         self.parser.add_argument(
@@ -1127,7 +1515,7 @@ class BaseBuildCommand(Command):
             "--force", action="store_true",
             help="Forces a full rebuild.")
         self.parser.add_argument(
-            "--no_premake", action="store_true",
+            "--no-configure", action="store_true",
             help="Skips running cmake configure before building.")
         self.parser.add_argument(
             "--build-tests", action="store_true", default=False,
@@ -1145,7 +1533,7 @@ class BaseBuildCommand(Command):
 
         extra_args = [f"-D{d}" for d in args["cmake_defines"]]
 
-        if not args["no_premake"]:
+        if not args["no_configure"]:
             print("- running cmake configure...")
             ret = run_cmake_configure(build_type=config, cc=args["cc"],
                                       build_tests=args["build_tests"],
@@ -1175,6 +1563,18 @@ class BaseBuildCommand(Command):
         return result
 
 
+def format_duration(seconds):
+    """Formats a duration as e.g. "1h 02m 05s", "2m 05s" or "5.3s".
+    """
+    if seconds < 60:
+        return f"{seconds:.1f}s"
+    minutes, seconds = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"{hours}h {minutes:02}m {seconds:02}s"
+    return f"{minutes}m {seconds:02}s"
+
+
 class BuildCommand(BaseBuildCommand):
     """'build' command.
     """
@@ -1189,7 +1589,9 @@ class BuildCommand(BaseBuildCommand):
     def execute(self, args, pass_args, cwd):
         print(f"Building {args['config']}...\n")
 
+        start_time = monotonic()
         result = super(BuildCommand, self).execute(args, pass_args, cwd)
+        print(f"\nBuild took {format_duration(monotonic() - start_time)}")
 
         print_status(ResultStatus.SUCCESS if not result else ResultStatus.FAILURE)
 
@@ -1320,7 +1722,7 @@ class TestCommand(BaseBuildCommand):
         super(TestCommand, self).__init__(
             subparsers,
             name="test",
-            help_short="Runs automated tests that have been built with `xb build`.",
+            help_short="Builds and runs automated tests.",
             help_long="""
             To pass arguments to the test executables separate them with `--`.
             For example, you can run only the instr_foo.s tests with:
@@ -1344,6 +1746,8 @@ class TestCommand(BaseBuildCommand):
             "xenia-kernel-tests",
             ]
         args["target"] = test_targets
+        # Test targets only exist when XENIA_BUILD_TESTS is enabled.
+        args["build_tests"] = True
 
         # Build all targets (if desired).
         if not args["no_build"]:
@@ -1975,7 +2379,7 @@ class StubCommand(Command):
         super(StubCommand, self).__init__(
             subparsers,
             name="stub",
-            help_short="Create new file(s) in the xenia source tree and run premake",
+            help_short="Create new file(s) in the xenia source tree and run cmake configure",
             *args, **kwargs)
         self.parser.add_argument(
             "--file", default=None,
@@ -2018,6 +2422,77 @@ class StubCommand(Command):
         run_cmake_configure()
         return 0
 
+
+def find_vs_ide(requires=None):
+    """Returns (devenv_path, install_path, product_line_version) for the newest
+    Visual Studio IDE (Build Tools have no devenv.exe), or None.
+
+    The solution is generated for this same instance: newer Build Tools can win
+    vswhere's -latest while the IDE is older, and an older IDE cannot open a
+    solution generated for a newer VS.
+    """
+    args = [os.path.join(self_path, "tools", "vswhere", "vswhere.exe"),
+            "-version", "[17,)", "-latest", "-prerelease", "-format", "json",
+            "-utf8", "-products",
+            "Microsoft.VisualStudio.Product.Enterprise",
+            "Microsoft.VisualStudio.Product.Professional",
+            "Microsoft.VisualStudio.Product.Community"]
+    if requires:
+        args += ["-requires", requires]
+    try:
+        instances = jsonloads(subprocess.check_output(args, encoding="utf-8") or "[]")
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+    for instance in instances:
+        install_path = instance.get("installationPath", "")
+        devenv = os.path.join(install_path, "Common7", "IDE", "devenv.exe")
+        if install_path and os.path.isfile(devenv):
+            version = int(instance.get("catalog", {}).get(
+                "productLineVersion", VSVERSION_MINIMUM))
+            return devenv, install_path, version
+    return None
+
+
+def find_clion_binary():
+    """Returns the CLion launcher found on PATH, or None.
+
+    shutil.which applies PATHEXT on Windows, so clion64.exe / clion.cmd are
+    found rather than JetBrains Toolbox's extensionless bash stub.
+    """
+    candidates = ("clion64", "clion") if sys.platform == "win32" else ("clion", "clion.sh")
+    for candidate in candidates:
+        path = which(candidate)
+        if path:
+            return path
+    return None
+
+
+def clion_toolchain_status():
+    """Returns "missing" if CLion has no MSVC toolchain, "stale" if every MSVC
+    toolchain points at a VS installation without vcvarsall.bat, else None
+    (usable or unknown). Read-only check of CLion's global config.
+    """
+    if sys.platform != "win32" or not os.environ.get("APPDATA"):
+        return None
+    configs = glob(os.path.join(os.environ["APPDATA"], "JetBrains", "CLion*",
+                                "options", "windows", "toolchains.xml"))
+    if not configs:
+        return None
+    try:
+        # Most recently used install; a lexicographic sort breaks on 2025.10 vs 2025.2.
+        toolchains = ElementTree.parse(max(configs, key=os.path.getmtime)).iter("toolchain")
+        paths = [tc.get("toolSetPath") for tc in toolchains if tc.get("toolSetKind") == "MSVC"]
+    except (OSError, ElementTree.ParseError):
+        return None
+    if not paths:
+        return "missing"
+    # An entry without a path is left to CLion's own detection.
+    if all(path and not os.path.isfile(os.path.join(
+            path, "VC", "Auxiliary", "Build", "vcvarsall.bat")) for path in paths):
+        return "stale"
+    return None
+
+
 class DevenvCommand(Command):
     """'devenv' command.
     """
@@ -2031,26 +2506,102 @@ class DevenvCommand(Command):
         self.parser.add_argument(
             "--target-arch", type=normalize_target_arch, default=None,
             help="Target architecture (arm64/aarch64, x64/amd64/x86_64/x86).")
+        self.parser.add_argument(
+            "--ide", choices=["auto", "vs", "clion"], default="auto",
+            help="IDE to launch (default: auto, i.e. VS IDE if installed, else CLion if installed).")
+        self.parser.add_argument(
+            "--clion-path", default=None,
+            help="Path to the CLion launcher to use instead of PATH discovery "
+                 "(implies --ide=clion).")
 
     def execute(self, args, pass_args, cwd):
-        if sys.platform == "win32":
-            if not vs_version:
-                print_error("Visual Studio is not installed.");
-                return 1
-            print("Launching Visual Studio...")
-        elif has_bin("clion") or has_bin("clion.sh"):
-            print("Launching CLion...")
-            create_clion_workspace()
-        else:
-            print("IDE not detected. CMakeLists.txt is in the project root.")
-
+        ide = args.get("ide", "auto")
+        clion_path = args.get("clion_path", None)
         target_arch = args.get("target_arch", None)
 
-        print("\n- running cmake configure...")
-        run_cmake_configure(target_arch=target_arch)
+        if clion_path:
+            if ide == "vs":
+                print_error("--clion-path cannot be combined with --ide=vs.")
+                return 1
+            ide = "clion"
+            clion_bin = os.path.abspath(os.path.expanduser(clion_path))
+            if not os.path.isfile(clion_bin):
+                print_error(f"CLion launcher not found: {clion_bin}")
+                return 1
+        else:
+            clion_bin = find_clion_binary()
+        vs_ide = find_vs_ide() if sys.platform == "win32" and ide != "clion" else None
+        if ide == "auto":
+            if vs_ide:
+                ide = "vs"
+            elif clion_bin:
+                ide = "clion"
+            elif sys.platform == "win32" and not vs_version:
+                print_error("Visual Studio is not installed.")
+                return 1
 
-        print("\n- launching devenv...")
-        if sys.platform == "win32":
+        if ide == "clion":
+            print("Preparing CLion...")
+            if sys.platform == "win32" and not vs_version:
+                print_warning("No Visual Studio or Build Tools installation found. "
+                              "CLion needs their MSVC toolchain - install the Build "
+                              "Tools via the Visual Studio Installer.")
+            create_clion_workspace()
+            toolchain_status = clion_toolchain_status()
+            if toolchain_status == "stale":
+                print_warning("CLion's Visual Studio toolchain points at a removed or incomplete "
+                              "VS installation (e.g. uninstalled VS IDE or missing C++ workload). "
+                              "In CLion: Settings > Build, Execution, Deployment > Toolchains > "
+                              "remove the stale entry so it redetects the current install, "
+                              "then reload.")
+            elif toolchain_status == "missing":
+                print_warning("CLion has no MSVC (Visual Studio) toolchain configured. In CLion: "
+                              "Settings > Build, Execution, Deployment > Toolchains > "
+                              "add (+) a Visual Studio toolchain, then reload.")
+            clion_build_dir = get_build_dir(target_arch)
+            if clion_build_dir != "build":
+                print_warning(
+                    f"--target-arch={target_arch} configures the "
+                    f"'{clion_build_dir}' directory, but the generated CLion "
+                    f"workspace profiles always use 'build'. CLion will not "
+                    f"use this configuration unless you configure "
+                    f"'{clion_build_dir}' as a profile manually.")
+            print("\n- running cmake configure...")
+            ret = run_cmake_configure(target_arch=target_arch)
+            if ret:
+                return ret
+            if not clion_bin:
+                print("CLion launcher not found on PATH (expected 'clion64' or 'clion').")
+                print("Open the project root in CLion manually.")
+                print("")
+                return 0
+            print("\n- launching CLion...")
+            try:
+                # Detached, so xb does not wait for the IDE to exit. A .cmd
+                # launcher (e.g. JetBrains Toolbox) is run through cmd.exe by
+                # CreateProcess itself.
+                subprocess.Popen(
+                    [clion_bin, self_path],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, start_new_session=True,
+                    creationflags=subprocess.DETACHED_PROCESS if sys.platform == "win32" else 0)
+            except OSError as e:
+                print_error(f"Failed to launch '{clion_bin}': {e}")
+                print("Open the project root in CLion manually.")
+                return 1
+            print("If CLion does not open, open the project root manually.")
+            print("")
+            return 0
+
+        if ide == "vs":
+            if not vs_ide:
+                print_error("Visual Studio IDE (devenv.exe) not found; Build Tools alone "
+                            "have no IDE." + (" Use --ide=clion instead." if clion_bin else ""))
+                return 1
+            print("Launching Visual Studio...")
+            # Visual Studio opens its own solution below, so the Ninja build
+            # tree is left for the build command to configure.
+            print("\n- launching devenv...")
             # Generate a VS .sln for IDE use (normal builds still use Ninja)
             is_native_arm64 = platform.machine() in ("ARM64", "aarch64")
             # Determine the effective target architecture
@@ -2075,62 +2626,31 @@ class DevenvCommand(Command):
             ]
 
             if is_cross:
-                # Cross-compiling from x64 to ARM64.
-                # Use vswhere to find a VS installation with ARM64 C++ tools
-                # and force the correct generator/instance since CMake might
-                # otherwise pick a VS without ARM64 support.
-                vs_generator_map = {
-                    2019: "Visual Studio 16 2019",
-                    2022: "Visual Studio 17 2022",
-                }
-                try:
-                    vswhere_out = subprocess.check_output(
-                        "tools/vswhere/vswhere.exe"
-                        ' -version "[17,)" -latest -prerelease'
-                        " -requires Microsoft.VisualStudio.Component.VC.Tools.ARM64"
-                        " -format json -utf8"
-                        " -products"
-                        " Microsoft.VisualStudio.Product.Enterprise"
-                        " Microsoft.VisualStudio.Product.Professional"
-                        " Microsoft.VisualStudio.Product.Community"
-                        " Microsoft.VisualStudio.Product.BuildTools",
-                        encoding="utf-8",
-                    )
-                    arm64_vs_list = jsonloads(vswhere_out) if vswhere_out else []
-                except Exception:
-                    arm64_vs_list = []
-
-                if not arm64_vs_list:
+                # Cross-compiling from x64 to ARM64: the IDE that opens the
+                # solution must itself have the ARM64 C++ tools.
+                vs_ide = find_vs_ide("Microsoft.VisualStudio.Component.VC.Tools.ARM64")
+                if not vs_ide:
                     print_error(
-                        "No Visual Studio installation with ARM64 C++ build tools found.\n"
+                        "No Visual Studio IDE with ARM64 C++ build tools found.\n"
                         "  Install the 'MSVC ARM64/ARM64EC build tools' component\n"
                         "  via the Visual Studio Installer.")
                     return 1
+            devenv_bin, ide_path, ide_version = vs_ide
 
-                arm64_vs = arm64_vs_list[0]
-                arm64_vs_path = arm64_vs.get("installationPath", "")
-                arm64_vs_plv = int(arm64_vs.get("catalog", {}).get(
-                    "productLineVersion", VSVERSION_MINIMUM))
-
-                vs_generator = vs_generator_map.get(arm64_vs_plv)
-                toolset_parts = ["host=x64"]
-                if not vs_generator:
-                    latest_known = max(vs_generator_map.keys())
-                    vs_generator = vs_generator_map[latest_known]
-                    print(f"  Note: VS {arm64_vs_plv} detected with ARM64 tools.")
-                    print(f"  Using \"{vs_generator}\" generator with that instance.")
-                    vc_dir = os.path.join(arm64_vs_path, "MSBuild", "Microsoft", "VC")
-                    if os.path.isdir(vc_dir):
-                        toolsets = sorted(d for d in os.listdir(vc_dir) if d.startswith("v"))
-                        if toolsets:
-                            toolset_parts.insert(0, toolsets[-1])
-
-                cmake_args += [
-                    "-G", vs_generator,
-                    "-T", ",".join(toolset_parts),
-                    "-DCMAKE_SYSTEM_PROCESSOR=ARM64",
-                    f"-DCMAKE_GENERATOR_INSTANCE={arm64_vs_path}",
-                ]
+            # Always pass the Visual Studio generator explicitly. Without -G,
+            # CMake falls back to the CMAKE_GENERATOR environment variable
+            # (commonly set to Ninja), which rejects -A and fails with
+            # "Generator Ninja does not support platform specification".
+            vs_generator, toolset = get_vs_generator(
+                ide_path, ide_version, "ARM64" if is_cross else "x64")
+            toolset_parts = [toolset] if toolset else []
+            if is_cross:
+                toolset_parts.append("host=x64")
+                cmake_args.append("-DCMAKE_SYSTEM_PROCESSOR=ARM64")
+            if toolset_parts:
+                cmake_args += ["-T", ",".join(toolset_parts)]
+            cmake_args += ["-G", vs_generator,
+                           f"-DCMAKE_GENERATOR_INSTANCE={ide_path}"]
 
             ret = subprocess.call(cmake_args)
             if ret == 0:
@@ -2143,14 +2663,30 @@ class DevenvCommand(Command):
                 print_error(f"Failed to generate VS solution. Check cmake output above.")
                 return 1
             print(f"Opening {sln_path} in Visual Studio...")
-            shell_call(["devenv", sln_path])
-        elif has_bin("clion"):
-            shell_call(["clion", "."])
-        elif has_bin("clion.sh"):
-            shell_call(["clion.sh", "."])
-        else:
-            print("No supported IDE found. Open the project root in your IDE.")
-            print("CMakeLists.txt and CMakePresets.json are in the project root.")
+            try:
+                # Detached, so xb does not wait for the IDE to exit.
+                subprocess.Popen(
+                    [devenv_bin, sln_path],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=subprocess.DETACHED_PROCESS)
+            except OSError as e:
+                print_error(f"Failed to launch '{devenv_bin}': {e}")
+                return 1
+            print("")
+
+            return 0
+
+        # Fallback: no IDE detected (e.g. auto with Build Tools only, or Linux
+        # without CLion).
+        print("IDE not detected. CMakeLists.txt is in the project root.")
+        print("\n- running cmake configure...")
+        ret = run_cmake_configure(target_arch=target_arch)
+        if ret:
+            return ret
+        print("")
+        print("No supported IDE found. Open the project root in your IDE.")
+        print("CMakeLists.txt and CMakePresets.json are in the project root.")
         print("")
 
         return 0
