@@ -14,6 +14,7 @@
         <include android:id="@+id/row_refresh_list" layout="@layout/settings_row_click"/>
 
         <TextView style="@style/SettingsSectionHeader" android:text="@string/settings_section_video"/>
+        <include android:id="@+id/row_preset" layout="@layout/settings_row_click"/>
         <include android:id="@+id/row_resolution" layout="@layout/settings_row_click"/>
         <include android:id="@+id/row_custom_driver" layout="@layout/settings_row_click"/>
         <include android:id="@+id/row_frame_rate" layout="@layout/settings_row_switch"/>

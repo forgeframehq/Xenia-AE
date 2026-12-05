@@ -347,10 +347,10 @@ staging_mode = false                              	# Enables preview mode in das
 
 
 [Logging]
-flush_log = true                                  	# Flush log file after each log line batch.
+flush_log = false                                  	# Flush log file after each log line batch.
 log_file = ""                                     	# Logs are written to the given file
 log_high_frequency_kernel_calls = false           	# Log kernel calls with the kHighFrequency tag.
-log_level = 2                                     	# Maximum level to be logged. (0=error, 1=warning, 2=info, 3=debug)
+log_level = 1                                     	# Maximum level to be logged. (0=error, 1=warning, 2=info, 3=debug)
 log_mask = 0                                      	# Disables specific categorizes for more granular debug logging. Kernel = 1, Apu = 2, Cpu = 4, Gpu = 8.
 log_string_format_kernel_calls = false            	# Log usage of print formatters like sprintf.
 log_to_debugprint = false                         	# Dump the log to DebugPrint.
@@ -424,7 +424,7 @@ vulkan_allow_present_mode_immediate = true        	# When available, allow the i
 vulkan_allow_present_mode_mailbox = true          	# When available, allow the mailbox presentation mode (2nd priority), offering low latency without the possibility of tearing.
 vulkan_device = -1                                	# Index of the preferred Vulkan physical device, or -1 to use any compatible device.
 vulkan_lib_path = ""                              	# Custom Driver Library Path
-vulkan_log_debug_messages = true                  	# Write Vulkan VK_EXT_debug_utils messages to the Xenia log, as opposed to the OS debug output.
+vulkan_log_debug_messages = false                  	# Write Vulkan VK_EXT_debug_utils messages to the Xenia log, as opposed to the OS debug output.
 vulkan_pipeline_creation_threads = -1             	# Number of threads used for graphics pipeline creation. -1 to calculate automatically (75% of logical CPU cores), a positive number to specify the number of threads explicitly (up to the number of logical CPU cores), 0 to disable multithreaded pipeline creation.
 vulkan_semaphore_reuse_workaround = false         	# Wait for presentation queue idle before each frame to prevent semaphore reuse. May fix rendering issues but causes significant performance loss.
 vulkan_sparse_shared_memory = true                	# Enable sparse binding for shared memory emulation. Disabling it increases video memory usage - a 512 MB buffer is created - but allows graphics debuggers that don't support sparse binding to work.

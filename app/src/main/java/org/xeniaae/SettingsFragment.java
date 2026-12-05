@@ -46,6 +46,9 @@ public class SettingsFragment extends Fragment {
         setupClickRow(view, R.id.row_refresh_list, getString(R.string.settings_refresh_game_list), null,
                 v -> ((MainActivity) requireActivity()).refreshGameList());
 
+        setupClickRow(view, R.id.row_preset, "Graphics preset", currentPresetLabel(),
+                v -> showPresetPicker(view));
+
         // Resolution, language and region are console-wide settings in the
         // aX360e 1.21 engine, edited on its Xbox Settings screen (with profiles).
         setupClickRow(view, R.id.row_resolution, getString(R.string.xbox_settings),
@@ -197,6 +200,69 @@ public class SettingsFragment extends Fragment {
                     }
                 })
                 .show();
+    }
+
+    // ---------------------------------------------------------------------
+    // Graphics presets: one choice instead of the long Advanced list.
+    // ---------------------------------------------------------------------
+
+    private static final String PREF_PRESET = "graphics_preset";
+    private static final String[] PRESET_NAMES = {"Low", "Medium", "Max"};
+    private static final String[] PRESET_HINTS = {
+            "Low  \u2014  fastest. Native resolution, cheapest effects.",
+            "Medium  \u2014  balanced. Native resolution, sharper upscaling.",
+            "Max  \u2014  best picture. 2x resolution, 16x filtering, anti-aliasing. Much slower."};
+
+    // {config key, Low, Medium, Max}
+    private static final String[][] PRESET_VALUES = {
+            {"GPU|draw_resolution_scale_x", "1", "1", "2"},
+            {"GPU|draw_resolution_scale_y", "1", "1", "2"},
+            {"GPU|anisotropic_override", "0", "-1", "5"},
+            {"GPU|occlusion_query", "fake", "fast", "fast"},
+            {"GPU|readback_resolve", "none", "none", "none"},
+            {"GPU|async_shader_compilation", "true", "true", "true"},
+            {"Display|postprocess_antialiasing", "none", "none", "fxaa_extreme"},
+            {"Display|postprocess_scaling_and_sharpening", "bilinear", "fsr", "fsr"},
+            // Logging costs speed in every preset.
+            {"Logging|log_level", "0", "1", "1"},
+            {"Logging|flush_log", "false", "false", "false"},
+            {"Vulkan|vulkan_log_debug_messages", "false", "false", "false"},
+    };
+
+    private String currentPresetLabel() {
+        final int preset = PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .getInt(PREF_PRESET, -1);
+        return preset >= 0 && preset < PRESET_NAMES.length
+                ? PRESET_NAMES[preset] : "Not set \u2014 tap to choose";
+    }
+
+    private void showPresetPicker(View root) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Graphics preset")
+                .setItems(PRESET_HINTS, (dialog, which) -> {
+                    applyPreset(which);
+                    setRowSubtitle(root, R.id.row_preset, PRESET_NAMES[which]);
+                    android.widget.Toast.makeText(requireContext(),
+                            PRESET_NAMES[which] + " applied. It takes effect the next time a game starts.",
+                            android.widget.Toast.LENGTH_LONG).show();
+                })
+                .show();
+    }
+
+    private void applyPreset(int preset) {
+        try {
+            final Emulator.Config config = Emulator.Config.open_config_file(
+                    Application.get_global_config_file().getAbsolutePath());
+            for (String[] row : PRESET_VALUES) {
+                config.save_config_entry(row[0], row[preset + 1]);
+            }
+            config.close_config_file();
+            PreferenceManager.getDefaultSharedPreferences(requireContext())
+                    .edit().putInt(PREF_PRESET, preset).apply();
+        } catch (Exception e) {
+            android.widget.Toast.makeText(requireContext(), "Couldn't save the preset: " + e,
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     // Community Turnip builds for Adreno GPUs, published as adrenotools zips.
