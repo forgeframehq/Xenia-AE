@@ -74,11 +74,12 @@ jobs:
         run: |
           NAME="${GITHUB_REF_NAME//\//_}"
           TAG="build-$NAME"
-          APK="XeniaAE-$NAME-${GITHUB_SHA::7}.apk"
+          APK="XeniaClaude-${GITHUB_SHA::7}.apk"
+          if [ "$NAME" = "main" ]; then APK="XeniaAE-baseline-${GITHUB_SHA::7}.apk"; fi
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --prerelease \
-            --title "Test build ($NAME, ${GITHUB_SHA::7})" \
+            --title "Xenia Claude test build ($NAME, ${GITHUB_SHA::7})" \
             --notes "Automated debug build of branch $NAME at $GITHUB_SHA."
 
       - name: Fail the job if the build failed
