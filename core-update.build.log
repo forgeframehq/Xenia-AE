@@ -31,22 +31,22 @@ Installing NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/ndk/27
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
-> Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
 > Task :app:parseDebugLocalResources
+> Task :app:mergeDebugResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
-> Task :app:processDebugManifestForPackage
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
+> Task :app:processDebugManifestForPackage
 > Task :app:processDebugJavaRes NO-SOURCE
 > Task :app:compressDebugAssets
 > Task :app:processDebugResources
-> Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugJavaResource
+> Task :app:checkDebugDuplicateClasses
 
 > Task :app:compileDebugJavaWithJavac
 Note: Some input files use or override a deprecated API.
@@ -117,14 +117,14 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:    31 |   virtual void Shutdown() = 0;
 C/C++:       |                ^
 C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    30 |                 bool Initialize();
 C/C++:       |                      ^
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
 C/C++:    30 |   virtual bool Initialize() = 0;
 C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    35 |                 void Shutdown();
 C/C++:       |                      ^
@@ -132,14 +132,14 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:    31 |   virtual void Shutdown() = 0;
 C/C++:       |                ^
 C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    30 |                 bool Initialize();
 C/C++:       |                      ^
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
 C/C++:    30 |   virtual bool Initialize() = 0;
 C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    35 |                 void Shutdown();
 C/C++:       |                      ^
@@ -195,6 +195,13 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:   163 |       switch (get_type(id)) {
 C/C++:       |               ^~~~~~~~~~~~
 C/C++: 1 warning generated.
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:109:5: warning: missing field 'id' initializer [-Wmissing-field-initializers]
+C/C++:   109 |     };
+C/C++:       |     ^
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:145:5: warning: missing field 'va_len' initializer [-Wmissing-field-initializers]
+C/C++:   145 |     };
+C/C++:       |     ^
+C/C++: 2 warnings generated.
 C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
 C/C++: [718/734] Building CXX object libadrenotools/CMakeFiles/adrenotools.dir/src/bcenabler.cpp.o
 C/C++: [719/734] Building C object libadrenotools/src/hook/CMakeFiles/file_redirect_hook.dir/file_redirect_hook.c.o
@@ -212,13 +219,6 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/l
 C/C++:   106 |     snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03u", TargetId++);
 C/C++:       |     ^
 C/C++: 3 warnings generated.
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:109:5: warning: missing field 'id' initializer [-Wmissing-field-initializers]
-C/C++:   109 |     };
-C/C++:       |     ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:145:5: warning: missing field 'va_len' initializer [-Wmissing-field-initializers]
-C/C++:   145 |     };
-C/C++:       |     ^
-C/C++: 2 warnings generated.
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/hook/hook_impl.cpp:151:13: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
 C/C++:   151 |             };
 C/C++:       |             ^
@@ -241,5 +241,5 @@ C/C++: 3 warnings generated.
 > Task :app:assembleDebug
 [Incubating] Problems report is available at: file:///home/runner/work/Xenia-AE/Xenia-AE/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 7m 21s
+BUILD SUCCESSFUL in 10m 4s
 35 actionable tasks: 35 executed
