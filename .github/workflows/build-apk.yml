@@ -39,8 +39,8 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           # Java first: it fails in a couple of minutes, the native build takes much longer.
-          ./gradlew :app:compileDebugJavaWithJavac --no-daemon 2>&1 | tee build.log
-          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a build.log
+          ./gradlew :app:compileReleaseJavaWithJavac --no-daemon 2>&1 | tee build.log
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee -a build.log
 
       - name: Collect every native compile error
         if: steps.gradle.outcome == 'failure'
@@ -79,7 +79,7 @@ jobs:
           APK="XeniaClaude-${GITHUB_SHA::7}.apk"
           if [ "$NAME" = "main" ]; then APK="XeniaAE-baseline-${GITHUB_SHA::7}.apk"; fi
           if [ "$NAME" = "xenia-claude-edge" ]; then APK="XForge360-${GITHUB_SHA::7}.apk"; fi
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --prerelease \
             --title "XForge 360 test build ($NAME, ${GITHUB_SHA::7})" \

@@ -174,10 +174,11 @@ public class SettingsFragment extends Fragment {
     private void showDriverPicker(View root) {
         final File[] files = Application.get_custom_driver_dir().listFiles();
         final int installedCount = files == null ? 0 : files.length;
-        final String[] items = new String[installedCount + 2];
+        final String[] items = new String[installedCount + 3];
         items[0] = getString(R.string._default);
         for (int i = 0; i < installedCount; i++) items[i + 1] = files[i].getName();
         items[installedCount + 1] = getString(R.string.driver_library_path_dialog_add_hint);
+        items[installedCount + 2] = "Download Turnip driver (Snapdragon only)";
 
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.settings_custom_driver)
@@ -187,6 +188,8 @@ public class SettingsFragment extends Fragment {
                         setRowSubtitle(root, R.id.row_custom_driver, getString(R.string._default));
                     } else if (which == installedCount + 1) {
                         requestSelectCustomDriverFile();
+                    } else if (which == installedCount + 2) {
+                        downloadTurnipDriver(root);
                     } else {
                         final File f = files[which - 1];
                         writeGlobalString("Vulkan|vulkan_lib_path", f.getAbsolutePath());
@@ -194,6 +197,118 @@ public class SettingsFragment extends Fragment {
                     }
                 })
                 .show();
+    }
+
+    // Community Turnip builds for Adreno GPUs, published as adrenotools zips.
+    private static final String TURNIP_RELEASES =
+            "https://api.github.com/repos/whitebelyash/freedreno_turnip-CI/releases?per_page=8";
+
+    private static byte[] httpGet(String url) throws Exception {
+        final java.net.HttpURLConnection conn =
+                (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(30000);
+        conn.setInstanceFollowRedirects(true);
+        conn.setRequestProperty("User-Agent", "XForge360/1.0");
+        conn.setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream");
+        if (conn.getResponseCode() != 200) {
+            throw new java.io.IOException("HTTP " + conn.getResponseCode());
+        }
+        try (java.io.InputStream in = conn.getInputStream();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            final byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            return out.toByteArray();
+        }
+    }
+
+    /** Lists recent Turnip releases, lets the user pick one, then downloads and installs it. */
+    private void downloadTurnipDriver(View root) {
+        final android.app.Activity act = requireActivity();
+        android.widget.Toast.makeText(act, "Fetching driver list\u2026",
+                android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+            final java.util.ArrayList<String> urls = new java.util.ArrayList<>();
+            final java.util.ArrayList<String> names = new java.util.ArrayList<>();
+            String error = null;
+            try {
+                final org.json.JSONArray releases = new org.json.JSONArray(
+                        new String(httpGet(TURNIP_RELEASES), java.nio.charset.StandardCharsets.UTF_8));
+                for (int i = 0; i < releases.length(); i++) {
+                    final org.json.JSONObject rel = releases.getJSONObject(i);
+                    final String relName = rel.optString("name", rel.optString("tag_name", "Turnip"));
+                    final org.json.JSONArray assets = rel.optJSONArray("assets");
+                    if (assets == null) continue;
+                    for (int a = 0; a < assets.length(); a++) {
+                        final org.json.JSONObject asset = assets.getJSONObject(a);
+                        final String name = asset.optString("name", "");
+                        if (!name.toLowerCase().endsWith(".zip")) continue;
+                        labels.add(relName + "\n" + name);
+                        urls.add(asset.optString("browser_download_url", ""));
+                        names.add(name);
+                    }
+                }
+                if (labels.isEmpty()) error = "No driver packages found.";
+            } catch (Exception e) {
+                error = "Couldn't reach the driver list: " + e.getMessage();
+            }
+            final String final_error = error;
+            act.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (final_error != null) {
+                    android.widget.Toast.makeText(act, final_error,
+                            android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                new AlertDialog.Builder(act)
+                        .setTitle("Turnip drivers (newest first)")
+                        .setItems(labels.toArray(new String[0]), (d, which) ->
+                                fetchAndInstallDriver(root, urls.get(which), names.get(which)))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+            });
+        }).start();
+    }
+
+    private void fetchAndInstallDriver(View root, String url, String name) {
+        final android.app.Activity act = requireActivity();
+        android.widget.Toast.makeText(act, "Downloading " + name + "\u2026",
+                android.widget.Toast.LENGTH_LONG).show();
+        new Thread(() -> {
+            File zip = null;
+            String error = null;
+            try {
+                final File dir = new File(act.getCacheDir(), "drivers");
+                dir.mkdirs();
+                zip = new File(dir, name);
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(zip)) {
+                    out.write(httpGet(url));
+                }
+            } catch (Exception e) {
+                error = "Download failed: " + e.getMessage();
+            }
+            final File final_zip = zip;
+            final String final_error = error;
+            act.runOnUiThread(() -> {
+                if (final_error != null || final_zip == null) {
+                    android.widget.Toast.makeText(act, final_error,
+                            android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Utils.install_custom_driver_from_zip(act, Uri.fromFile(final_zip), path -> {
+                    writeGlobalString("Vulkan|vulkan_lib_path", path);
+                    if (isAdded() && getView() != null) {
+                        setRowSubtitle(root, R.id.row_custom_driver, new File(path).getName());
+                    }
+                    android.widget.Toast.makeText(act,
+                            "Driver installed. It applies the next time a game starts.",
+                            android.widget.Toast.LENGTH_LONG).show();
+                });
+                final_zip.delete();
+            });
+        }).start();
     }
 
     private void requestSelectCustomDriverFile() {

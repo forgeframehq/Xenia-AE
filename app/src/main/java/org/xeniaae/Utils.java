@@ -56,6 +56,7 @@ public class Utils {
         w.setAttributes(lp);
     }
     static String getFileNameFromUri(Uri uri) {
+        if ("file".equals(uri.getScheme())) return uri.getLastPathSegment();
         String fileName = null;
         Cursor cursor = Application.ctx.getContentResolver().query(
                 uri,
