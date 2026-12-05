@@ -60,6 +60,17 @@ public class Emulator extends org.xeniaae.emulator.Emulator{
     public native GameInfo meta_info_from_zar_game(Context ctx,String uri) throws RuntimeException;
     public native GameInfo meta_info_from_xex_game(Context ctx,String boot_xex_uri) throws RuntimeException;
 
+    /* XForge 360: performance report / thread placement.
+       These three are registered by name in emulator_ax360e.cpp - keep the
+       signatures identical or the whole native library fails to load. */
+    // Keeps every thread of this process on the CPUs in mask (bit N = CPU N);
+    // returns how many threads were updated, or -1.
+    public native int set_cpu_affinity(long mask);
+    // Engine totals since process start; indices are PerfMonitor.C_*.
+    public native long[] perf_counters();
+    // Host GPU and driver in use ("" until the game has created its device).
+    public native String perf_gpu_info();
+
     /* Xbox 360 用户档案管理 (native 实现, 布局与 xenia ProfileManager 一致) */
     //返回多行 "XUID16\tGamertag"
     public native String xe_profile_list(String content_root);

@@ -16,6 +16,7 @@
 #include "xenia/base/clock.h"
 #include "xenia/base/cvar.h"
 #include "xenia/base/logging.h"
+#include "xenia/base/perf_counters.h"
 #include "xenia/base/profiling.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/graphics_system.h"
@@ -379,6 +380,7 @@ void CommandProcessor::WorkerThreadMain() {
       // We've run out of commands to execute.
       // We spin here waiting for new ones, as the overhead of waiting on our
       // event is too high.
+      const uint64_t stall_start_ns = xe::perf_counters::NowNs();
       PrepareForWait();
       uint32_t loop_count = 0;
       do {
@@ -401,6 +403,8 @@ void CommandProcessor::WorkerThreadMain() {
                (write_ptr_index == 0xBAADF00D ||
                 read_ptr_index_ == write_ptr_index));
       ReturnFromWait();
+      xe::perf_counters::Add(xe::perf_counters::kCommandStallNs,
+                             xe::perf_counters::NowNs() - stall_start_ns);
       if (!worker_running_ || !pending_fns_.empty()) {
         continue;
       }

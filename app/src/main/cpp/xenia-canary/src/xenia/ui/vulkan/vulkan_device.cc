@@ -11,9 +11,11 @@
 
 #include "xenia/base/assert.h"
 #include "xenia/base/logging.h"
+#include "xenia/base/perf_counters.h"
 #include "xenia/base/platform.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <unordered_map>
@@ -593,6 +595,21 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
       VK_VERSION_MINOR(properties.apiVersion), properties.vendorID,
       properties.deviceID, properties.driverVersion);
 
+  {
+    // For the in-app performance report (the log may be at warnings only).
+    char gpu_info[256];
+    std::snprintf(gpu_info, sizeof(gpu_info),
+                  "%s | Vulkan %u.%u.%u | vendor 0x%04X device 0x%04X | "
+                  "driver version 0x%X",
+                  properties.deviceName,
+                  unsigned(VK_VERSION_MAJOR(properties.apiVersion)),
+                  unsigned(VK_VERSION_MINOR(properties.apiVersion)),
+                  unsigned(VK_VERSION_PATCH(properties.apiVersion)),
+                  unsigned(properties.vendorID), unsigned(properties.deviceID),
+                  unsigned(properties.driverVersion));
+    xe::perf_counters::SetHostGpuInfo(gpu_info);
+  }
+
   XELOGI("Enabled Vulkan device extensions:");
   for (uint32_t enabled_extension_index = 0;
        enabled_extension_index < device_create_info.enabledExtensionCount;
@@ -638,6 +655,12 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     XE_UI_VULKAN_ENUM_PROPERTY_2(properties_1_2_KHR_driver_properties, driverID,
                                  DriverId);
     XELOGI("* driverName: {}", properties_1_2_KHR_driver_properties.driverName);
+    xe::perf_counters::AppendHostGpuInfo(" | driver: ");
+    xe::perf_counters::AppendHostGpuInfo(
+        properties_1_2_KHR_driver_properties.driverName);
+    xe::perf_counters::AppendHostGpuInfo(" | ");
+    xe::perf_counters::AppendHostGpuInfo(
+        properties_1_2_KHR_driver_properties.driverInfo);
     if (properties_1_2_KHR_driver_properties.driverInfo[0]) {
       XELOGI("* driverInfo: {}",
              properties_1_2_KHR_driver_properties.driverInfo);

@@ -20,6 +20,7 @@
 #include "xenia/base/cvar.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
+#include "xenia/base/perf_counters.h"
 #include "xenia/base/threading.h"
 
 #include "xenia/cpu/mmio_handler.h"
@@ -632,6 +633,7 @@ bool Memory::AccessViolationCallback(
   //
   // Will be rounded to physical page boundaries internally, so just pass 1 as
   // the length - guranteed not to cross page boundaries also.
+  xe::perf_counters::Add(xe::perf_counters::kWatchFaults);
   auto physical_heap = static_cast<PhysicalHeap*>(heap);
   return physical_heap->TriggerCallbacks(std::move(global_lock_locked_once),
                                          virtual_address, 1, is_write, false);

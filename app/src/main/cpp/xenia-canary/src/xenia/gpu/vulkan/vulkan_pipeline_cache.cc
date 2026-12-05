@@ -19,6 +19,7 @@
 #include "xenia/base/filesystem.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
+#include "xenia/base/perf_counters.h"
 #include "xenia/base/profiling.h"
 #include "xenia/base/xxhash.h"
 #include "xenia/gpu/draw_util.h"
@@ -985,6 +986,8 @@ bool VulkanPipelineCache::TranslateAnalyzedShader(
     SpirvShaderTranslator& translator,
     VulkanShader::VulkanTranslation& translation) {
   VulkanShader& shader = static_cast<VulkanShader&>(translation.shader());
+
+  xe::perf_counters::Add(xe::perf_counters::kShadersTranslated);
 
   // Perform translation.
   // If this fails the shader will be marked as invalid and ignored later.
@@ -3234,6 +3237,7 @@ bool VulkanPipelineCache::EnsurePipelineCreated(
   VkPipeline pipeline;
   VkResult result = dfn.vkCreateGraphicsPipelines(
       device, vk_pipeline_cache_, 1, &pipeline_create_info, nullptr, &pipeline);
+  xe::perf_counters::Add(xe::perf_counters::kPipelinesCreated);
   if (result != VK_SUCCESS) {
     if (creation_arguments.pixel_shader) {
       XELOGE(

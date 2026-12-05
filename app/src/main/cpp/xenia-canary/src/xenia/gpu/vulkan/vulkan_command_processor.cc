@@ -19,6 +19,7 @@
 #include "xenia/base/frame_stats.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
+#include "xenia/base/perf_counters.h"
 #include "xenia/base/profiling.h"
 #include "xenia/emulator.h"
 #include "xenia/gpu/draw_util.h"
@@ -1472,6 +1473,7 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr,
   // Count one presented guest frame for the debug overlay's FPS / frame-time
   // stats (the game's real frame rate, independent of the host present path).
   xe::RecordGuestPresent();
+  xe::perf_counters::Add(xe::perf_counters::kFrames);
 
   ui::Presenter* presenter = graphics_system_->presenter();
   if (!presenter) {
@@ -2013,6 +2015,7 @@ void VulkanCommandProcessor::SubmitBarriersAndEnterRenderTargetCacheRenderPass(
   if (host_query_pool_ && host_query_pool_->has_dirty_counters()) {
     host_query_pool_->FlushCounterClears(deferred_command_buffer_);
   }
+  xe::perf_counters::Add(xe::perf_counters::kRenderPasses);
   current_render_pass_ = render_pass;
   current_framebuffer_ = framebuffer;
   VkRenderPassBeginInfo render_pass_begin_info;
@@ -2427,6 +2430,8 @@ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type,
     }
     return IssueCopy();
   }
+
+  xe::perf_counters::Add(xe::perf_counters::kDraws);
 
   if (regs.Get<reg::RB_SURFACE_INFO>().surface_pitch == 0) {
     // Doesn't actually draw. Matches the Direct3D 12 backend.
@@ -3197,6 +3202,8 @@ bool VulkanCommandProcessor::IssueCopy() {
 #if XE_GPU_FINE_GRAINED_DRAW_SCOPES
   SCOPE_profile_cpu_f("gpu");
 #endif  // XE_GPU_FINE_GRAINED_DRAW_SCOPES
+
+  xe::perf_counters::Add(xe::perf_counters::kResolves);
 
   if (!BeginSubmission(true)) {
     return false;
@@ -4278,7 +4285,14 @@ void VulkanCommandProcessor::CheckSubmissionCompletionAndDeviceLoss(
     await_submission = GetCurrentSubmission() - 1;
   }
 
-  completion_timeline_.AwaitSubmissionAndUpdateCompleted(await_submission);
+  {
+    // How long the command thread is held up by the host GPU (the report
+    // uses it to tell a GPU-bound game from a CPU-bound one).
+    const uint64_t gpu_wait_start_ns = xe::perf_counters::NowNs();
+    completion_timeline_.AwaitSubmissionAndUpdateCompleted(await_submission);
+    xe::perf_counters::Add(xe::perf_counters::kGpuWaitNs,
+                           xe::perf_counters::NowNs() - gpu_wait_start_ns);
+  }
 
   const ui::vulkan::VulkanDevice* const vulkan_device = GetVulkanDevice();
 
@@ -4682,7 +4696,12 @@ bool VulkanCommandProcessor::EndSubmission(bool is_swap) {
       XELOGE("Failed to begin a Vulkan command buffer");
       return false;
     }
-    deferred_command_buffer_.Execute(command_buffer.buffer);
+    {
+      const uint64_t replay_start_ns = xe::perf_counters::NowNs();
+      deferred_command_buffer_.Execute(command_buffer.buffer);
+      xe::perf_counters::Add(xe::perf_counters::kReplayNs,
+                             xe::perf_counters::NowNs() - replay_start_ns);
+    }
 
     // Record query resolves before submitting.
     if (host_query_pool_) {
@@ -4706,8 +4725,11 @@ bool VulkanCommandProcessor::EndSubmission(bool is_swap) {
     }
     submit_info.commandBufferCount = 1;
     submit_info.pCommandBuffers = &command_buffer.buffer;
+    const uint64_t submit_start_ns = xe::perf_counters::NowNs();
     const VkResult submit_result = completion_timeline_.AcquireFenceAndSubmit(
         vulkan_device->queue_family_graphics_compute(), 0, 1, &submit_info);
+    xe::perf_counters::Add(xe::perf_counters::kSubmitNs,
+                           xe::perf_counters::NowNs() - submit_start_ns);
     if (submit_result != VK_SUCCESS) {
       XELOGE("Failed to submit a GPU emulation Vulkan command buffer: {}",
              vk::to_string(vk::Result(submit_result)));
@@ -4717,6 +4739,7 @@ bool VulkanCommandProcessor::EndSubmission(bool is_swap) {
       }
       return false;
     }
+    xe::perf_counters::Add(xe::perf_counters::kSubmissions);
     current_submission_wait_stage_masks_.clear();
     for (VkSemaphore semaphore : current_submission_wait_semaphores_) {
       submissions_in_flight_semaphores_.emplace_back(submission_index,

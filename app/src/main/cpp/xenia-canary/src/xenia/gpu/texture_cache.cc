@@ -13,6 +13,7 @@
 #include "xenia/base/cvar.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
+#include "xenia/base/perf_counters.h"
 #include "xenia/base/profiling.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/shared_memory.h"
@@ -902,6 +903,8 @@ bool TextureCache::LoadTextureData(Texture& texture) {
   if (!texture.base_outdated_lockless() && !texture.mips_outdated_lockless()) {
     return true;
   }
+
+  xe::perf_counters::Add(xe::perf_counters::kTextureLoads);
 
   // Check what needs to be uploaded.
   bool base_outdated, mips_outdated;

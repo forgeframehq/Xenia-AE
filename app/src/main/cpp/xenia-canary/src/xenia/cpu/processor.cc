@@ -21,6 +21,7 @@
 #include "xenia/base/literals.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/memory.h"
+#include "xenia/base/perf_counters.h"
 #include "xenia/base/platform.h"
 #include "xenia/base/profiling.h"
 #include "xenia/base/threading.h"
@@ -360,6 +361,7 @@ bool Processor::DemandFunction(Function* function) {
     // Before we give the symbol back to the rest, let the debugger know.
     OnFunctionDefined(function);
 
+    xe::perf_counters::Add(xe::perf_counters::kJitFunctions);
     function->set_status(Symbol::Status::kDefined);
     symbol_status = function->status();
   }

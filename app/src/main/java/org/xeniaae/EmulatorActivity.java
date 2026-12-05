@@ -175,6 +175,8 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         root.addView(soft_input_view);
     }
     private SparseIntArray keysMap = new SparseIntArray();
+    // Performance HUD / report / core switch (created with the game view).
+    PerfMonitor perf=null;
     boolean started=false;
     Dialog delay_dialog=null;
     String game_uri=null;
@@ -210,6 +212,11 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
                 "--log_file=/storage/emulated/0/Download/ax360e/xe.log",*/
         });
         setContentView(R.layout.activity_emulator);
+        perf=new PerfMonitor(this,(TextView)findViewById(R.id.status_overlay),
+                getIntent().getStringExtra(EXTRA_GAME_TITLE),
+                getIntent().getStringExtra(EXTRA_GAME_TITLE_ID),config_path);
+        // Before boot, so every emulator thread starts on the chosen cores.
+        perf.applyCorePreference(false);
         sf = (SurfaceView) findViewById(R.id.surface_view);
         sf.getHolder().addCallback(EmulatorActivity.this);
 
@@ -417,7 +424,11 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
                 "\uD83C\uDFAE   "+(vc_shown?"Hide touch controls":"Show touch controls"),
                 "\u2699   Per-game settings",
                 "\u2328   Controls",
+                "\uD83D\uDCCA   Performance HUD: "+(perf!=null&&perf.isHudOn()?"On":"Off"),
+                "\uD83D\uDCC4   Performance report ("+PerfMonitor.REPORT_SECONDS+" s)",
+                "\u26A1   Big cores only: "+(perf!=null&&perf.isBigCoresOn()?"On":"Off"),
                 "\u2716   "+getString(R.string.quit)};
+        final int quit_row=labels.length-1;
 
         android.util.TypedValue tv=new android.util.TypedValue();
         tc.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,tv,true);
@@ -427,9 +438,9 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
             final int which=i;
             TextView row=new TextView(tc);
             row.setText(labels[i]);
-            row.setTextColor(which==6?0xFFFF8A80:0xFFFFFFFF);
+            row.setTextColor(which==quit_row?0xFFFF8A80:0xFFFFFFFF);
             row.setTextSize(17);
-            row.setPadding((int)(8*dp),(int)(13*dp),(int)(8*dp),(int)(13*dp));
+            row.setPadding((int)(8*dp),(int)(10*dp),(int)(8*dp),(int)(10*dp));
             row.setBackgroundResource(tv.resourceId);
             row.setFocusable(true);
             row.setClickable(true);
@@ -499,6 +510,21 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
             startActivity(new android.content.Intent(this,KeyMapActivity.class));
         }
         else if(which==6){
+            if(perf!=null) perf.setHud(!perf.isHudOn());
+            close_menu();
+        }
+        else if(which==7){
+            // Measuring needs the game running: the menu goes first.
+            close_menu();
+            if(perf!=null) perf.startReport();
+        }
+        else if(which==8){
+            if(perf!=null)
+                android.widget.Toast.makeText(this,perf.toggleBigCores(),
+                        android.widget.Toast.LENGTH_LONG).show();
+            close_menu();
+        }
+        else if(which==9){
             quitting=true;
             finish();
         }
@@ -705,6 +731,8 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         // an open menu.
         owner_background=false;
         sync_pause();
+        // Android can reset thread placement while the app is off screen.
+        if(perf!=null) perf.applyCorePreference(false);
     }
 
     @Override
@@ -748,6 +776,7 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
     protected void onDestroy()
     {
         super.onDestroy();
+        if(perf!=null) perf.stop();
         RumbleManager.stop();
         if(g_activity==this) g_activity=null;
         System.exit(0);

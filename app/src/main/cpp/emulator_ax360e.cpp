@@ -10,6 +10,7 @@
 #include "xenia/base/logging.h"
 #include "xenia/vfs/devices/stfs_xbox.h"
 #include "xenia/base/mapped_memory.h"
+#include "xenia/base/perf_counters.h"
 
 #include "xenia/kernel/util/xex2_info.h"      // xex2_header, xex2_opt_execution_info, XEX_HEADER_EXECUTION_INFO
 #include "xenia/cpu/xex_module.h"             // XexModule::GetOptHeader, kXEX2Signature/kXEX1Signature
@@ -21,9 +22,12 @@
 
 //#include "cpptoml/include/cpptoml.h"
 
+#include <dirent.h>
 #include <fcntl.h>
+#include <sched.h>
 #include <unistd.h>
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 
 #include <android/log.h>
@@ -1243,6 +1247,69 @@ static jobject j_meta_info_from_xex_game(JNIEnv* env, jobject self, jobject cont
     return game_metadata_to_jobject(env, boot_xex_uri, meta);
 }
 
+// ---- XForge 360: performance report / thread placement ----
+
+// Keeps every thread of this process on the CPUs in |mask| (bit N = CPU N).
+// Threads created afterwards inherit the mask from their creator. Returns the
+// number of threads updated, or -1 if the mask is empty or /proc is unreadable.
+static int xf_set_affinity_all_threads(uint64_t mask) {
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    int cpus = 0;
+    for (int i = 0; i < 64 && i < CPU_SETSIZE; i++) {
+        if ((mask >> i) & 1) {
+            CPU_SET(i, &set);
+            cpus++;
+        }
+    }
+    if (!cpus) return -1;
+    int changed = 0;
+    // Two passes: a thread started during the first one inherits its parent's
+    // mask, which may not have been updated yet.
+    for (int pass = 0; pass < 2; pass++) {
+        DIR* dir = opendir("/proc/self/task");
+        if (!dir) return -1;
+        changed = 0;
+        while (struct dirent* entry = readdir(dir)) {
+            char* end = nullptr;
+            long tid = strtol(entry->d_name, &end, 10);
+            if (end == entry->d_name || *end != '\0' || tid <= 0) continue;
+            if (sched_setaffinity(pid_t(tid), sizeof(set), &set) == 0) changed++;
+        }
+        closedir(dir);
+    }
+    return changed;
+}
+
+//public native int set_cpu_affinity(long mask);
+static jint j_set_cpu_affinity(JNIEnv* env, jobject self, jlong mask) {
+    int changed = xf_set_affinity_all_threads(uint64_t(mask));
+    LOGI("set_cpu_affinity mask=0x%llx -> %d threads", (unsigned long long)mask, changed);
+    return changed;
+}
+
+//public native long[] perf_counters();
+static jlongArray j_perf_counters(JNIEnv* env, jobject self) {
+    const jsize count = jsize(xe::perf_counters::kCount);
+    jlong values[xe::perf_counters::kCount];
+    for (jsize i = 0; i < count; i++) {
+        values[i] = jlong(xe::perf_counters::Get(xe::perf_counters::Counter(i)));
+    }
+    jlongArray out = env->NewLongArray(count);
+    if (out) env->SetLongArrayRegion(out, 0, count, values);
+    return out;
+}
+
+//public native String perf_gpu_info();
+static jstring j_perf_gpu_info(JNIEnv* env, jobject self) {
+    std::string info = xe::perf_counters::GetHostGpuInfo();
+    // NewStringUTF wants modified UTF-8; driver strings are ASCII in practice.
+    for (char& c : info) {
+        if (static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) > 0x7E) c = '?';
+    }
+    return env->NewStringUTF(info.c_str());
+}
+
 int register_ax360e_Emulator(JNIEnv* env){
 
     g_class_DocumentFile=env->FindClass("androidx/documentfile/provider/DocumentFile");
@@ -1264,6 +1331,9 @@ int register_ax360e_Emulator(JNIEnv* env){
             ,{"meta_info_from_iso_game", "(Landroid/content/Context;Ljava/lang/String;)Lorg/xeniaae/Emulator$GameInfo;", (void *) j_meta_info_from_iso_game}
             ,{"meta_info_from_zar_game", "(Landroid/content/Context;Ljava/lang/String;)Lorg/xeniaae/Emulator$GameInfo;", (void *) j_meta_info_from_zar_game}
             ,{"meta_info_from_xex_game", "(Landroid/content/Context;Ljava/lang/String;)Lorg/xeniaae/Emulator$GameInfo;", (void *) j_meta_info_from_xex_game}
+            ,{"set_cpu_affinity", "(J)I", (void *) j_set_cpu_affinity}
+            ,{"perf_counters", "()[J", (void *) j_perf_counters}
+            ,{"perf_gpu_info", "()Ljava/lang/String;", (void *) j_perf_gpu_info}
     };
     return env->RegisterNatives(g_class_Emulator,methods, sizeof(methods)/sizeof(methods[0]));
 }
