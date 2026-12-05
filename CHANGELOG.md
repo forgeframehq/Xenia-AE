@@ -4,6 +4,32 @@ Format: `[YYYY-MM-DD HH:MM] — Title`
 Each entry records: What changed, Why, and the test result.
 
 ---
+## [2026-12-05] — Xenia Grok: Adreno-tuned defaults + tips
+
+### What
+- Restored full `strings.xml` (previous upload was truncated).
+- Tuned default config for higher-end Adreno devices:
+  - `apu_max_queued_frames` 8 → 6 (lower audio latency).
+  - Texture cache hard limit 768 → 1024 MB, soft limit 384 → 512 MB.
+- Added header comments to `default_config.toml` recommending Turnip and 1× resolution start.
+- Added `ODIN2_TIPS.md` with practical Odin 2 / Adreno 740 guidance.
+
+### Why
+Give Odin 2 users better out-of-the-box defaults and clear starting advice without risking deep core changes that require device testing.
+
+### Files changed
+| File | Change |
+|------|--------|
+| `app/src/main/res/values/strings.xml` | Restored full file + Xenia Grok name |
+| `app/src/main/assets/config/default_config.toml` | Latency + cache tuning + header notes |
+| `ODIN2_TIPS.md` | New |
+
+### Test result
+- Config changes are conservative and reversible.
+- Full strings restore prevents missing UI strings.
+
+---
+
 ## [2026-12-05] — Xenia Grok rebrand + Odin 2 / Adreno improvements
 
 ### What
