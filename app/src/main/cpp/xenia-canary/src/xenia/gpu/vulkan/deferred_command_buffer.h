@@ -725,6 +725,16 @@ class DeferredCommandBuffer {
 
   void* WriteCommand(Command command, size_t arguments_size_bytes);
 
+  // Looks ahead through the commands of a render pass that is about to be
+  // replayed (|stream| points at the command after its begin) and returns the
+  // part of |full_area| that its draws and clears can touch, so tile-based
+  // GPUs don't load and store the rest of the framebuffer. |scissor| is the
+  // scissor in effect when the pass begins, or null if none was set yet.
+  static VkRect2D GetTightRenderArea(const uintmax_t* stream,
+                                     size_t stream_remaining,
+                                     const VkRect2D& full_area,
+                                     const VkRect2D* scissor);
+
   const VulkanCommandProcessor& command_processor_;
 
   // uintmax_t to ensure uint64_t and pointer alignment of all structures.

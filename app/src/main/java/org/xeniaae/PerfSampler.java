@@ -38,9 +38,20 @@ final class PerfSampler {
     static final int C_COMMAND_STALL_NS = 11;
     static final int C_REPLAY_NS = 12;
     static final int C_SUBMIT_NS = 13;
-    static final int C_COUNT = 14;
+    static final int C_REFRESH_NS = 14;
+    static final int C_WAIT_REG_MEM_NS = 15;
+    static final int C_PENDING_SUBMISSIONS = 16;
+    static final int C_FRAMES_OPENED = 17;
+    static final int C_COUNT = 18;
+    // The native side appends one more value after the counters.
+    static final int X_GLOBAL_LOCK_ADDRESS = C_COUNT;
 
+    // Linux keeps 15 characters of a thread name: "GPU Commands (0".
     static final String COMMAND_THREAD = "GPU Commands";
+
+    static boolean isCommandThread(String name) {
+        return name != null && name.startsWith(COMMAND_THREAD);
+    }
 
     static final class ThreadStat {
         int tid;
@@ -96,6 +107,13 @@ final class PerfSampler {
         double replayPct = -1;       // command thread replaying into the driver
         double submitPct = -1;       // command thread inside queue submit
         double commandWorkPct = -1;  // what is left: translating the game's draws
+        double refreshPct = -1;      // command thread handing frames to the presenter
+        double waitRegMemPct = -1;   // command thread in guest vsync-style waits
+        double gpuBacklog = -1;      // submissions still on the GPU when a frame starts
+        // From the kernel's own accounting of the command thread:
+        double commandCpuPct = -1;   // actually running on a core
+        double commandQueuePct = -1; // ready to run, waiting for a core
+        double commandBlockedPct = -1;   // has work, but asleep (driver, GPU or a lock)
         double processCpuPct = -1;   // all threads, 100 = one core
         double threadsCpuPct;        // sum over the threads still alive
         double gpuBusyPct = -1;
@@ -274,6 +292,178 @@ final class PerfSampler {
     }
 
     // ------------------------------------------------------------------
+    // Where a thread sleeps
+    // ------------------------------------------------------------------
+
+    /**
+     * A sampling profile of what a thread is blocked in, from the kernel's
+     * /proc/.../syscall view of it: "running" when it is running or ready to,
+     * otherwise the system call it is asleep in and that call's arguments.
+     */
+    static final class BlockProfile {
+        int samples;
+        int running;
+        int unreadable;
+        long globalLockAddress;   // 0 = unknown
+        final HashMap<String, Integer> asleepIn = new HashMap<>();
+        final HashMap<Long, Integer> futexAddresses = new HashMap<>();
+    }
+
+    void sampleBlocked(int tid, BlockProfile p) {
+        String line = readSmall("/proc/self/task/" + tid + "/syscall");
+        if (line == null) {
+            p.samples++;
+            p.unreadable++;
+            return;
+        }
+        addSyscallSample(line, p);
+    }
+
+    static long parseHex(String s) {
+        if (s == null) return 0;
+        s = s.trim();
+        if (s.startsWith("0x") || s.startsWith("0X")) s = s.substring(2);
+        try {
+            return Long.parseUnsignedLong(s, 16);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static <K> void bump(HashMap<K, Integer> map, K key) {
+        Integer old = map.get(key);
+        map.put(key, old == null ? 1 : old + 1);
+    }
+
+    /** One line of /proc/.../syscall: "running", or "nr arg0 .. arg5 sp pc". */
+    static void addSyscallSample(String line, BlockProfile p) {
+        p.samples++;
+        line = line.trim();
+        if (line.isEmpty()) {
+            p.unreadable++;
+            return;
+        }
+        if (line.startsWith("running")) {
+            p.running++;
+            return;
+        }
+        String[] f = line.split(" +");
+        long nr = parseLong(f[0], Long.MIN_VALUE);
+        if (nr == Long.MIN_VALUE) {
+            p.unreadable++;
+            return;
+        }
+        if (nr < 0) {
+            bump(p.asleepIn, "a page fault (no system call)");
+            return;
+        }
+        long arg0 = f.length > 1 ? parseHex(f[1]) : 0;
+        long arg1 = f.length > 2 ? parseHex(f[2]) : 0;
+        if (nr == 98) {
+            bump(p.asleepIn, "futex (a lock or a wake-up signal)");
+            bump(p.futexAddresses, arg0);
+        } else if (nr == 29) {
+            bump(p.asleepIn, "ioctl " + ioctlName(arg1));
+        } else {
+            bump(p.asleepIn, syscallName(nr));
+        }
+    }
+
+    /** arm64 system call numbers a blocked emulator thread is likely to be in. */
+    static String syscallName(long nr) {
+        switch ((int) nr) {
+            case 22: return "epoll_pwait (event loop)";
+            case 63: return "read";
+            case 64: return "write";
+            case 67: return "pread64 (file read)";
+            case 68: return "pwrite64 (file write)";
+            case 73: return "ppoll (waiting on a fence or file)";
+            case 82: return "fsync";
+            case 83: return "fdatasync";
+            case 101: return "nanosleep (timed sleep)";
+            case 115: return "clock_nanosleep (timed sleep)";
+            case 124: return "sched_yield";
+            case 202: return "accept";
+            case 207: return "recvfrom";
+            case 212: return "recvmsg";
+            case 215: return "munmap";
+            case 222: return "mmap";
+            case 226: return "mprotect";
+            case 233: return "madvise";
+            case 260: return "wait4";
+            case 449: return "futex_waitv (a lock or a wake-up signal)";
+            default: return "system call " + nr;
+        }
+    }
+
+    /** The driver family and request number of an ioctl. */
+    static String ioctlName(long request) {
+        int type = (int) ((request >> 8) & 0xff);
+        int number = (int) (request & 0xff);
+        String family;
+        String hint = "";
+        switch (type) {
+            case 0x09:
+                family = "kgsl (Adreno GPU)";
+                if (number == 0x06 || number == 0x07) hint = " wait for the GPU";
+                else if (number == 0x58) hint = " wait on a timeline";
+                else if (number == 0x4a || number == 0x3d || number == 0x10) hint = " submit";
+                else if (number == 0x45 || number == 0x34 || number == 0x2f) hint = " allocate memory";
+                else if (number == 0x46 || number == 0x35) hint = " free memory";
+                break;
+            case 0x62: family = "binder (call into another process)"; break;
+            case 0x3e: family = "sync file (fence)"; break;
+            case 0x64: family = "drm"; break;
+            case 0x48: family = "dma-heap"; break;
+            case 0x49: family = "ion"; break;
+            default: family = String.format(Locale.US, "type 0x%02x", type); break;
+        }
+        return String.format(Locale.US, "%s 0x%02x%s", family, number, hint);
+    }
+
+    private static <K> List<Map.Entry<K, Integer>> byCount(HashMap<K, Integer> map) {
+        List<Map.Entry<K, Integer>> list = new ArrayList<>(map.entrySet());
+        Collections.sort(list, new Comparator<Map.Entry<K, Integer>>() {
+            @Override
+            public int compare(Map.Entry<K, Integer> x, Map.Entry<K, Integer> y) {
+                return y.getValue() - x.getValue();
+            }
+        });
+        return list;
+    }
+
+    static String describeBlocked(String threadName, BlockProfile p) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("== Where \"").append(threadName).append("\" sleeps (").append(p.samples)
+                .append(" samples) ==\n");
+        if (p.samples == 0) {
+            sb.append("(no samples)\n\n");
+            return sb.toString();
+        }
+        double each = 100.0 / p.samples;
+        sb.append(String.format(Locale.US, "running or ready to run %.0f%%", p.running * each));
+        if (p.unreadable > 0) {
+            sb.append(String.format(Locale.US, ", unreadable %.0f%%", p.unreadable * each));
+        }
+        sb.append('\n');
+        for (Map.Entry<String, Integer> e : byCount(p.asleepIn)) {
+            sb.append(String.format(Locale.US, "asleep in %s: %.0f%%\n", e.getKey(), e.getValue() * each));
+        }
+        int shown = 0;
+        for (Map.Entry<Long, Integer> e : byCount(p.futexAddresses)) {
+            if (shown++ >= 4) break;
+            sb.append(String.format(Locale.US, "  futex at 0x%x: %.0f%%%s\n", e.getKey(), e.getValue() * each,
+                    p.globalLockAddress != 0 && e.getKey() == p.globalLockAddress
+                            ? "  <- the engine's global lock" : ""));
+        }
+        if (p.globalLockAddress != 0) {
+            sb.append(String.format(Locale.US, "(global lock is at 0x%x)\n", p.globalLockAddress));
+        }
+        sb.append('\n');
+        return sb.toString();
+    }
+
+    // ------------------------------------------------------------------
     // Arithmetic
     // ------------------------------------------------------------------
 
@@ -341,6 +531,20 @@ final class PerfSampler {
             out.submitPct = clampPct(100.0 * delta(a, b, C_SUBMIT_NS) / dt);
             out.commandWorkPct = clampPct(100.0 - out.gpuWaitPct - out.stallPct
                     - out.replayPct - out.submitPct);
+            out.refreshPct = clampPct(100.0 * delta(a, b, C_REFRESH_NS) / dt);
+            out.waitRegMemPct = clampPct(100.0 * delta(a, b, C_WAIT_REG_MEM_NS) / dt);
+            long opened = delta(a, b, C_FRAMES_OPENED);
+            if (opened > 0) out.gpuBacklog = (double) delta(a, b, C_PENDING_SUBMISSIONS) / opened;
+        }
+        for (Row r : out.rows) {
+            if (!isCommandThread(r.name)) continue;
+            out.commandCpuPct = r.cpuPct;
+            out.commandQueuePct = r.waitPct;
+            if (out.stallPct >= 0) {
+                out.commandBlockedPct = clampPct(100.0 - out.stallPct - r.cpuPct
+                        - Math.max(0, r.waitPct));
+            }
+            break;
         }
 
         if (a.gpuBusy >= 0 && b.gpuBusy >= 0 && b.gpuTotal > 0) {
@@ -487,44 +691,61 @@ final class PerfSampler {
     // ------------------------------------------------------------------
 
     /**
-     * One plain sentence about what is holding the frame rate back, from the
-     * command thread's own time split and the busiest game thread.
+     * One plain sentence about what is holding the frame rate back. Goes by
+     * what the kernel says the command thread really did (running, queueing,
+     * asleep), not by the engine's own timers alone: a thread can sit inside
+     * "draw translation" while it is in fact asleep in the driver.
      */
     static String verdict(Summary s) {
         if (s.fps < 0) return "The game has not started drawing yet.";
         if (s.fps < 0.5) return "No frames in this window (loading, paused or stuck).";
         Row busiest = null;
         for (Row r : s.rows) {
-            if (COMMAND_THREAD.equals(r.name)) continue;
+            if (isCommandThread(r.name)) continue;
             if (busiest == null || r.cpuPct > busiest.cpuPct) busiest = r;
         }
-        double commandBusy = s.replayPct + s.submitPct + s.commandWorkPct;
-        if (s.gpuWaitPct >= 25) {
+        boolean gpuKnown = s.gpuBusyPct >= 0;
+        if (gpuKnown && s.gpuBusyPct >= 90) {
             return String.format(Locale.US,
-                    "GPU-bound: the graphics thread spent %.0f%% of the time waiting for the "
-                            + "graphics chip or its driver.", s.gpuWaitPct);
+                    "GPU-bound: the graphics chip is %.0f%% busy. The graphics thread only "
+                            + "ran %.0f%% of the time and was asleep %.0f%% with work waiting.",
+                    s.gpuBusyPct, Math.max(0, s.commandCpuPct), Math.max(0, s.commandBlockedPct));
         }
-        if (commandBusy >= 80) {
+        if (s.gpuWaitPct >= 25 || s.gpuBacklog >= 2.0) {
             return String.format(Locale.US,
-                    "CPU-bound on the graphics command thread: %.0f%% busy on one core "
-                            + "(%.0f%% translating draws, %.0f%% in the driver).",
-                    commandBusy, s.commandWorkPct, s.replayPct + s.submitPct);
+                    "GPU-bound: the graphics thread waited %.0f%% of the time for the graphics "
+                            + "chip, which had %.1f submissions queued per frame.",
+                    Math.max(0, s.gpuWaitPct), Math.max(0, s.gpuBacklog));
         }
-        if (busiest != null && busiest.cpuPct >= 85) {
+        if (s.commandCpuPct >= 80) {
             return String.format(Locale.US,
-                    "CPU-bound on game code: thread \"%s\" is using %.0f%% of a core; the "
+                    "CPU-bound on the graphics command thread: running %.0f%% of the time on "
+                            + "one core.", s.commandCpuPct);
+        }
+        if (s.commandBlockedPct >= 30) {
+            return String.format(Locale.US,
+                    "The graphics thread had work but was asleep %.0f%% of the time (driver, "
+                            + "graphics chip or a lock); it ran only %.0f%%.",
+                    s.commandBlockedPct, Math.max(0, s.commandCpuPct));
+        }
+        if (s.commandQueuePct >= 20 || (busiest != null && busiest.waitPct >= 20)) {
+            return String.format(Locale.US,
+                    "Threads are queueing for cores: the graphics thread waited %.0f%% and "
+                            + "\"%s\" %.0f%% of the time to get one.",
+                    Math.max(0, s.commandQueuePct), busiest != null ? busiest.name : "?",
+                    busiest != null ? Math.max(0, busiest.waitPct) : 0);
+        }
+        if (busiest != null && busiest.cpuPct >= 85 && s.stallPct >= 30) {
+            return String.format(Locale.US,
+                    "CPU-bound on game code: thread \"%s\" is using %.0f%% of a core and the "
                             + "graphics thread is idle %.0f%% of the time waiting for it.",
                     busiest.name, busiest.cpuPct, s.stallPct);
         }
-        if (busiest != null && busiest.waitPct >= 20) {
-            return String.format(Locale.US,
-                    "Threads are queueing for cores: \"%s\" waited %.0f%% of the time to get one.",
-                    busiest.name, busiest.waitPct);
-        }
         return String.format(Locale.US,
-                "No single limit: graphics thread %.0f%% busy, busiest game thread %.0f%%. "
-                        + "The game may simply be at its own frame cap.",
-                commandBusy, busiest != null ? busiest.cpuPct : 0);
+                "No single limit: graphics thread ran %.0f%%, idle %.0f%%; busiest game thread "
+                        + "%.0f%%. The game may be at its own frame cap.",
+                Math.max(0, s.commandCpuPct), Math.max(0, s.stallPct),
+                busiest != null ? busiest.cpuPct : 0);
     }
 
     static String num(double v, String format) {
@@ -550,10 +771,10 @@ final class PerfSampler {
                 .append("  passes ").append(num(s.passesPerFrame, "%.0f"))
                 .append("  resolves ").append(num(s.resolvesPerFrame, "%.0f"))
                 .append(" per frame\n");
-        sb.append("gfx thread: work ").append(num(s.commandWorkPct, "%.0f%%"))
-                .append("  driver ").append(num(s.replayPct < 0 ? -1 : s.replayPct + s.submitPct, "%.0f%%"))
-                .append("  GPU wait ").append(num(s.gpuWaitPct, "%.0f%%"))
-                .append("  idle ").append(num(s.stallPct, "%.0f%%")).append('\n');
+        sb.append("gfx thread: running ").append(num(s.commandCpuPct, "%.0f%%"))
+                .append("  asleep ").append(num(s.commandBlockedPct, "%.0f%%"))
+                .append("  idle ").append(num(s.stallPct, "%.0f%%"))
+                .append("  GPU queue ").append(num(s.gpuBacklog, "%.1f")).append('\n');
         sb.append(gpuLine(s)).append("  new shaders ").append(num(s.pipelinesPerSec, "%.0f/s")).append('\n');
         sb.append(String.format(Locale.US, "%-16s %5s %5s  %s\n", "THREAD", "CPU%", "WAIT%", "CORE"));
         int shown = 0;
@@ -587,12 +808,20 @@ final class PerfSampler {
                 .append(num(total.passesPerFrame, "%.0f")).append(" render passes, ")
                 .append(num(total.resolvesPerFrame, "%.0f")).append(" resolves, ")
                 .append(num(total.submitsPerFrame, "%.1f")).append(" submissions\n");
-        sb.append("Graphics command thread time: ")
-                .append(num(total.commandWorkPct, "%.0f%%")).append(" translating draws, ")
+        sb.append("Graphics command thread, by the kernel's clock: running ")
+                .append(num(total.commandCpuPct, "%.0f%%")).append(", waiting for a core ")
+                .append(num(total.commandQueuePct, "%.0f%%")).append(", asleep with work pending ")
+                .append(num(total.commandBlockedPct, "%.0f%%")).append(", idle (no work) ")
+                .append(num(total.stallPct, "%.0f%%")).append('\n');
+        sb.append("Graphics command thread, by the engine's timers (wall time, includes sleeping): ")
+                .append(num(total.commandWorkPct, "%.0f%%")).append(" in draw translation, ")
                 .append(num(total.replayPct, "%.0f%%")).append(" replaying into the driver, ")
                 .append(num(total.submitPct, "%.0f%%")).append(" in queue submit, ")
-                .append(num(total.gpuWaitPct, "%.0f%%")).append(" waiting for the GPU, ")
-                .append(num(total.stallPct, "%.0f%%")).append(" idle (waiting for the game)\n");
+                .append(num(total.refreshPct, "%.0f%%")).append(" handing frames to the presenter, ")
+                .append(num(total.waitRegMemPct, "%.0f%%")).append(" in guest vsync waits, ")
+                .append(num(total.gpuWaitPct, "%.0f%%")).append(" in frame-start GPU waits\n");
+        sb.append("GPU queue when a frame starts: ").append(num(total.gpuBacklog, "%.2f"))
+                .append(" submissions still running (3 is the cap)\n");
         sb.append("Per second: ").append(num(total.pipelinesPerSec, "%.1f")).append(" pipelines compiled, ")
                 .append(num(total.shadersPerSec, "%.1f")).append(" shaders translated, ")
                 .append(num(total.textureLoadsPerSec, "%.0f")).append(" texture uploads, ")
@@ -629,7 +858,7 @@ final class PerfSampler {
 
         sb.append("== Second by second ==\n");
         sb.append(String.format(Locale.US, "%3s %6s %6s %6s %5s %5s %5s %5s %5s %6s %5s  %s\n",
-                "#", "FPS", "DRAWS", "PASSES", "WORK%", "DRV%", "GPUW%", "IDLE%", "GPU%", "GPUMHZ",
+                "#", "FPS", "DRAWS", "PASSES", "RUN%", "ASLP%", "GPUQ", "IDLE%", "GPU%", "GPUMHZ",
                 "SHD/S", "TOP THREADS (CPU% @core)"));
         for (int i = 1; i < shots.size(); i++) {
             Summary step = summarize(shots.get(i - 1), shots.get(i));
@@ -645,9 +874,9 @@ final class PerfSampler {
             }
             sb.append(String.format(Locale.US, "%3d %6s %6s %6s %5s %5s %5s %5s %5s %6s %5s  %s\n",
                     i, num(step.fps, "%.1f"), num(step.drawsPerFrame, "%.0f"),
-                    num(step.passesPerFrame, "%.0f"), num(step.commandWorkPct, "%.0f"),
-                    num(step.replayPct < 0 ? -1 : step.replayPct + step.submitPct, "%.0f"),
-                    num(step.gpuWaitPct, "%.0f"), num(step.stallPct, "%.0f"),
+                    num(step.passesPerFrame, "%.0f"), num(step.commandCpuPct, "%.0f"),
+                    num(step.commandBlockedPct, "%.0f"),
+                    num(step.gpuBacklog, "%.1f"), num(step.stallPct, "%.0f"),
                     num(step.gpuBusyPct, "%.0f"),
                     step.gpuHz > 0 ? String.format(Locale.US, "%.0f", step.gpuHz / 1e6) : "?",
                     num(step.pipelinesPerSec, "%.0f"), top));

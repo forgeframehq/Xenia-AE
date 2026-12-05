@@ -9,13 +9,25 @@
 
 #include "xenia/gpu/vulkan/deferred_command_buffer.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <cstring>
 
 #include "xenia/base/assert.h"
+#include "xenia/base/cvar.h"
 #include "xenia/base/math.h"
 #include "xenia/base/profiling.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/vulkan/vulkan_command_processor.h"
+
+DEFINE_bool(
+    vulkan_tight_render_area, true,
+    "Begin each host render pass on only the part of the framebuffer its "
+    "draws can reach, instead of the whole render target. Xenia's render "
+    "targets are much taller than what games draw to, so on tile-based "
+    "(mobile) GPUs this avoids loading and storing large unused areas in "
+    "every pass. Disable if graphics are missing or corrupted.",
+    "Vulkan");
 
 namespace xe {
 namespace gpu {
@@ -38,6 +50,10 @@ void DeferredCommandBuffer::Execute(VkCommandBuffer command_buffer) {
       command_processor_.GetVulkanDevice()->functions();
   const uintmax_t* stream = command_stream_.data();
   size_t stream_remaining = command_stream_.size();
+  // The scissor as replayed so far (dynamic state outlives render passes).
+  const bool tight_render_area = cvars::vulkan_tight_render_area;
+  VkRect2D replay_scissor = {};
+  bool replay_scissor_known = false;
   while (stream_remaining) {
     const CommandHeader& header =
         *reinterpret_cast<const CommandHeader*>(stream);
@@ -92,6 +108,14 @@ void DeferredCommandBuffer::Execute(VkCommandBuffer command_buffer) {
           sample_locations_begin.pPostSubpassSampleLocations =
               &post_sample_locations;
           render_pass_begin_info.pNext = &sample_locations_begin;
+        }
+        // With clear values the area also decides what gets cleared - keep it.
+        if (tight_render_area && !args.clear_value_count) {
+          render_pass_begin_info.renderArea = GetTightRenderArea(
+              stream + header.arguments_size_elements,
+              stream_remaining - header.arguments_size_elements,
+              args.render_area,
+              replay_scissor_known ? &replay_scissor : nullptr);
         }
         dfn.vkCmdBeginRenderPass(command_buffer, &render_pass_begin_info,
                                  args.contents);
@@ -363,11 +387,15 @@ void DeferredCommandBuffer::Execute(VkCommandBuffer command_buffer) {
 
       case Command::kVkSetScissor: {
         auto& args = *reinterpret_cast<const ArgsVkSetScissor*>(stream);
-        dfn.vkCmdSetScissor(
-            command_buffer, args.first_scissor, args.scissor_count,
-            reinterpret_cast<const VkRect2D*>(
-                reinterpret_cast<const uint8_t*>(stream) +
-                xe::align(sizeof(ArgsVkSetScissor), alignof(VkRect2D))));
+        const VkRect2D* scissors = reinterpret_cast<const VkRect2D*>(
+            reinterpret_cast<const uint8_t*>(stream) +
+            xe::align(sizeof(ArgsVkSetScissor), alignof(VkRect2D)));
+        dfn.vkCmdSetScissor(command_buffer, args.first_scissor,
+                            args.scissor_count, scissors);
+        replay_scissor_known = args.first_scissor == 0 && args.scissor_count;
+        if (replay_scissor_known) {
+          replay_scissor = scissors[0];
+        }
       } break;
 
       case Command::kVkSetStencilCompareMask: {
@@ -503,6 +531,100 @@ void DeferredCommandBuffer::CmdVkPipelineBarrier(
     sample_locations_offset +=
         sizeof(VkSampleLocationEXT) * info->sampleLocationsCount;
   }
+}
+
+VkRect2D DeferredCommandBuffer::GetTightRenderArea(
+    const uintmax_t* stream, size_t stream_remaining, const VkRect2D& full_area,
+    const VkRect2D* scissor) {
+  bool scissor_known = scissor != nullptr;
+  VkRect2D current_scissor = {};
+  if (scissor_known) {
+    current_scissor = *scissor;
+  }
+  // Everything the pass can render to, as [x0, x1) x [y0, y1).
+  int64_t x0 = INT64_MAX, y0 = INT64_MAX, x1 = INT64_MIN, y1 = INT64_MIN;
+  auto add_rect = [&](const VkRect2D& rect) {
+    x0 = std::min(x0, int64_t(rect.offset.x));
+    y0 = std::min(y0, int64_t(rect.offset.y));
+    x1 = std::max(x1, int64_t(rect.offset.x) + int64_t(rect.extent.width));
+    y1 = std::max(y1, int64_t(rect.offset.y) + int64_t(rect.extent.height));
+  };
+  bool pass_ended = false;
+  while (!pass_ended && stream_remaining >= kCommandHeaderSizeElements) {
+    const CommandHeader& header =
+        *reinterpret_cast<const CommandHeader*>(stream);
+    const size_t command_size_elements =
+        kCommandHeaderSizeElements + header.arguments_size_elements;
+    if (command_size_elements > stream_remaining) {
+      return full_area;
+    }
+    const uintmax_t* arguments = stream + kCommandHeaderSizeElements;
+    switch (header.command) {
+      case Command::kVkSetScissor: {
+        auto& args = *reinterpret_cast<const ArgsVkSetScissor*>(arguments);
+        scissor_known = args.first_scissor == 0 && args.scissor_count;
+        if (scissor_known) {
+          current_scissor = *reinterpret_cast<const VkRect2D*>(
+              reinterpret_cast<const uint8_t*>(arguments) +
+              xe::align(sizeof(ArgsVkSetScissor), alignof(VkRect2D)));
+        }
+      } break;
+      case Command::kVkDraw:
+      case Command::kVkDrawIndexed:
+        if (!scissor_known) {
+          return full_area;
+        }
+        add_rect(current_scissor);
+        break;
+      case Command::kVkClearAttachments: {
+        auto& args =
+            *reinterpret_cast<const ArgsVkClearAttachments*>(arguments);
+        size_t offset_bytes = xe::align(sizeof(ArgsVkClearAttachments),
+                                        alignof(VkClearAttachment));
+        offset_bytes = xe::align(
+            offset_bytes + sizeof(VkClearAttachment) * args.attachment_count,
+            alignof(VkClearRect));
+        const VkClearRect* rects = reinterpret_cast<const VkClearRect*>(
+            reinterpret_cast<const uint8_t*>(arguments) + offset_bytes);
+        for (uint32_t i = 0; i < args.rect_count; ++i) {
+          add_rect(rects[i].rect);
+        }
+      } break;
+      case Command::kVkEndRenderPass:
+        pass_ended = true;
+        break;
+      case Command::kVkBeginRenderPass:
+        // Passes are never nested - not the stream this expects.
+        return full_area;
+      default:
+        break;
+    }
+    stream += command_size_elements;
+    stream_remaining -= command_size_elements;
+  }
+  if (!pass_ended) {
+    return full_area;
+  }
+  const int64_t full_x0 = full_area.offset.x;
+  const int64_t full_y0 = full_area.offset.y;
+  const int64_t full_x1 = full_x0 + int64_t(full_area.extent.width);
+  const int64_t full_y1 = full_y0 + int64_t(full_area.extent.height);
+  x0 = std::max(x0, full_x0);
+  y0 = std::max(y0, full_y0);
+  x1 = std::min(x1, full_x1);
+  y1 = std::min(y1, full_y1);
+  VkRect2D area = full_area;
+  if (x1 <= x0 || y1 <= y0) {
+    // Nothing lands inside the framebuffer: the smallest area Vulkan allows.
+    area.extent.width = std::min(area.extent.width, uint32_t(1));
+    area.extent.height = std::min(area.extent.height, uint32_t(1));
+    return area;
+  }
+  area.offset.x = int32_t(x0);
+  area.offset.y = int32_t(y0);
+  area.extent.width = uint32_t(x1 - x0);
+  area.extent.height = uint32_t(y1 - y0);
+  return area;
 }
 
 void* DeferredCommandBuffer::WriteCommand(Command command,

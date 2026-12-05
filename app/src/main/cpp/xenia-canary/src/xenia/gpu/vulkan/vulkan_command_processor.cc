@@ -1497,6 +1497,7 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr,
 
   auto aspect = graphics_system_->GetScaledAspectRatio();
 
+  xe::perf_counters::ScopedTimer refresh_timer(xe::perf_counters::kRefreshNs);
   presenter->RefreshGuestOutput(
       frontbuffer_width_scaled, frontbuffer_height_scaled, aspect.first,
       aspect.second,
@@ -4394,6 +4395,13 @@ bool VulkanCommandProcessor::BeginSubmission(bool is_guest_command) {
   }
 
   if (is_opening_frame) {
+    // How far the host GPU is behind when a new frame starts.
+    const uint64_t submitted_submission = GetCurrentSubmission() - 1;
+    xe::perf_counters::Add(xe::perf_counters::kPendingSubmissions,
+                           submitted_submission > completed_submission
+                               ? submitted_submission - completed_submission
+                               : 0);
+    xe::perf_counters::Add(xe::perf_counters::kFramesOpened);
     // Update the completed frame index, also obtaining the actual completed
     // frame number (since the CPU may be actually less than 3 frames behind)
     // before reclaiming resources tracked with the frame number.

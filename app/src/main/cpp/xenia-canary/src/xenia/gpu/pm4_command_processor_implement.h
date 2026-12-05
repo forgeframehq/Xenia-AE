@@ -739,6 +739,7 @@ bool COMMAND_PROCESSOR::ExecutePacketType3_WAIT_REG_MEM(
                 : register_file_->values[poll_reg_addr];
 
   bool matched = false;
+  uint64_t wait_start_ns = 0;
 
   do {
     uint32_t value = value_ref;
@@ -756,6 +757,9 @@ bool COMMAND_PROCESSOR::ExecutePacketType3_WAIT_REG_MEM(
     matched = MatchValueAndRef(value & mask, ref, wait_info);
 
     if (!matched) {
+      if (!wait_start_ns) {
+        wait_start_ns = xe::perf_counters::NowNs();
+      }
       // Wait.
       if (wait >= 0x100) {
         PrepareForWait();
@@ -775,6 +779,11 @@ bool COMMAND_PROCESSOR::ExecutePacketType3_WAIT_REG_MEM(
       }
     }
   } while (!matched);
+
+  if (wait_start_ns) {
+    xe::perf_counters::Add(xe::perf_counters::kWaitRegMemNs,
+                           xe::perf_counters::NowNs() - wait_start_ns);
+  }
 
   return true;
 }

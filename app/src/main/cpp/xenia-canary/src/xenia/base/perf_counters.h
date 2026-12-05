@@ -37,6 +37,11 @@ enum Counter : uint32_t {
   kCommandStallNs,      // Command thread idle, waiting for the guest.
   kReplayNs,            // Command thread replaying a frame into the driver.
   kSubmitNs,            // Command thread inside the driver's queue submit.
+  kRefreshNs,           // Command thread handing a frame to the presenter
+                        // (includes the replay and submit of that frame).
+  kWaitRegMemNs,        // Command thread in a guest WAIT_REG_MEM (vsync).
+  kPendingSubmissions,  // Submissions still on the GPU, summed per frame.
+  kFramesOpened,        // Frames opened (divisor for the line above).
   kCount
 };
 
@@ -55,6 +60,20 @@ inline uint64_t NowNs() {
                       std::chrono::steady_clock::now().time_since_epoch())
                       .count());
 }
+
+// Adds the lifetime of the object to a nanosecond counter.
+class ScopedTimer {
+ public:
+  explicit ScopedTimer(Counter counter)
+      : counter_(counter), start_ns_(NowNs()) {}
+  ~ScopedTimer() { Add(counter_, NowNs() - start_ns_); }
+  ScopedTimer(const ScopedTimer&) = delete;
+  ScopedTimer& operator=(const ScopedTimer&) = delete;
+
+ private:
+  Counter counter_;
+  uint64_t start_ns_;
+};
 
 // One line describing the host GPU and driver actually in use. Written once
 // while the Vulkan device is created, long before anything reads it.

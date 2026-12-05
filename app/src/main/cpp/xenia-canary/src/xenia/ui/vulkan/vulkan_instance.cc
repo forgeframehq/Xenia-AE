@@ -9,6 +9,7 @@
 
 #include "xenia/ui/vulkan/vulkan_instance.h"
 
+#include <cstdlib>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -37,6 +38,12 @@ DEFINE_string(vulkan_lib_path, "", "Custom Driver Library Path", "Vulkan");
 DEFINE_bool(
         adrenotools_force_max_clocks, false,
         "Custom Driver Force Max Clocks",
+        "Vulkan");
+DEFINE_string(
+        turnip_debug, "",
+        "Options passed to the Turnip custom driver as TU_DEBUG, comma "
+        "separated. For example sysmem (render straight to memory) or gmem "
+        "(always tile). Empty leaves the choice to the driver.",
         "Vulkan");
 #endif
 
@@ -102,6 +109,12 @@ std::unique_ptr<VulkanInstance> VulkanInstance::Create(
 
         std::string custom_lib_dir=custom_lib_path.substr(0,custom_lib_path.find_last_of('/')+1);
         std::string custom_lib_name=custom_lib_path.substr(custom_lib_path.find_last_of('/')+1);
+
+        // Mesa reads this when the driver creates its instance.
+        if(!cvars::turnip_debug.empty()){
+            setenv("TU_DEBUG",cvars::turnip_debug.c_str(),1);
+            XELOGI("TU_DEBUG={}",cvars::turnip_debug);
+        }
 
         vulkan_instance->loader_= adrenotools_open_libvulkan(RTLD_NOW,ADRENOTOOLS_DRIVER_CUSTOM,nullptr
                 ,hook_dir.c_str()

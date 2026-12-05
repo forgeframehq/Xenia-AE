@@ -10,6 +10,7 @@
 #include "xenia/base/logging.h"
 #include "xenia/vfs/devices/stfs_xbox.h"
 #include "xenia/base/mapped_memory.h"
+#include "xenia/base/mutex.h"
 #include "xenia/base/perf_counters.h"
 
 #include "xenia/kernel/util/xex2_info.h"      // xex2_header, xex2_opt_execution_info, XEX_HEADER_EXECUTION_INFO
@@ -1289,14 +1290,18 @@ static jint j_set_cpu_affinity(JNIEnv* env, jobject self, jlong mask) {
 }
 
 //public native long[] perf_counters();
+// The engine counters, followed by one extra element: the address of the
+// global lock, so the report can recognise waits on it (its futex word is the
+// first member of the mutex object).
 static jlongArray j_perf_counters(JNIEnv* env, jobject self) {
     const jsize count = jsize(xe::perf_counters::kCount);
-    jlong values[xe::perf_counters::kCount];
+    jlong values[xe::perf_counters::kCount + 1];
     for (jsize i = 0; i < count; i++) {
         values[i] = jlong(xe::perf_counters::Get(xe::perf_counters::Counter(i)));
     }
-    jlongArray out = env->NewLongArray(count);
-    if (out) env->SetLongArrayRegion(out, 0, count, values);
+    values[count] = jlong(reinterpret_cast<uintptr_t>(&xe::global_critical_region::mutex()));
+    jlongArray out = env->NewLongArray(count + 1);
+    if (out) env->SetLongArrayRegion(out, 0, count + 1, values);
     return out;
 }
 

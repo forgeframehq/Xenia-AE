@@ -195,6 +195,7 @@ final class PerfMonitor {
         if (sampler == null) sampler = new PerfSampler();
         PerfSampler.Snapshot previous = null;
         List<PerfSampler.Snapshot> shots = null;
+        PerfSampler.BlockProfile blocked = null;
         final String version = appVersion();
         while (true) {
             synchronized (lock) {
@@ -207,6 +208,7 @@ final class PerfMonitor {
                 // The side menu has only just closed: let the game get going again.
                 pause(SETTLE_MS);
                 shots = new ArrayList<>();
+                blocked = new PerfSampler.BlockProfile();
                 previous = null;
             }
             PerfSampler.Snapshot now = sampler.take(readCounters());
@@ -221,11 +223,31 @@ final class PerfMonitor {
             }
             previous = now;
             if (shots != null && shots.size() > REPORT_SECONDS) {
-                finishReport(shots);
+                finishReport(shots, blocked);
                 shots = null;
+                blocked = null;
                 reportWanted = false;
             }
-            pause(1000);
+            if (shots != null && blocked != null) {
+                // While recording, also sample what the graphics thread sleeps in.
+                if (now.counters != null && now.counters.length > PerfSampler.X_GLOBAL_LOCK_ADDRESS) {
+                    blocked.globalLockAddress = now.counters[PerfSampler.X_GLOBAL_LOCK_ADDRESS];
+                }
+                int tid = 0;
+                for (PerfSampler.ThreadStat t : now.threads.values()) {
+                    if (PerfSampler.isCommandThread(t.name)) {
+                        tid = t.tid;
+                        break;
+                    }
+                }
+                final long until = System.nanoTime() + 1_000_000_000L;
+                while (System.nanoTime() < until && !stopped) {
+                    if (tid > 0) sampler.sampleBlocked(tid, blocked);
+                    pause(10);
+                }
+            } else {
+                pause(1000);
+            }
         }
         if (!stopped) {
             activity.runOnUiThread(new Runnable() {
@@ -286,14 +308,14 @@ final class PerfMonitor {
     // Report
     // ------------------------------------------------------------------
 
-    private void finishReport(List<PerfSampler.Snapshot> shots) {
+    private void finishReport(List<PerfSampler.Snapshot> shots, PerfSampler.BlockProfile blocked) {
         String text;
         String headline;
         try {
             PerfSampler.Summary total = PerfSampler.aggregate(shots);
             headline = total == null ? "Not enough samples."
                     : PerfSampler.num(total.fps, "%.1f fps") + "\n" + PerfSampler.verdict(total);
-            text = buildReport(shots);
+            text = buildReport(shots, blocked);
         } catch (Throwable t) {
             headline = "The report could not be built.";
             text = "Report failed: " + t + "\n";
@@ -404,7 +426,7 @@ final class PerfMonitor {
         }
     }
 
-    private String buildReport(List<PerfSampler.Snapshot> shots) {
+    private String buildReport(List<PerfSampler.Snapshot> shots, PerfSampler.BlockProfile blocked) {
         StringBuilder sb = new StringBuilder(64 * 1024);
         sb.append("XForge 360 performance report\n");
         sb.append("Generated: ")
@@ -429,12 +451,19 @@ final class PerfMonitor {
         sb.append("Game: ").append(gameTitle != null ? gameTitle : "?")
                 .append(" [").append(titleId != null ? titleId : "?").append("]\n");
         sb.append("GPU in use: ").append(gpuInfo()).append('\n');
+        String driver = configValue(configPath, "vulkan_lib_path");
+        sb.append("Driver setting: ").append(driver == null || driver.equals("\"\"")
+                || driver.equals("\"default\"") ? "built-in (no custom driver)" : driver).append('\n');
+        appendShaderCache(sb);
         sb.append("Big cores only: ").append(isBigCoresOn() ? "on" : "off").append('\n');
         appendPower(sb);
         appendMemory(sb);
         sb.append('\n');
 
         sb.append(sampler.reportText(shots));
+        if (blocked != null) {
+            sb.append(PerfSampler.describeBlocked(PerfSampler.COMMAND_THREAD, blocked));
+        }
 
         appendThermalZones(sb);
         appendConfig(sb, configPath);
@@ -518,6 +547,56 @@ final class PerfMonitor {
         if (line.length() > 0) sb.append(line).append('\n');
         if (found == 0) sb.append("(not readable on this device)\n");
         sb.append('\n');
+    }
+
+    /** The raw text after "key =" in the settings file, or null. */
+    private static String configValue(String path, String key) {
+        if (path == null) return null;
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(
+                new FileInputStream(path), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                int eq = line.indexOf('=');
+                if (eq < 0 || !line.substring(0, eq).trim().equals(key)) continue;
+                String value = line.substring(eq + 1);
+                int comment = value.indexOf("\t#");
+                if (comment >= 0) value = value.substring(0, comment);
+                return value.trim();
+            }
+        } catch (IOException ignored) {
+        }
+        return null;
+    }
+
+    private static void appendShaderCache(StringBuilder sb) {
+        try {
+            long[] totals = new long[2];   // bytes, files
+            StringBuilder names = new StringBuilder();
+            walkCache(new File(Application.get_app_data_dir(), "cache"), totals, names, 0);
+            sb.append(String.format(Locale.US, "Shader cache on disk: %d files, %.1f MB",
+                    totals[1], totals[0] / 1048576.0));
+            if (names.length() > 0) sb.append(" (").append(names).append(')');
+            sb.append('\n');
+        } catch (Throwable t) {
+            sb.append("Shader cache on disk: unknown\n");
+        }
+    }
+
+    private static void walkCache(File dir, long[] totals, StringBuilder names, int depth) {
+        File[] files = dir.listFiles();
+        if (files == null || depth > 6) return;
+        for (File f : files) {
+            if (f.isDirectory()) {
+                walkCache(f, totals, names, depth + 1);
+                continue;
+            }
+            totals[0] += f.length();
+            totals[1]++;
+            if (totals[1] <= 12) {
+                if (names.length() > 0) names.append(", ");
+                names.append(f.getName()).append(' ').append(f.length() / 1024).append('K');
+            }
+        }
     }
 
     private static void appendConfig(StringBuilder sb, String path) {

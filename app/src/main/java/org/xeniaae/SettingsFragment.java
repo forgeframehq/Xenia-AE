@@ -321,6 +321,8 @@ public class SettingsFragment extends Fragment {
                 error = "Couldn't reach the driver list: " + e.getMessage();
             }
             final String final_error = error;
+            final String gpu_model = readFirstLine("/sys/class/kgsl/kgsl-3d0/gpu_model");
+            final int recommended = final_error != null ? -1 : pickRecommendedTurnip(labels, gpu_model);
             act.runOnUiThread(() -> {
                 if (!isAdded()) return;
                 if (final_error != null) {
@@ -328,14 +330,65 @@ public class SettingsFragment extends Fragment {
                             android.widget.Toast.LENGTH_LONG).show();
                     return;
                 }
-                new AlertDialog.Builder(act)
+                final Runnable show_all = () -> new AlertDialog.Builder(act)
                         .setTitle("Turnip drivers (newest first)")
                         .setItems(labels.toArray(new String[0]), (d, which) ->
                                 fetchAndInstallDriver(root, urls.get(which), names.get(which)))
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();
+                if (recommended < 0) {
+                    show_all.run();
+                    return;
+                }
+                new AlertDialog.Builder(act)
+                        .setTitle("Turnip graphics driver")
+                        .setMessage("Turnip is an open-source driver for Snapdragon graphics chips. "
+                                + "In this emulator it is usually much faster than the built-in one.\n\n"
+                                + "Recommended for this device"
+                                + (gpu_model != null ? " (" + gpu_model + ")" : "") + ":\n"
+                                + labels.get(recommended).replace("\n", " \u2014 ")
+                                + "\n\nIf a game shows a black screen with it, come back here and pick Default.")
+                        .setPositiveButton("Install", (d, w) -> fetchAndInstallDriver(root,
+                                urls.get(recommended), names.get(recommended)))
+                        .setNeutralButton("All versions", (d, w) -> show_all.run())
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
             });
         }).start();
+    }
+
+    private static String readFirstLine(String path) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path))) {
+            final String line = r.readLine();
+            return line == null || line.trim().isEmpty() ? null : line.trim();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Picks one package from "release name\nfile name" labels (newest first):
+     * a stable build where there is one, never the experimental "sync"
+     * variants, and builds for Adreno 8xx only on an Adreno 8xx.
+     * Returns -1 when nothing fits, so the caller can show the whole list.
+     */
+    static int pickRecommendedTurnip(java.util.List<String> labels, String gpuModel) {
+        final boolean gen8 = gpuModel != null
+                && gpuModel.toLowerCase(java.util.Locale.US).matches(".*adreno\\D{0,8}8\\d\\d.*");
+        int first_ok = -1;
+        for (int i = 0; i < labels.size(); i++) {
+            final String label = labels.get(i).toLowerCase(java.util.Locale.US);
+            if (label.contains("sync")) continue;
+            final boolean for_gen8 = label.contains("a8xx") || label.contains("gen8");
+            if (for_gen8 != gen8 && for_gen8) continue;
+            if (gen8) {
+                // The newest build is the one aimed at these chips.
+                return i;
+            }
+            if (label.contains("stable")) return i;
+            if (first_ok < 0) first_ok = i;
+        }
+        return first_ok;
     }
 
     private void fetchAndInstallDriver(View root, String url, String name) {
