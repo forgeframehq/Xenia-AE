@@ -52,25 +52,11 @@ jobs:
             "$NINJA" -C "$(dirname "$f")" -k 0 2>&1 | tee -a ninja.log || true
           done
 
-      - name: Publish build log to ci-logs branch
-        if: always()
-        continue-on-error: true
-        run: |
-          mkdir -p /tmp/logs
-          NAME="${GITHUB_REF_NAME//\//_}"
-          echo "outcome=${{ steps.gradle.outcome }} sha=$GITHUB_SHA run=$GITHUB_RUN_ID date=$(date -u +%FT%TZ)" > /tmp/logs/$NAME.status
-          tail -c 1500000 build.log > /tmp/logs/$NAME.build.log 2>/dev/null || true
-          if [ -f ninja.log ]; then grep -vE '^\[[0-9]+/[0-9]+\] (Building|Linking)' ninja.log | tail -c 3000000 > /tmp/logs/$NAME.ninja.log; fi
-          cd /tmp && rm -rf logrepo && mkdir logrepo && cd logrepo && git init -q
-          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q --depth 1 origin ci-logs && git checkout -q -b ci-logs FETCH_HEAD || git checkout -q --orphan ci-logs
-          cp /tmp/logs/* .
-          git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "logs: $NAME $GITHUB_SHA (${{ steps.gradle.outcome }})"
-          git push -q origin ci-logs
-
+      # The release goes first so the status line below can say whether it worked.
       - name: Publish APK as a release
+        id: release
         if: steps.gradle.outcome == 'success'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -80,10 +66,42 @@ jobs:
           if [ "$NAME" = "main" ]; then APK="XeniaAE-baseline-${GITHUB_SHA::7}.apk"; fi
           if [ "$NAME" = "xenia-claude-edge" ]; then APK="XForge360-${GITHUB_SHA::7}.apk"; fi
           cp app/build/outputs/apk/release/app-release.apk "$APK"
-          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --prerelease \
-            --title "XForge 360 test build ($NAME, ${GITHUB_SHA::7})" \
-            --notes "Automated debug build of branch $NAME at $GITHUB_SHA."
+          {
+            ok=0
+            for attempt in 1 2 3; do
+              echo "--- attempt $attempt"
+              gh release delete "$TAG" --yes --cleanup-tag || echo "delete failed, or there was nothing to delete"
+              sleep 5
+              if gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --prerelease \
+                  --title "XForge 360 test build ($NAME, ${GITHUB_SHA::7})" \
+                  --notes "Automated build of branch $NAME at $GITHUB_SHA."; then
+                ok=1; break
+              fi
+              echo "create failed; adding the file to the existing release instead"
+              if gh release upload "$TAG" "$APK" --clobber; then ok=1; break; fi
+              sleep 20
+            done
+            echo "published=$ok"
+          } 2>&1 | tee release.log
+          grep -q '^published=1' release.log
+
+      - name: Publish build log to ci-logs branch
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/logs
+          NAME="${GITHUB_REF_NAME//\//_}"
+          echo "outcome=${{ steps.gradle.outcome }} release=${{ steps.release.outcome }} sha=$GITHUB_SHA run=$GITHUB_RUN_ID date=$(date -u +%FT%TZ)" > /tmp/logs/$NAME.status
+          tail -c 1500000 build.log > /tmp/logs/$NAME.build.log 2>/dev/null || true
+          if [ -f release.log ]; then cp release.log /tmp/logs/$NAME.release.log; fi
+          if [ -f ninja.log ]; then grep -vE '^\[[0-9]+/[0-9]+\] (Building|Linking)' ninja.log | tail -c 3000000 > /tmp/logs/$NAME.ninja.log; fi
+          cd /tmp && rm -rf logrepo && mkdir logrepo && cd logrepo && git init -q
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin ci-logs && git checkout -q -b ci-logs FETCH_HEAD || git checkout -q --orphan ci-logs
+          cp /tmp/logs/* .
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "logs: $NAME $GITHUB_SHA (${{ steps.gradle.outcome }})"
+          git push -q origin ci-logs
 
       - name: Fail the job if the build failed
         if: steps.gradle.outcome == 'failure'
