@@ -775,6 +775,9 @@ X_STATUS Emulator::LaunchDefaultModule(const std::filesystem::path& path) {
             return X_STATUS_NO_SUCH_FILE;
         }
 
+        // Matches the host-path MountPath, so TerminateTitle can unmount it.
+        title_mount_path_ = std::string(mount_path);
+
         file_system_->UnregisterSymbolicLink(kDefaultPartitionSymbolicLink);
         file_system_->UnregisterSymbolicLink(kDefaultGameSymbolicLink);
         file_system_->UnregisterSymbolicLink("plugins:");
