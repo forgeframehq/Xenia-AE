@@ -15,12 +15,19 @@
 #include <string>
 #include <map>
 
+#include "xenia/base/math.h"
+#include "xenia/kernel/xam/xcontent/xcontent.h"
 #include "xenia/vfs/devices/stfs_xbox.h"
 #include "xenia/vfs/device.h"
 #include "document_file.h"
 
 namespace xe {
     namespace vfs {
+
+        // Upstream moved the XContent package types from vfs to kernel::xam.
+        using kernel::xam::XContentContainerHeader;
+        using kernel::xam::XContentPackageType;
+        using kernel::xam::XContentVolumeType;
 
         class SAF_StfsEntry;
 

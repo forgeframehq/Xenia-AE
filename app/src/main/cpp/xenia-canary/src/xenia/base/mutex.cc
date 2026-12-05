@@ -100,7 +100,8 @@ inline int futex_wake(std::atomic<uint32_t>* addr, int count) {
 
 // Only compared for equality, to detect the owner re-entering.
 inline uint64_t xe_current_thread_id() {
-  return static_cast<uint64_t>(reinterpret_cast<uintptr_t>(pthread_self()));
+  // C-style cast: pthread_t is a pointer on glibc and an integer on bionic.
+  return static_cast<uint64_t>((uintptr_t)pthread_self());
 }
 
 }  // namespace

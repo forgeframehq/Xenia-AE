@@ -93,6 +93,8 @@ class GraphicsSystem {
   void DispatchInterruptCallback(uint32_t source, uint32_t cpu);
   // Stops the GPU from calling into title code before it is unloaded.
   void DetachTitle();
+  // Presents a black screen until the next title swaps.
+  void ClearGuestOutput();
 
   virtual void ClearCaches();
 

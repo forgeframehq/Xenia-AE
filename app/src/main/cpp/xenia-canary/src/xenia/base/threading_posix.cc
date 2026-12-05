@@ -1203,7 +1203,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
   uint64_t affinity_mask() const {
     WaitStarted();
     cpu_set_t cpu_set;
-#if XE_PLATFORM_ANDROID
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
     if (sched_getaffinity(pthread_gettid_np(thread_), sizeof(cpu_set_t),
                           &cpu_set) != 0) {
       assert_always();
@@ -1234,7 +1234,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
         CPU_SET(i, &cpu_set);
       }
     }
-#if XE_PLATFORM_ANDROID
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_AX360E
     if (sched_setaffinity(pthread_gettid_np(thread_), sizeof(cpu_set_t),
                           &cpu_set) != 0) {
       assert_always();

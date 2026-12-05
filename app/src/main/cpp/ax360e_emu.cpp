@@ -597,7 +597,7 @@ void EmulatorApp::emu_thr_main() {
     if (xam) {
         xam->LoadLoaderData();
 
-        if (xam->loader_data().launch_data_present) {
+        if (!xam->loader_data().host_path.empty()) {
             const std::filesystem::path host_path = xam->loader_data().host_path;
             app_context().CallInUIThread([this, host_path]() {
                 return emu_window->RunTitle(host_path);

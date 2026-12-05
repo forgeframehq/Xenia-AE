@@ -25,6 +25,11 @@
 
 extern char** environ;
 
+#if defined(__ANDROID__)
+// bionic has no secure_getenv.
+#define secure_getenv getenv
+#endif
+
 namespace xe {
 
 namespace {

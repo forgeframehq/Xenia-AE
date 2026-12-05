@@ -33,7 +33,7 @@ namespace xe {
                                           uint32_t frequency, uint32_t channels,
                                           bool need_format_conversion) override;
 
-                void DestroyDriver(AudioDriver *driver) override;
+                void DestroyDriver(AudioDriver *driver);
             };
         }
     }

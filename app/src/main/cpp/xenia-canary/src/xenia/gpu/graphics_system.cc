@@ -347,6 +347,11 @@ void GraphicsSystem::DetachTitle() {
   SetInterruptCallback(0, 0);
 }
 
+void GraphicsSystem::ClearGuestOutput() {
+  // Xenia AE: not needed on Android, where the game surface goes away with
+  // the title; kept so the updated core links against the older GPU code.
+}
+
 void GraphicsSystem::DispatchInterruptCallback(uint32_t source, uint32_t cpu) {
   kernel_state()->EmulateCPInterruptDPC(interrupt_callback_,
                                         interrupt_callback_data_, source, cpu);
