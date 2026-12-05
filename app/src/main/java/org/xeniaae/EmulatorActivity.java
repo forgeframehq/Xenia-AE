@@ -381,23 +381,74 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         owner_menu=true;
         sync_pause();
 
-        AlertDialog.Builder ab=new AlertDialog.Builder(this);
-        ab.setItems(new CharSequence[]{getString(R.string.save_state),getString(R.string.load_state),getString(R.string.quit)}, new DialogInterface.OnClickListener(){
-            @Override
-            public void onClick(DialogInterface p1, int which)
-            {
-                if(which==0||which==1){
-                    show_slot_picker(which==0);
+        // Side panel (drawer style) instead of a centred list. It is still the
+        // same managed dialog, so the pause-owner bookkeeping is unchanged.
+        final android.content.Context tc=new android.view.ContextThemeWrapper(this,android.R.style.Theme_Material);
+        final float dp=getResources().getDisplayMetrics().density;
+        final int pad=(int)(20*dp);
+
+        android.widget.LinearLayout panel=new android.widget.LinearLayout(tc);
+        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        panel.setPadding(pad,pad,pad,pad);
+
+        String game_title=getIntent().getStringExtra(EXTRA_GAME_TITLE);
+        TextView title_view=new TextView(tc);
+        title_view.setText(game_title!=null&&!game_title.isEmpty()?game_title:getString(R.string.app_name));
+        title_view.setTextColor(0xFFFFFFFF);
+        title_view.setTextSize(22);
+        title_view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title_view.setAllCaps(true);
+        panel.addView(title_view);
+
+        TextView sub_view=new TextView(tc);
+        sub_view.setText("System: "+getString(R.string.app_name)+" | "+android.os.Build.MODEL);
+        sub_view.setTextColor(0xCCFFFFFF);
+        sub_view.setTextSize(12);
+        sub_view.setPadding(0,(int)(4*dp),0,(int)(12*dp));
+        panel.addView(sub_view);
+
+        final View vc=findViewById(R.id.virtual_control);
+        final boolean vc_shown=vc!=null&&vc.getVisibility()==View.VISIBLE;
+
+        final String[] labels={
+                "\u25B6   Resume",
+                "\u2B07   "+getString(R.string.save_state),
+                "\u2B06   "+getString(R.string.load_state),
+                "\uD83C\uDFAE   "+(vc_shown?"Hide touch controls":"Show touch controls"),
+                "\u2699   Per-game settings",
+                "\u2328   Controls",
+                "\u2716   "+getString(R.string.quit)};
+
+        android.util.TypedValue tv=new android.util.TypedValue();
+        tc.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,tv,true);
+
+        View first_row=null;
+        for(int i=0;i<labels.length;i++){
+            final int which=i;
+            TextView row=new TextView(tc);
+            row.setText(labels[i]);
+            row.setTextColor(which==6?0xFFFF8A80:0xFFFFFFFF);
+            row.setTextSize(17);
+            row.setPadding((int)(8*dp),(int)(13*dp),(int)(8*dp),(int)(13*dp));
+            row.setBackgroundResource(tv.resourceId);
+            row.setFocusable(true);
+            row.setClickable(true);
+            row.setOnClickListener(new View.OnClickListener(){
+                @Override
+                public void onClick(View v){
+                    on_side_menu_item(which);
                 }
-                else if(which==2){
-                    quitting=true;
-                    finish();
-                }
-                else{
-                    close_menu();
-                }
-            }
-        });
+            });
+            panel.addView(row,new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+            if(first_row==null) first_row=row;
+        }
+
+        android.widget.ScrollView scroll=new android.widget.ScrollView(tc);
+        scroll.addView(panel);
+
+        AlertDialog.Builder ab=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_NoActionBar);
+        ab.setView(scroll);
         AlertDialog d=ab.create();
         d.setOnDismissListener(new DialogInterface.OnDismissListener(){
             @Override
@@ -408,6 +459,78 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         });
         menu_dialog=d;
         d.show();
+
+        android.view.Window w=d.getWindow();
+        if(w!=null){
+            android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0xF24A1535);
+            bg.setCornerRadii(new float[]{0,0,18*dp,18*dp,18*dp,18*dp,0,0});
+            w.setBackgroundDrawable(bg);
+            int screen_w=getResources().getDisplayMetrics().widthPixels;
+            int width=Math.max((int)(300*dp),(int)(screen_w*0.36f));
+            w.setLayout(Math.min(width,screen_w),ViewGroup.LayoutParams.MATCH_PARENT);
+            w.setGravity(android.view.Gravity.START|android.view.Gravity.TOP);
+            w.setDimAmount(0.35f);
+        }
+        if(first_row!=null) first_row.requestFocus();
+    }
+
+    void on_side_menu_item(int which){
+        if(which==0){
+            close_menu();
+        }
+        else if(which==1||which==2){
+            // Same order as the old list dialog: the picker takes over the
+            // pause first, then the menu goes away.
+            show_slot_picker(which==1);
+            close_menu();
+        }
+        else if(which==3){
+            View vc=findViewById(R.id.virtual_control);
+            if(vc!=null)
+                vc.setVisibility(vc.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
+            close_menu();
+        }
+        else if(which==4){
+            open_game_settings();
+        }
+        else if(which==5){
+            // The menu stays up behind it, so the game is still paused on return.
+            startActivity(new android.content.Intent(this,KeyMapActivity.class));
+        }
+        else if(which==6){
+            quitting=true;
+            finish();
+        }
+    }
+
+    // Opens this game's own config (a copy of the global one, made on first
+    // use). The engine reads it at boot, so changes apply on the next launch.
+    void open_game_settings(){
+        String title_id=getIntent().getStringExtra(EXTRA_GAME_TITLE_ID);
+        if(title_id==null&&game_uri!=null){
+            try{
+                title_id=GameScanner.peekTitleId(this,android.net.Uri.parse(game_uri));
+            }catch(Throwable t){
+                title_id=null;
+            }
+        }
+        if(title_id==null){
+            android.widget.Toast.makeText(this,"Couldn't identify this game yet.",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.io.File cfg=Application.get_custom_config(title_id);
+        if(!cfg.exists()){
+            cfg.getParentFile().mkdirs();
+            Utils.copy_file(Application.get_global_config_file(),cfg);
+        }
+        android.content.Intent intent=new android.content.Intent(this,EmulatorSettings.class);
+        intent.putExtra(EmulatorSettings.EXTRA_CONFIG_PATH,cfg.getAbsolutePath());
+        intent.putExtra(EmulatorSettings.EXTRA_GAME_TITLE,getIntent().getStringExtra(EXTRA_GAME_TITLE));
+        android.widget.Toast.makeText(this,"Changes apply the next time you launch this game.",
+                android.widget.Toast.LENGTH_LONG).show();
+        startActivity(intent);
     }
 
     String slot_desc(java.io.File f){
