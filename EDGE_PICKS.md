@@ -7,7 +7,6 @@ without conflict are included.
 - 1b0e9d00e  [GPU] Drop cached primitive conversions a guest write overlaps
 - 113837b0a  [GPU] Fix unsigned packed vertex fetch in shader interpreter
 - 40cee11ab  [GPU] Avoid duplicate texture loads
-- b83593c24  [GPU] Fix GPU trace replay in the trace dumps and trace viewers
 - fbd0edfca  [GPU] Add an option to build GPU trace capture into release builds
 - e735514da  [GPU] Add trace_gpu_frames to capture frame traces without input
 - b709f6655  [GPU] Make texture point snap optional
