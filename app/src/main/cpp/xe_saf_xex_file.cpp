@@ -8,21 +8,44 @@
  */
 #include "xe_saf_xex_file.h"
 #include "xe_saf_xex_entry.h"
+#include <cerrno>
+#include <limits>
+#include <unistd.h>
 
 namespace xe {
     namespace vfs {
 
         static bool _Read(int handle,size_t file_offset, void* buffer, size_t buffer_length,
                          size_t* out_bytes_read){
-            ssize_t out = pread(handle, buffer, buffer_length, file_offset);
-            *out_bytes_read = out;
-            return out >= 0 ? true : false;
+            *out_bytes_read = 0;
+            if (file_offset > static_cast<size_t>(std::numeric_limits<off_t>::max())) {
+                return false;
+            }
+            ssize_t out;
+            do {
+                out = pread(handle, buffer, buffer_length, static_cast<off_t>(file_offset));
+            } while (out < 0 && errno == EINTR);
+            if (out < 0) {
+                return false;
+            }
+            *out_bytes_read = static_cast<size_t>(out);
+            return true;
         }
         static bool _Write(int handle,size_t file_offset, const void* buffer, size_t buffer_length,
                           size_t* out_bytes_written) {
-            ssize_t out = pwrite(handle, buffer, buffer_length, file_offset);
-            *out_bytes_written = out;
-            return out >= 0 ? true : false;
+            *out_bytes_written = 0;
+            if (file_offset > static_cast<size_t>(std::numeric_limits<off_t>::max())) {
+                return false;
+            }
+            ssize_t out;
+            do {
+                out = pwrite(handle, buffer, buffer_length, static_cast<off_t>(file_offset));
+            } while (out < 0 && errno == EINTR);
+            if (out < 0) {
+                return false;
+            }
+            *out_bytes_written = static_cast<size_t>(out);
+            return true;
         }
 
         static bool _SetLength(int handle,size_t length) {
@@ -40,6 +63,7 @@ namespace xe {
 
         X_STATUS SAF_XexFile::ReadSync(std::span<uint8_t> buffer,
                                        size_t byte_offset, size_t* out_bytes_read) {
+            *out_bytes_read = 0;
             if (!(file_access_ &
                   (FileAccess::kGenericRead | FileAccess::kFileReadData))) {
                 return X_STATUS_ACCESS_DENIED;
@@ -48,15 +72,16 @@ namespace xe {
 
 
             if (_Read(file_handle_,byte_offset, buffer.data(), buffer.size(), out_bytes_read)) {
-                return X_STATUS_SUCCESS;
+                return (*out_bytes_read == 0 && !buffer.empty()) ? X_STATUS_END_OF_FILE : X_STATUS_SUCCESS;
             } else {
-                return X_STATUS_END_OF_FILE;
+                return X_STATUS_UNSUCCESSFUL;
             }
         }
 
         X_STATUS SAF_XexFile::WriteSync(std::span<const uint8_t> buffer,
                                         size_t byte_offset,
                                         size_t* out_bytes_written) {
+            *out_bytes_written = 0;
             if (!(file_access_ & (FileAccess::kGenericWrite | FileAccess::kFileWriteData |
                                   FileAccess::kFileAppendData))) {
                 return X_STATUS_ACCESS_DENIED;
@@ -66,7 +91,7 @@ namespace xe {
                                     out_bytes_written)) {
                 return X_STATUS_SUCCESS;
             } else {
-                return X_STATUS_END_OF_FILE;
+                return X_STATUS_UNSUCCESSFUL;
             }
         }
 
