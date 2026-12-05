@@ -44,7 +44,7 @@ Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 [Incubating] Problems report is available at: file:///home/runner/work/Xenia-AE/Xenia-AE/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1m 6s
+BUILD SUCCESSFUL in 1m 13s
 15 actionable tasks: 15 executed
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
@@ -92,21 +92,6 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:    31 |   virtual void Shutdown() = 0;
 C/C++:       |                ^
 C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    30 |                 bool Initialize();
-C/C++:       |                      ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
-C/C++:    30 |   virtual bool Initialize() = 0;
-C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
-C/C++:    35 |                 void Shutdown();
-C/C++:       |                      ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
-C/C++:    31 |   virtual void Shutdown() = 0;
-C/C++:       |                ^
-C/C++: 2 warnings generated.
 C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.cpp:9:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:39:8: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    39 |   bool Initialize();
@@ -118,6 +103,21 @@ C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cp
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:44:8: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    44 |   void Shutdown();
 C/C++:       |        ^
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
+C/C++:    31 |   virtual void Shutdown() = 0;
+C/C++:       |                ^
+C/C++: 2 warnings generated.
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+C/C++:    30 |                 bool Initialize();
+C/C++:       |                      ^
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
+C/C++:    30 |   virtual bool Initialize() = 0;
+C/C++:       |                ^
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
+C/C++:    35 |                 void Shutdown();
+C/C++:       |                      ^
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:31:16: note: overridden virtual function is here
 C/C++:    31 |   virtual void Shutdown() = 0;
 C/C++:       |                ^
@@ -228,9 +228,7 @@ C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wu
 C/C++: [710/726] Building CXX object libadrenotools/CMakeFiles/adrenotools.dir/src/bcenabler.cpp.o
 C/C++: [711/726] Building C object libadrenotools/src/hook/CMakeFiles/file_redirect_hook.dir/file_redirect_hook.c.o
 C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
-C/C++: [712/726] Building C object libadrenotools/src/hook/CMakeFiles/gsl_alloc_hook.dir/gsl_alloc_hook.c.o
-C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
-C/C++: [713/726] Building CXX object libadrenotools/lib/linkernsbypass/CMakeFiles/linkernsbypass.dir/android_linker_ns.cpp.o
+C/C++: [712/726] Building CXX object libadrenotools/lib/linkernsbypass/CMakeFiles/linkernsbypass.dir/android_linker_ns.cpp.o
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:68:5: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
 C/C++:    68 |     };
 C/C++:       |     ^
@@ -241,6 +239,9 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/l
 C/C++:   106 |     snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03u", TargetId++);
 C/C++:       |     ^
 C/C++: 3 warnings generated.
+C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
+C/C++: [715/726] Linking CXX static library libadrenotools/libadrenotools.a
+C/C++: [716/726] Building CXX object libadrenotools/src/hook/CMakeFiles/hook_impl.dir/hook_impl.cpp.o
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/hook/hook_impl.cpp:151:13: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
 C/C++:   151 |             };
 C/C++:       |             ^
@@ -258,9 +259,9 @@ C/C++: 3 warnings generated.
 > Task :app:javaPreCompileRelease UP-TO-DATE
 > Task :app:checkReleaseAarMetadata UP-TO-DATE
 > Task :app:generateReleaseResValues UP-TO-DATE
-> Task :app:stripReleaseDebugSymbols
 > Task :app:mapReleaseSourceSetPaths UP-TO-DATE
 > Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:stripReleaseDebugSymbols
 > Task :app:mergeReleaseResources UP-TO-DATE
 > Task :app:packageReleaseResources UP-TO-DATE
 > Task :app:parseReleaseLocalResources UP-TO-DATE
@@ -286,10 +287,10 @@ C/C++: 3 warnings generated.
 > Task :app:processReleaseJavaRes NO-SOURCE
 > Task :app:compressReleaseAssets
 > Task :app:collectReleaseDependencies
+> Task :app:mergeReleaseJavaResource
 > Task :app:sdkReleaseDependencyData
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
-> Task :app:mergeReleaseJavaResource
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:optimizeReleaseResources
 > Task :app:mergeExtDexRelease
@@ -299,5 +300,5 @@ C/C++: 3 warnings generated.
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
 
-BUILD SUCCESSFUL in 12m 34s
+BUILD SUCCESSFUL in 15m 19s
 44 actionable tasks: 29 executed, 15 up-to-date
