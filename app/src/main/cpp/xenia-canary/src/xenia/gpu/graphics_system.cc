@@ -342,6 +342,11 @@ void GraphicsSystem::SetInterruptCallback(uint32_t callback,
   XELOGGPU("SetInterruptCallback({:08X}, {:08X})", callback, user_data);
 }
 
+void GraphicsSystem::DetachTitle() {
+  // Xenia AE: simplified port of upstream's hook for the older GPU code.
+  SetInterruptCallback(0, 0);
+}
+
 void GraphicsSystem::DispatchInterruptCallback(uint32_t source, uint32_t cpu) {
   kernel_state()->EmulateCPInterruptDPC(interrupt_callback_,
                                         interrupt_callback_data_, source, cpu);

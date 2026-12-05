@@ -37,6 +37,7 @@ class alignas(4096) xe_global_mutex {
   void lock();
   void unlock();
   bool try_lock();
+  bool try_lock_uncontended();
 };
 using global_mutex_type = xe_global_mutex;
 
@@ -91,7 +92,7 @@ using xe_mutex = xe_fast_mutex;
 // Mimics Windows CRITICAL_SECTION behavior: spin before blocking
 class alignas(4096) xe_global_mutex {
   std::atomic<uint32_t> state_{0};  // 0 = unlocked, 1 = locked, 2 = contended
-  std::atomic<pid_t> owner_{0};
+  std::atomic<uint64_t> owner_{0};  // pthread_self() of the owner, 0 = free
   uint32_t recursion_count_{0};
 
   void lock_slow();
@@ -143,7 +144,9 @@ class xe_unlikely_mutex {
 #if XE_ARCH_AMD64 == 1
       _mm_pause();
 #endif
-      if (_tryget()) return;
+      if (_tryget()) {
+        return;
+      }
     }
     // Fall back to yielding
     while (!_tryget()) {
@@ -236,6 +239,11 @@ class global_critical_region {
   static inline global_unique_lock_type TryAcquire() {
     return global_unique_lock_type(mutex(), std::try_to_lock);
   }
+
+  // Like TryAcquire, but also fails while other threads wait for the lock.
+  // Threads must not be terminated while waiting for it, as Windows keeps the
+  // SRW lock wait blocks on the waiting thread's stack.
+  static global_unique_lock_type TryAcquireUncontended();
 };
 
 }  // namespace xe

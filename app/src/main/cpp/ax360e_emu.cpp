@@ -374,7 +374,7 @@ void EmulatorApp::emu_thr_main() {
     // Setup and initialize all subsystems. If we can't do something
     // (unsupported system, memory issues, etc) this will fail early.
     xe::X_STATUS result = emu->Setup(
-            emu_window->window(), emu_window->imgui_drawer(), true,
+            emu_window->window(), emu_window->imgui_drawer(), true, true,
             create_audio_system, create_graphics_system, create_input_drivers);
     if (XFAILED(result)) {
         XELOGE("Failed to setup emulator: {:08X}", result);

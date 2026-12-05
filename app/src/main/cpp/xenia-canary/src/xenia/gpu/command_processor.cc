@@ -440,6 +440,27 @@ void CommandProcessor::InitializeRingBuffer(uint32_t ptr, uint32_t size_log2) {
               0, primary_buffer_size_);
 }
 
+void CommandProcessor::ResetRingBuffer() {
+  // Xenia AE: simplified port of upstream's hook for the older GPU code.
+  auto reset = [this]() {
+    read_ptr_index_ = 0;
+    write_ptr_index_ = 0;
+    read_ptr_writeback_ptr_ = 0;
+  };
+
+  if (paused_ || !worker_running_ || !worker_thread_) {
+    reset();
+    return;
+  }
+
+  threading::Fence fence;
+  CallInThread([&reset, &fence]() {
+    reset();
+    fence.Signal();
+  });
+  fence.Wait();
+}
+
 void CommandProcessor::EnableReadPointerWriteBack(uint32_t ptr,
                                                   uint32_t block_size_log2) {
   // CP_RB_RPTR_ADDR Ring Buffer Read Pointer Address 0x70C

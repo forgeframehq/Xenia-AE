@@ -14,15 +14,17 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <regex>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "xenia/base/literals.h"
 #include "xenia/base/platform.h"
 #include "xenia/base/string.h"
 
 namespace xe {
+
+using namespace xe::literals;
 
 std::string path_to_utf8(const std::filesystem::path& path);
 std::u16string path_to_utf16(const std::filesystem::path& path);
@@ -34,7 +36,8 @@ namespace filesystem {
 // Get executable path.
 std::filesystem::path GetExecutablePath();
 
-// Get executable folder.
+// Get executable folder. On Linux, for an AppImage this is the folder that
+// holds the .AppImage file, or squashfs-root when it was extracted.
 std::filesystem::path GetExecutableFolder();
 
 // Get user folder.
@@ -66,6 +69,15 @@ int64_t Tell(FILE* file);
 // clamped. If this returns false, the size of the file and the file pointer are
 // undefined.
 bool TruncateStdioFile(FILE* file, uint64_t length);
+
+bool IsSamePath(const std::filesystem::path& lhs,
+                const std::filesystem::path& rhs);
+
+// Copy file from source to destination in defined chunks and optional progress
+// tracking.
+bool Copy(const std::filesystem::path& source,
+          const std::filesystem::path& destination, uint64_t& progress,
+          size_t copy_chunk = 5_MiB);
 
 struct FileAccess {
   // Implies kFileReadData.
@@ -131,8 +143,12 @@ struct FileInfo {
 std::optional<FileInfo> GetInfo(const std::filesystem::path& path);
 std::vector<FileInfo> ListFiles(const std::filesystem::path& path);
 std::vector<FileInfo> ListDirectories(const std::filesystem::path& path);
+// Keeps the files whose whole name matches the ECMAScript regular expression.
 std::vector<FileInfo> FilterByName(const std::vector<FileInfo>& files,
-                                   const std::regex pattern);
+                                   std::string_view pattern);
+std::vector<FileInfo> FindFileWithName(const std::filesystem::path& path,
+                                       std::string_view name,
+                                       bool recursive = false);
 
 bool SetAttributes(const std::filesystem::path& path, uint64_t attributes);
 

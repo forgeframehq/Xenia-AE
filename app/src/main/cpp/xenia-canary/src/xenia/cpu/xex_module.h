@@ -25,9 +25,14 @@ class KernelState;
 namespace xe {
 namespace cpu {
 
+constexpr fourcc_t kXEX0Signature = make_fourcc("XEX0");
+constexpr fourcc_t kXEXQSignature = make_fourcc("XEX?");
+constexpr fourcc_t kXEXHSignature = make_fourcc("XEX-");
+constexpr fourcc_t kXEX25Signature = make_fourcc("XEX%");
 constexpr fourcc_t kXEX1Signature = make_fourcc("XEX1");
 constexpr fourcc_t kXEX2Signature = make_fourcc("XEX2");
 constexpr fourcc_t kElfSignature = make_fourcc(0x7F, 'E', 'L', 'F');
+constexpr fourcc_t kXBESignature = make_fourcc("XBEH");
 
 class Runtime;
 struct InfoCacheFlags {
@@ -115,6 +120,10 @@ class XexModule : public xe::cpu::Module {
   };
   enum XexFormat {
     kFormatUnknown,
+    kFormatXex0,
+    kFormatXexQ,   // ?
+    kFormatXexH,   // -
+    kFormatXex25,  // %
     kFormatXex1,
     kFormatXex2,
   };
@@ -170,7 +179,7 @@ class XexModule : public xe::cpu::Module {
   const uint32_t base_address() const { return base_address_; }
   const bool is_dev_kit() const { return is_dev_kit_; }
 
-  // Gets an optional header. Returns NULL if not found.
+  // Gets an optional header. Returns nullptr if not found.
   // Special case: if key & 0xFF == 0x00, this function will return the value,
   // not a pointer! This assumes out_ptr points to uint32_t.
   static bool GetOptHeader(const xex2_header* header, xex2_header_keys key,
@@ -255,7 +264,6 @@ class XexModule : public xe::cpu::Module {
                            const xex2_import_library* library);
   bool FindSaveRest();
 
-  Processor* processor_ = nullptr;
   kernel::KernelState* kernel_state_ = nullptr;
   std::string name_;
   std::string path_;

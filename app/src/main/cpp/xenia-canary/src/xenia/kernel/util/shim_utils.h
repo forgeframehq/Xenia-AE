@@ -28,58 +28,53 @@ namespace kernel {
 
 using PPCContext = xe::cpu::ppc::PPCContext;
 
-#define SHIM_CALL void
-#define SHIM_SET_MAPPING(library_name, export_name, shim_data) \
-  export_resolver->SetFunctionMapping(                         \
-      library_name, ordinals::export_name,                     \
-      (xe::cpu::xe_kernel_export_shim_fn)export_name##_entry);
-
-#define SHIM_MEM_ADDR(a) ((a) ? ppc_context->TranslateVirtual(a) : nullptr)
-
-#define SHIM_MEM_8(a) xe::load_and_swap<uint8_t>(SHIM_MEM_ADDR(a))
-#define SHIM_MEM_16(a) xe::load_and_swap<uint16_t>(SHIM_MEM_ADDR(a))
-#define SHIM_MEM_32(a) xe::load_and_swap<uint32_t>(SHIM_MEM_ADDR(a))
-#define SHIM_MEM_64(a) xe::load_and_swap<uint64_t>(SHIM_MEM_ADDR(a))
-#define SHIM_SET_MEM_8(a, v) xe::store_and_swap<uint8_t>(SHIM_MEM_ADDR(a), v)
-#define SHIM_SET_MEM_16(a, v) xe::store_and_swap<uint16_t>(SHIM_MEM_ADDR(a), v)
-#define SHIM_SET_MEM_32(a, v) xe::store_and_swap<uint32_t>(SHIM_MEM_ADDR(a), v)
-#define SHIM_SET_MEM_64(a, v) xe::store_and_swap<uint64_t>(SHIM_MEM_ADDR(a), v)
-
 namespace util {
+// Arguments past r10 take a big-endian doubleword each from r1 + 0x50, and
+// narrower ones sit in its low bytes.
+template <typename T>
 inline uint32_t get_arg_stack_ptr(PPCContext* ppc_context, uint8_t index) {
-  return ((uint32_t)ppc_context->r[1]) + 0x54 + index * 8;
+  static_assert(sizeof(T) <= 8);
+  return uint32_t(ppc_context->r[1]) + 0x50 + index * 8 + (8 - sizeof(T));
 }
 
 inline uint8_t get_arg_8(PPCContext* ppc_context, uint8_t index) {
   if (index <= 7) {
     return (uint8_t)ppc_context->r[3 + index];
   }
-  uint32_t stack_address = get_arg_stack_ptr(ppc_context, index - 8);
-  return SHIM_MEM_8(stack_address);
+  const uint32_t stack_address =
+      get_arg_stack_ptr<uint8_t>(ppc_context, index - 8);
+  return xe::load_and_swap<uint8_t>(
+      ppc_context->TranslateVirtual(stack_address));
 }
 
 inline uint16_t get_arg_16(PPCContext* ppc_context, uint8_t index) {
   if (index <= 7) {
     return (uint16_t)ppc_context->r[3 + index];
   }
-  uint32_t stack_address = get_arg_stack_ptr(ppc_context, index - 8);
-  return SHIM_MEM_16(stack_address);
+  const uint32_t stack_address =
+      get_arg_stack_ptr<uint16_t>(ppc_context, index - 8);
+  return xe::load_and_swap<uint16_t>(
+      ppc_context->TranslateVirtual(stack_address));
 }
 
 inline uint32_t get_arg_32(PPCContext* ppc_context, uint8_t index) {
   if (index <= 7) {
     return (uint32_t)ppc_context->r[3 + index];
   }
-  uint32_t stack_address = get_arg_stack_ptr(ppc_context, index - 8);
-  return SHIM_MEM_32(stack_address);
+  const uint32_t stack_address =
+      get_arg_stack_ptr<uint32_t>(ppc_context, index - 8);
+  return xe::load_and_swap<uint32_t>(
+      ppc_context->TranslateVirtual(stack_address));
 }
 
 inline uint64_t get_arg_64(PPCContext* ppc_context, uint8_t index) {
   if (index <= 7) {
     return ppc_context->r[3 + index];
   }
-  uint32_t stack_address = get_arg_stack_ptr(ppc_context, index - 8);
-  return SHIM_MEM_64(stack_address);
+  const uint32_t stack_address =
+      get_arg_stack_ptr<uint64_t>(ppc_context, index - 8);
+  return xe::load_and_swap<uint64_t>(
+      ppc_context->TranslateVirtual(stack_address));
 }
 
 inline std::string_view TranslateAnsiString(const Memory* memory,
@@ -128,14 +123,7 @@ inline std::u16string TranslateUnicodeString(
 }
 }  // namespace util
 
-#define SHIM_GET_ARG_8(n) util::get_arg_8(ppc_context, n)
-#define SHIM_GET_ARG_16(n) util::get_arg_16(ppc_context, n)
-#define SHIM_GET_ARG_32(n) util::get_arg_32(ppc_context, n)
-#define SHIM_GET_ARG_64(n) util::get_arg_64(ppc_context, n)
 #define SHIM_SET_RETURN_32(v) ppc_context->r[3] = (uint64_t)((int32_t)v)
-
-#define SHIM_STRUCT(type, address) \
-  reinterpret_cast<type*>(SHIM_MEM_ADDR(address))
 
 namespace shim {
 
@@ -160,8 +148,8 @@ class Param {
     if (ordinal_ <= 7) {
       *out_value = V(init.ppc_context->r[3 + ordinal_]);
     } else {
-      uint32_t stack_ptr =
-          uint32_t(init.ppc_context->r[1]) + 0x54 + (ordinal_ - 8) * 8;
+      const uint32_t stack_ptr =
+          util::get_arg_stack_ptr<V>(init.ppc_context, ordinal_ - 8);
       *out_value =
           xe::load_and_swap<V>(init.ppc_context->TranslateVirtual(stack_ptr));
     }
@@ -172,11 +160,11 @@ class Param {
 template <>
 inline void Param::LoadValue<float>(Param::Init& init, float* out_value) {
   *out_value =
-      static_cast<float>(init.ppc_context->f[1 + ++init.float_ordinal]);
+      static_cast<float>(init.ppc_context->f[1 + init.float_ordinal++]);
 }
 template <>
 inline void Param::LoadValue<double>(Param::Init& init, double* out_value) {
-  *out_value = init.ppc_context->f[1 + ++init.float_ordinal];
+  *out_value = init.ppc_context->f[1 + init.float_ordinal++];
 }
 template <typename T>
 class ParamBase : public Param {
@@ -357,7 +345,11 @@ class ResultBase : public Result {
  public:
   ResultBase(T value) : value_(value) {}
   void Store(PPCContext* ppc_context) {
-    ppc_context->r[3] = uint64_t(int32_t(value_));
+    if constexpr (sizeof(T) == sizeof(uint64_t)) {
+      ppc_context->r[3] = uint64_t(value_);
+    } else {
+      ppc_context->r[3] = uint64_t(int32_t(value_));
+    }
   }
   ResultBase() = delete;
   ResultBase& operator=(const ResultBase&) = delete;
@@ -576,7 +568,13 @@ struct ExportRegistrerHelper {
         if (TAGS & xe::cpu::ExportTag::kLog &&
             (!(TAGS & xe::cpu::ExportTag::kHighFrequency) ||
              cvars::log_high_frequency_kernel_calls)) {
-          PrintKernelCall(export_entry, params);
+          const LogLevel needed_level =
+              (export_entry->tags & xe::cpu::ExportTag::kImportant)
+                  ? LogLevel::Info
+                  : LogLevel::Debug;
+          if (logging::ShouldLog(needed_level, LogSrc::Kernel)) {
+            PrintKernelCall(export_entry, params);
+          }
         }
         if constexpr (std::is_void<R>::value) {
           KernelTrampoline(fn, std::forward<std::tuple<Ps...>>(params),

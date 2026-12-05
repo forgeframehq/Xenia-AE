@@ -91,6 +91,8 @@ class GraphicsSystem {
 
   virtual void SetInterruptCallback(uint32_t callback, uint32_t user_data);
   void DispatchInterruptCallback(uint32_t source, uint32_t cpu);
+  // Stops the GPU from calling into title code before it is unloaded.
+  void DetachTitle();
 
   virtual void ClearCaches();
 

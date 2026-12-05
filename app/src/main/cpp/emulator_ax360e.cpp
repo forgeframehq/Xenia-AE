@@ -235,7 +235,7 @@ static jobject j_meta_info_from_uri(JNIEnv* env,jobject self,jstring uri_str ){
     std::unique_ptr<xe::Emulator> emulator = std::make_unique<xe::Emulator>("","","","");
     auto emulator_wnd = xe::app::EmulatorWindow::Create(emulator.get(), app_context);
     xe::X_STATUS result = emulator->Setup(
-            emulator_wnd->window(), emulator_wnd->imgui_drawer(), true,
+            emulator_wnd->window(), emulator_wnd->imgui_drawer(), true, true,
             create_nop_audio_system, create_null_graphics_system, create_nop_input_drivers);
     if (XFAILED(result)) {
         env->SetObjectField(game_info, fid_name, env->NewStringUTF("???")) ;
