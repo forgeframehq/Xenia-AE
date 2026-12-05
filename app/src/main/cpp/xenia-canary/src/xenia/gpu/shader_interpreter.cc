@@ -128,7 +128,7 @@ void ShaderInterpreter::Execute() {
             *reinterpret_cast<const ucode::ControlFlowLoopStartInstruction*>(
                 &cf_instr);
         assert_true(state_.loop_stack_depth < 4);
-        if (++state_.loop_stack_depth > 4) {
+        if (state_.loop_stack_depth >= 4) {
           cf_index_next = cf_loop_start.address();
           continue;
         }
@@ -150,11 +150,6 @@ void ShaderInterpreter::Execute() {
       case ucode::ControlFlowOpcode::kLoopEnd: {
         assert_not_zero(state_.loop_stack_depth);
         if (!state_.loop_stack_depth) {
-          continue;
-        }
-        assert_true(state_.loop_stack_depth <= 4);
-        if (state_.loop_stack_depth > 4) {
-          --state_.loop_stack_depth;
           continue;
         }
         ucode::ControlFlowLoopEndInstruction cf_loop_end =
@@ -526,20 +521,12 @@ void ShaderInterpreter::ExecuteAluInstruction(ucode::AluInstruction instr) {
         vector_result[2] *= 2.0f;
       } break;
       case ucode::AluVectorOpcode::kMax4: {
-        if (std::isgreaterequal(vector_operands[0][0], vector_operands[0][1]) &&
-            std::isgreaterequal(vector_operands[0][0], vector_operands[0][2]) &&
-            std::isgreaterequal(vector_operands[0][0], vector_operands[0][3])) {
-          vector_result[0] = vector_operands[0][0];
-        } else if (std::isgreaterequal(vector_operands[0][1],
-                                       vector_operands[0][2]) &&
-                   std::isgreaterequal(vector_operands[0][1],
-                                       vector_operands[0][3])) {
-          vector_result[0] = vector_operands[0][1];
-        } else if (std::isgreaterequal(vector_operands[0][2],
-                                       vector_operands[0][3])) {
-          vector_result[0] = vector_operands[0][2];
-        } else {
-          vector_result[0] = vector_operands[0][3];
+        // W, then Z, Y and X replacing it if greater than or equal.
+        vector_result[0] = vector_operands[0][3];
+        for (uint32_t i = 3; i-- > 0;) {
+          if (std::isgreaterequal(vector_operands[0][i], vector_result[0])) {
+            vector_result[0] = vector_operands[0][i];
+          }
         }
         replicate_vector_result_x = true;
       } break;
@@ -750,10 +737,9 @@ void ShaderInterpreter::ExecuteAluInstruction(ucode::AluInstruction instr) {
                                    : 0.0f;
     } break;
     case ucode::AluScalarOpcode::kMulsPrev2: {
-      if (state_.previous_scalar == -FLT_MAX ||
-          !std::isfinite(state_.previous_scalar) ||
-          !std::isfinite(scalar_operands[1]) ||
-          std::islessequal(scalar_operands[1], 0.0f)) {
+      // ps > -FLT_MAX and src0.b > 0.
+      if (!std::isgreater(state_.previous_scalar, -FLT_MAX) ||
+          !std::isgreater(scalar_operands[1], 0.0f)) {
         state_.previous_scalar = -FLT_MAX;
       } else {
         // Direct3D 9 behavior (0 or denormal * anything = +0).
@@ -1108,7 +1094,7 @@ void ShaderInterpreter::ExecuteVertexFetchInstruction(
     }
 
     uint32_t packed_components = 0b0000;
-    uint32_t packed_widths[4], packed_offsets[4];
+    uint32_t packed_widths[4] = {}, packed_offsets[4] = {};
     uint32_t packed_dwords[] = {data[0], data[0]};
     switch (instr.data_format()) {
       case xenos::VertexFormat::k_8_8_8_8: {
@@ -1255,8 +1241,8 @@ void ShaderInterpreter::ExecuteVertexFetchInstruction(
             continue;
           }
           uint32_t packed_width = packed_widths[i];
-          result[i] = float(packed_dwords[i >> 1] &
-                            ((UINT32_C(1) << packed_widths[i]) - 1));
+          result[i] = float((packed_dwords[i >> 1] >> packed_offsets[i]) &
+                            ((UINT32_C(1) << packed_width) - 1));
         }
         if (instr.is_normalized()) {
           for (uint32_t i = 0; i < 4; ++i) {

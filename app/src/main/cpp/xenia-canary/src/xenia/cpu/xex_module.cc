@@ -225,6 +225,46 @@ uint32_t XexModule::GetProcAddress(const std::string_view name) const {
   return 0;
 }
 
+bool XexModule::PageDigestsMatch() const {
+  // Only the XEX2 layout is checked.
+  if (xex_format_ != kFormatXex2) {
+    return true;
+  }
+  const auto* security =
+      static_cast<const xex2_security_info*>(GetSecurityInfo(xex_header()));
+  const uint32_t page_size = memory()->LookupHeap(base_address_)->page_size();
+  const uint8_t* image = memory()->TranslateVirtual<uint8_t*>(base_address_);
+  // The image was allocated by this size, which the regions mustn't run past.
+  const size_t total = image_size();
+  const char* expected = security->section_digest;
+  size_t offset = 0;
+  for (uint32_t i = 0; i < security->page_descriptor_count; ++i) {
+    const xex2_page_descriptor& entry = security->page_descriptors[i];
+    // Byteswap the bitfield manually.
+    xex2_page_descriptor descriptor;
+    descriptor.value = xe::byte_swap(entry.value);
+    const size_t length = size_t(descriptor.page_count) * page_size;
+    if (length > total - offset) {
+      return false;
+    }
+    uint8_t digest[0x14];
+    mbedtls_sha1_context context;
+    mbedtls_sha1_init(&context);
+    mbedtls_sha1_starts(&context);
+    mbedtls_sha1_update(&context, image + offset, length);
+    mbedtls_sha1_update(&context, reinterpret_cast<const uint8_t*>(&entry),
+                        sizeof(entry));
+    mbedtls_sha1_finish(&context, digest);
+    mbedtls_sha1_free(&context);
+    if (std::memcmp(digest, expected, sizeof(digest))) {
+      return false;
+    }
+    expected = entry.data_digest;
+    offset += length;
+  }
+  return true;
+}
+
 int XexModule::ApplyPatch(XexModule* module) {
   if (!is_patch()) {
     // This isn't a XEX2 patch.
@@ -477,6 +517,13 @@ int XexModule::ApplyPatch(XexModule* module) {
     cur_block = next_block;
   }
 
+  // A patch made for other code can apply without an error and still build an
+  // image other than the one it was made to build.
+  if (!result_code && !module->PageDigestsMatch()) {
+    XELOGE("XEX patch built an image its headers don't describe");
+    result_code = 10;
+  }
+
   if (!result_code) {
     // Decommit unused pages if new image size is smaller than original
     if (original_image_size > new_image_size) {
@@ -510,6 +557,30 @@ int XexModule::ApplyPatch(XexModule* module) {
     free((void*)input_buffer);
   }
   return result_code;
+}
+
+// Also tells ReadImage whether its key was the right one. CLR native images
+// (.ni.dll) don't have the usual DOS stub after MZ. The PE header that e_lfanew
+// points at is checked instead.
+bool XexModule::is_valid_executable() const {
+  assert_not_zero(base_address_);
+  if (!base_address_) {
+    return false;
+  }
+  const uint8_t* image = memory()->TranslateVirtual(base_address_);
+  auto dos_header = reinterpret_cast<const XIMAGE_DOS_HEADER*>(image);
+  if (dos_header->e_magic != XIMAGE_DOS_SIGNATURE) {
+    return false;
+  }
+  const uint32_t nt_offset = uint32_t(dos_header->e_lfanew);
+  const uint32_t size = image_size();
+  if (size < sizeof(XIMAGE_NT_HEADERS32) ||
+      nt_offset > size - sizeof(XIMAGE_NT_HEADERS32)) {
+    return false;
+  }
+  auto nt_headers =
+      reinterpret_cast<const XIMAGE_NT_HEADERS32*>(image + nt_offset);
+  return nt_headers->Signature == XIMAGE_NT_SIGNATURE;
 }
 
 int XexModule::ReadImage(const void* xex_addr, size_t xex_length,
@@ -682,12 +753,21 @@ int XexModule::ReadImageBasicCompressed(const void* xex_addr,
     const uint32_t data_size = comp_info.blocks[n].data_size;
     const uint32_t zero_size = comp_info.blocks[n].zero_size;
 
+    // Block sizes come from the file. Decryption works in 16-byte blocks.
+    const size_t copy_size =
+        opt_file_format_info()->encryption_type == XEX_ENCRYPTION_NORMAL
+            ? xe::align<size_t>(data_size, 16)
+            : data_size;
+    const size_t source_offset = size_t(p - source_buffer);
+    const size_t dest_offset = size_t(d - buffer);
+    if (copy_size > exe_length - source_offset || dest_offset > total_size ||
+        copy_size > total_size - dest_offset) {
+      XELOGE("XEX basic compression block {} is out of bounds", n);
+      return 1;
+    }
+
     switch (opt_file_format_info()->encryption_type) {
       case XEX_ENCRYPTION_NONE:
-        if (data_size > uncompressed_size - (d - buffer)) {
-          // Overflow.
-          return 1;
-        }
         memcpy(d, p, data_size);
         break;
       case XEX_ENCRYPTION_NORMAL: {

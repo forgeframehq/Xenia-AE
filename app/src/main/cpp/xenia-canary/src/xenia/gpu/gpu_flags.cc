@@ -12,6 +12,12 @@
 DEFINE_path(trace_gpu_prefix, "scratch/gpu/",
             "Prefix path for GPU trace files.", "GPU.Debug");
 DEFINE_bool(trace_gpu_stream, false, "Trace all GPU packets.", "GPU.Debug");
+DEFINE_string(trace_gpu_frames, "",
+              "Comma-separated frame numbers to capture as single frame GPU "
+              "traces, the same way as a manual frame trace request, for "
+              "example \"300,1200\". Frames are counted by the swaps "
+              "before them, and each trace is named after its frame number.",
+              "GPU.Debug");
 
 DEFINE_path(
     dump_shaders, "",
@@ -126,4 +132,10 @@ DEFINE_bool(xenos_sample_positions, false,
             "Only applies to RTV/FBO - ROV/FSI render targets always use Xenos "
             "positions since they safely map coverage and calculate depth "
             "in-shader.",
+            "GPU");
+
+DEFINE_bool(texture_point_snap, false,
+            "Snap normalized point sampled 2D texture coordinates to texel "
+            "centers. Fixes texture seams in titles that use virtual textures, "
+            "e.g. idTech 5, but may cause rendering issues in other titles.",
             "GPU");

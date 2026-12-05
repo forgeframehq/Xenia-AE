@@ -21,7 +21,8 @@
 // function calls (even if they just immediately return) is 0.40-0.60% cpu time
 // total. with inlining they just bloat the caller and negatively impact
 // register allocation for the caller
-#ifdef NDEBUG
+// XENIA_ENABLE_GPU_TRACE enables it in Release too.
+#if defined(NDEBUG) && !defined(XE_OPTION_GPU_TRACE)
 #define XE_ENABLE_TRACE_WRITER_INSTRUMENTATION 0
 #else
 #define XE_ENABLE_TRACE_WRITER_INSTRUMENTATION 1
@@ -65,6 +66,10 @@ class TraceWriter {
  private:
   void WriteMemoryCommand(TraceCommandType type, uint32_t base_ptr,
                           size_t length, const void* host_ptr = nullptr);
+  // Writes cmd followed by data compressed with snappy, setting cmd's encoding
+  // and encoded_length.
+  template <typename Command>
+  void WriteSnappyCommand(Command& cmd, const void* data, size_t length);
 
   std::set<uint64_t> cached_memory_reads_;
   uint8_t* membase_;

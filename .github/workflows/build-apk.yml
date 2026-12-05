@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, core-update, xenia-claude]
+    branches: [main, core-update, xenia-claude, xenia-claude-edge]
   workflow_dispatch:
 
 permissions:
@@ -78,6 +78,7 @@ jobs:
           TAG="build-$NAME"
           APK="XeniaClaude-${GITHUB_SHA::7}.apk"
           if [ "$NAME" = "main" ]; then APK="XeniaAE-baseline-${GITHUB_SHA::7}.apk"; fi
+          if [ "$NAME" = "xenia-claude-edge" ]; then APK="XeniaClaudeEdge-${GITHUB_SHA::7}.apk"; fi
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --prerelease \

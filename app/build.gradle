@@ -7,11 +7,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId "org.xeniaclaude"
+        applicationId "org.xeniaclaude.edge"
         minSdk 28
         targetSdk 35
-        versionCode 10
-        versionName "0.4.0-claude"
+        versionCode 11
+        versionName "0.5.0-claude-edge"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 

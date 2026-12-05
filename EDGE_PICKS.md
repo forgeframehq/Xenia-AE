@@ -1,0 +1,72 @@
+# Fixes ported from Xenia Edge
+
+Each line is a commit from github.com/has207/xenia-edge applied on top of the
+aX360e 1.21 engine (base: Xenia Canary 2372a5410). Only commits that applied
+without conflict are included.
+
+- 1b0e9d00e  [GPU] Drop cached primitive conversions a guest write overlaps
+- 113837b0a  [GPU] Fix unsigned packed vertex fetch in shader interpreter
+- 3989ba3a1  [GPU] Reuse sample addresses for MSAA averaging
+- 40cee11ab  [GPU] Avoid duplicate texture loads
+- b83593c24  [GPU] Fix GPU trace replay in the trace dumps and trace viewers
+- fbd0edfca  [GPU] Add an option to build GPU trace capture into release builds
+- e735514da  [GPU] Add trace_gpu_frames to capture frame traces without input
+- b709f6655  [GPU] Make texture point snap optional
+- e6cd2e4bc  [GPU] Remove the 7 bit guest format case
+- 534aeb64e  [GPU] Gamma resolve quantizing after averaging
+- aa94c6a28  [GPU] Unwatch destroyed textures under the global lock
+- 9c30b16e1  [GPU] Convert indexed tessellated triangle strips to lists
+- 09d405f02  [GPU] Fix invalid SPIR-V scaling one-component vertex fetches
+- 4ad875acb  [GPU] Fix converted index buffer pages being sized 16 times too large
+- 1d8489b44  [Vulkan] Only write back memexport bytes the draw changed
+- 990bfd859  [GPU] Fix shader interpreter's loop stack overflow on wrong aL
+- f3f627d46  [GPU] Use ImGuiListClipper and SetScrollHereY in trace viewer
+- a67157441  [Vulkan] Submit barriers before resolve readback copy
+- 28c265ed7  [GPU] Handle PM4_EVENT_WRITE_CFL as an EVENT_WRITE_SHD fence write
+- 5317a8348  [Vulkan] Fix the present pipeline being rebuilt every frame
+- 6b865de90  [Vulkan] Shrink the ZPD counter sink to one slot
+- bc33e74f3  [GPU] Reset the write pointer when the ring buffer is reinitialized
+- 7049f6aab  [GPU] Compute the viewport transform with exact division
+- 941f3429e  [GPU] Average RGBA8 and RGB10A2 resolves in 10-bit integers
+- cc7d8c583  [GPU] Take max4 from W down to X with greater or equal
+- 8adec000a  [GPU] Fix muls_prev2's condition and cube's doubled major axis
+- f4ff38f70  [GPU] Rasterize nothing with vertex quantization modes 5 to 7
+- 16d0a9e10  [GPU] Saturate memexport integer channels and fix float channel swaps
+- d8faca568  [GPU] Saturate memexport NaNs by sign and round integer channels half up
+- 6ce8a679e  [GPU] Convert normalized memexport channels in fixed point
+- 354bc6370  [Vulkan] Allow EDRAM snapshot uploads into host render targets
+- 4354c0d34  [GPU] Stop parsing a trace at a partial or unknown record
+- f4d8ee139  [GPU] Use 64-bit file positions when writing trace records
+- 9f4e129f3  [GPU] Start render target ranges at the scissor top
+- 391d22528  [GPU] Give memory exporting pixel shaders the guest pixel position
+- ef4b3a466  [A64] Select into an aliased operand with BIT/BIF
+- 882df3330  [A64] Skip a same-register truncation that only compares read
+- c5777398f  [CPU] Implement PPCContext::set_cr
+- 97bec0780  [APU] Log XMA buffer waits at APU level
+- e735514da  [GPU] Add trace_gpu_frames to capture frame traces without input
+- 992836fc0  [CPU] Bounds-check basic compressed XEX blocks
+- f42147a5b  [APU] Fix buffer and file cleanup when loading a song
+- 56133fcfa  [CPU] Accept XEX images with a zeroed DOS stub
+- d73958814  [A64] Fix MMIO loads without a byte swap reading reversed values
+- 37bf631a3  [APU] Fix multi-stream XMA contexts switching streams at buffer boundary
+- ca3bfa8aa  [APU] Fix XMA contexts starting with the previous stream's audio
+- 3fdb7d5c6  [APU] Zero XMA contexts on create instead of release
+- 69b536c3b  [APU] Fix XMA loops skipping the loop end frame
+- 725e6e96b  [APU] Fix XMA seeks starting at the frame instead of the subframe
+- 0479d95c1  [APU] Fix XMA position moving past a frame before it is output
+- 704708b2d  [APU] Fix stereo XMA output writing half subframes
+- c0f46496a  [APU] Fix XMA error status and split frames waiting on a late buffer
+- 69b270160  [APU] Fix XMA loop start overlapping a cut loop end frame
+- 84bd271f2  [APU] Fix XMA resuming after a split frame
+- 3ff76c969  [APU] Fix XMA stalling after a loop jump back to the same frame
+- 7314e8bff  [CPU] Merge blocks forwards in ControlFlowSimplificationPass
+- 51362816e  [PPC] Splat vspltw with one swizzle
+- 1969607bb  [PPC] Implement lswi, lswx, stswi and stswx
+- c3b4393c0  [PPC] Shift each byte by its own count in vsl and vsr
+- 8692ef2bf  [PPC] Implement vupkhpx and vupklpx
+- 7211edd4c  [PPC] Run the OE forms of mulhw, mulhwu, mulhd and mulhdu
+- 6274640ec  [CPU] Check a patched XEX image against its page digests
+- 0156a3e75  [A64] Set VSCR[SAT] after saturating vector instructions
+- aafd1d438  [CPU] Pause on the low thread priority hint as on db16cyc
+- e32344a61  [PPC] End functions at a branch to a declared __restgprlr_*
+- 681f684dd  [APU] Fix XMA output buffers with no blocks dividing by zero
