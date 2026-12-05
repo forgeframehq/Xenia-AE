@@ -25,8 +25,8 @@ Installing NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/ndk/27
 > Task :app:preBuild UP-TO-DATE
 > Task :app:preReleaseBuild UP-TO-DATE
 > Task :app:javaPreCompileRelease
-> Task :app:checkReleaseAarMetadata
 > Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
 > Task :app:mapReleaseSourceSetPaths
 > Task :app:generateReleaseResources
 > Task :app:packageReleaseResources
@@ -34,9 +34,9 @@ Installing NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/ndk/27
 > Task :app:extractDeepLinksRelease
 > Task :app:parseReleaseLocalResources
 > Task :app:processReleaseMainManifest
+> Task :app:mergeReleaseResources
 > Task :app:processReleaseManifest
 > Task :app:processReleaseManifestForPackage
-> Task :app:mergeReleaseResources
 > Task :app:processReleaseResources
 
 > Task :app:compileReleaseJavaWithJavac
@@ -44,7 +44,7 @@ Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 [Incubating] Problems report is available at: file:///home/runner/work/Xenia-AE/Xenia-AE/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 1m 4s
+BUILD SUCCESSFUL in 1m 9s
 15 actionable tasks: 15 executed
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
@@ -92,14 +92,14 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:    31 |   virtual void Shutdown() = 0;
 C/C++:       |                ^
 C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    30 |                 bool Initialize();
 C/C++:       |                      ^
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
 C/C++:    30 |   virtual bool Initialize() = 0;
 C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    35 |                 void Shutdown();
 C/C++:       |                      ^
@@ -107,14 +107,14 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:    31 |   virtual void Shutdown() = 0;
 C/C++:       |                ^
 C/C++: 2 warnings generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:30:22: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    30 |                 bool Initialize();
 C/C++:       |                      ^
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_driver.h:30:16: note: overridden virtual function is here
 C/C++:    30 |   virtual bool Initialize() = 0;
 C/C++:       |                ^
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.cpp:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_system.cpp:10:
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_opensles_audio_driver.h:35:22: warning: 'Shutdown' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
 C/C++:    35 |                 void Shutdown();
 C/C++:       |                      ^
@@ -169,7 +169,7 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:   163 |       switch (get_type(id)) {
 C/C++:       |               ^~~~~~~~~~~~
 C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/profile_dialogs.cc:10:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/console_settings_dialog.cc:9:
 C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
 C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
 C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
@@ -181,7 +181,7 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:   163 |       switch (get_type(id)) {
 C/C++:       |               ^~~~~~~~~~~~
 C/C++: 1 warning generated.
-C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/console_settings_dialog.cc:9:
+C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/profile_dialogs.cc:10:
 C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
 C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
 C/C++: In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
@@ -217,15 +217,6 @@ C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xen
 C/C++:   163 |       switch (get_type(id)) {
 C/C++:       |               ^~~~~~~~~~~~
 C/C++: 1 warning generated.
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:109:5: warning: missing field 'id' initializer [-Wmissing-field-initializers]
-C/C++:   109 |     };
-C/C++:       |     ^
-C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:145:5: warning: missing field 'va_len' initializer [-Wmissing-field-initializers]
-C/C++:   145 |     };
-C/C++:       |     ^
-C/C++: 2 warnings generated.
-C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
-C/C++: [710/726] Building CXX object libadrenotools/lib/linkernsbypass/CMakeFiles/linkernsbypass.dir/android_linker_ns.cpp.o
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:68:5: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
 C/C++:    68 |     };
 C/C++:       |     ^
@@ -237,9 +228,20 @@ C/C++:   106 |     snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03
 C/C++:       |     ^
 C/C++: 3 warnings generated.
 C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
-C/C++: [715/726] Building C object libadrenotools/src/hook/CMakeFiles/gsl_alloc_hook.dir/gsl_alloc_hook.c.o
+C/C++: [710/726] Building CXX object libadrenotools/lib/linkernsbypass/CMakeFiles/linkernsbypass.dir/elf_soname_patcher.cpp.o
+C/C++: [711/726] Linking CXX static library libadrenotools/lib/linkernsbypass/liblinkernsbypass.a
+C/C++: [712/726] Building C object libadrenotools/src/hook/CMakeFiles/file_redirect_hook.dir/file_redirect_hook.c.o
 C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
-C/C++: [716/726] Building CXX object libadrenotools/src/hook/CMakeFiles/hook_impl.dir/hook_impl.cpp.o
+C/C++: [713/726] Building C object libadrenotools/src/hook/CMakeFiles/gsl_alloc_hook.dir/gsl_alloc_hook.c.o
+C/C++: clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
+C/C++: [714/726] Building CXX object libadrenotools/CMakeFiles/adrenotools.dir/src/driver.cpp.o
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:109:5: warning: missing field 'id' initializer [-Wmissing-field-initializers]
+C/C++:   109 |     };
+C/C++:       |     ^
+C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:145:5: warning: missing field 'va_len' initializer [-Wmissing-field-initializers]
+C/C++:   145 |     };
+C/C++:       |     ^
+C/C++: 2 warnings generated.
 C/C++: /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/hook/hook_impl.cpp:151:13: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
 C/C++:   151 |             };
 C/C++:       |             ^
@@ -257,18 +259,18 @@ C/C++: 3 warnings generated.
 > Task :app:javaPreCompileRelease UP-TO-DATE
 > Task :app:checkReleaseAarMetadata UP-TO-DATE
 > Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:stripReleaseDebugSymbols
 > Task :app:mapReleaseSourceSetPaths UP-TO-DATE
 > Task :app:generateReleaseResources UP-TO-DATE
-> Task :app:stripReleaseDebugSymbols
 > Task :app:mergeReleaseResources UP-TO-DATE
 > Task :app:packageReleaseResources UP-TO-DATE
 > Task :app:parseReleaseLocalResources UP-TO-DATE
 > Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
 > Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:extractReleaseNativeSymbolTables
 > Task :app:processReleaseMainManifest UP-TO-DATE
 > Task :app:processReleaseManifest UP-TO-DATE
 > Task :app:processReleaseManifestForPackage UP-TO-DATE
-> Task :app:extractReleaseNativeSymbolTables
 > Task :app:processReleaseResources UP-TO-DATE
 > Task :app:compileReleaseJavaWithJavac UP-TO-DATE
 > Task :app:mergeReleaseNativeDebugMetadata
@@ -281,269 +283,22 @@ C/C++: 3 warnings generated.
 > Task :app:compileReleaseShaders NO-SOURCE
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeReleaseAssets
-> Task :app:extractReleaseVersionControlInfo
-> Task :app:extractProguardFiles
 > Task :app:compressReleaseAssets
-> Task :app:generateReleaseLintVitalReportModel
-> Task :app:mergeExtDexRelease
+> Task :app:extractReleaseVersionControlInfo
 > Task :app:processReleaseJavaRes NO-SOURCE
-> Task :app:mergeReleaseJavaResource
 > Task :app:collectReleaseDependencies
+> Task :app:mergeReleaseJavaResource
 > Task :app:sdkReleaseDependencyData
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:optimizeReleaseResources
+> Task :app:mergeExtDexRelease
 > Task :app:mergeDexRelease
 > Task :app:compileReleaseArtProfile
-> Task :app:lintVitalAnalyzeRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
 
-> Task :app:lintVitalReportRelease
-Lint found 1 error. First failure:
-/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/res/layout-land/game_item.xml:3: Error: The layout "game_item" in layout-land has no declaration in the base layout folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
-<org.xeniaae.GameRowItem
- ~~~~~~~~~~~~~~~~~~~~~~~
-
-
-> Task :app:lintVitalRelease FAILED
-/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/res/layout-land/game_item.xml:3: Error: The layout "game_item" in layout-land has no declaration in the base layout folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
-<org.xeniaae.GameRowItem
- ~~~~~~~~~~~~~~~~~~~~~~~
-
-   Explanation for issues of type "MissingDefaultResource":
-   If a resource is only defined in folders with qualifiers like -land or -en,
-   and there is no default declaration in the base folder (layout or values
-   etc), then the app will crash if that resource is accessed on a device
-   where the device is in a configuration missing the given qualifier.
-
-   As a special case, drawables do not have to be specified in the base
-   folder; if there is a match in a density folder (such as drawable-mdpi)
-   that image will be used and scaled. Note however that if you  only specify
-   a drawable in a folder like drawable-en-hdpi, the app will crash in
-   non-English locales.
-
-   There may be scenarios where you have a resource, such as a -fr drawable,
-   which is only referenced from some other resource with the same qualifiers
-   (such as a -fr style), which itself has safe fallbacks. However, this still
-   makes it possible for somebody to accidentally reference the drawable and
-   crash, so it is safer to create a default fallback in the base folder.
-   Alternatively, you can suppress the issue by adding
-   tools:ignore="MissingDefaultResource" on the element.
-
-   (This scenario frequently happens with string translations, where you might
-   delete code and the corresponding resources, but forget to delete a
-   translation. There is a dedicated issue id for that scenario, with the id
-   ExtraTranslation.)
-
-1 error
-
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:lintVitalRelease'.
-> Lint found fatal errors while assembling a release target.
-  
-  Fix the issues identified by lint, or create a baseline to see only new errors.
-  To create a baseline, run `gradlew updateLintBaseline` after adding the following to the module's build.gradle file:
-  ```
-  android {
-      lint {
-          baseline = file("lint-baseline.xml")
-      }
-  }
-  ```
-  For more details, see https://developer.android.com/studio/write/lint#snapshot
-  
-  Lint found 1 error. First failure:
-  
-  /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/res/layout-land/game_item.xml:3: Error: The layout "game_item" in layout-land has no declaration in the base layout folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
-  
-  The full lint text report is located at:
-    /home/runner/work/Xenia-AE/Xenia-AE/app/build/intermediates/lint_vital_intermediate_text_report/release/lintVitalReportRelease/lint-results-release.txt
-
-* Try:
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-
-* Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:lintVitalRelease'.
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:130)
-	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:293)
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:128)
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:116)
-	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
-	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
-	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
-	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
-	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
-	at org.gradle.execution.plan.LocalTaskNodeExecutor.execute(LocalTaskNodeExecutor.java:42)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:331)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:318)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:314)
-	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:314)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
-	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
-	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
-Caused by: java.lang.RuntimeException: Lint found fatal errors while assembling a release target.
-
-Fix the issues identified by lint, or create a baseline to see only new errors.
-To create a baseline, run `gradlew updateLintBaseline` after adding the following to the module's build.gradle file:
-```
-android {
-    lint {
-        baseline = file("lint-baseline.xml")
-    }
-}
-```
-For more details, see https://developer.android.com/studio/write/lint#snapshot
-
-Lint found 1 error. First failure:
-
-/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/res/layout-land/game_item.xml:3: Error: The layout "game_item" in layout-land has no declaration in the base layout folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier [MissingDefaultResource]
-
-The full lint text report is located at:
-  /home/runner/work/Xenia-AE/Xenia-AE/app/build/intermediates/lint_vital_intermediate_text_report/release/lintVitalReportRelease/lint-results-release.txt
-	at com.android.build.gradle.internal.lint.AndroidLintWorkAction$Companion.maybeThrowException(AndroidLintWorkAction.kt:235)
-	at com.android.build.gradle.internal.lint.AndroidLintTextOutputTask.doTaskAction(AndroidLintTextOutputTask.kt:121)
-	at com.android.build.gradle.internal.tasks.NonIncrementalTask$taskAction$$inlined$recordTaskAction$1.invoke(BaseTask.kt:60)
-	at com.android.build.gradle.internal.tasks.Blocks.recordSpan(Blocks.java:51)
-	at com.android.build.gradle.internal.tasks.NonIncrementalTask.taskAction(NonIncrementalTask.kt:78)
-	at jdk.internal.reflect.GeneratedMethodAccessor81.invoke(Unknown Source)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
-	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
-	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
-	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
-	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:244)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:29)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:26)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:47)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:229)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:212)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:195)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:162)
-	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:105)
-	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:44)
-	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:59)
-	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:56)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
-	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:56)
-	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:44)
-	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
-	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
-	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
-	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:50)
-	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:28)
-	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.execute(RemovePreviousOutputsStep.java:67)
-	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.execute(RemovePreviousOutputsStep.java:37)
-	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:61)
-	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:26)
-	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
-	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
-	at org.gradle.internal.execution.steps.ResolveInputChangesStep.execute(ResolveInputChangesStep.java:40)
-	at org.gradle.internal.execution.steps.ResolveInputChangesStep.execute(ResolveInputChangesStep.java:29)
-	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
-	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:75)
-	at org.gradle.internal.Either$Right.fold(Either.java:175)
-	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
-	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:73)
-	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:48)
-	at org.gradle.internal.execution.steps.StoreExecutionStateStep.execute(StoreExecutionStateStep.java:46)
-	at org.gradle.internal.execution.steps.StoreExecutionStateStep.execute(StoreExecutionStateStep.java:35)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
-	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
-	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
-	at org.gradle.internal.execution.steps.ResolveIncrementalCachingStateStep.executeDelegate(ResolveIncrementalCachingStateStep.java:49)
-	at org.gradle.internal.execution.steps.ResolveIncrementalCachingStateStep.executeDelegate(ResolveIncrementalCachingStateStep.java:27)
-	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:71)
-	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:39)
-	at org.gradle.internal.execution.steps.ResolveChangesStep.execute(ResolveChangesStep.java:65)
-	at org.gradle.internal.execution.steps.ResolveChangesStep.execute(ResolveChangesStep.java:36)
-	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:107)
-	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:56)
-	at org.gradle.internal.execution.steps.AbstractCaptureStateBeforeExecutionStep.execute(AbstractCaptureStateBeforeExecutionStep.java:64)
-	at org.gradle.internal.execution.steps.AbstractCaptureStateBeforeExecutionStep.execute(AbstractCaptureStateBeforeExecutionStep.java:43)
-	at org.gradle.internal.execution.steps.AbstractSkipEmptyWorkStep.executeWithNonEmptySources(AbstractSkipEmptyWorkStep.java:125)
-	at org.gradle.internal.execution.steps.AbstractSkipEmptyWorkStep.execute(AbstractSkipEmptyWorkStep.java:56)
-	at org.gradle.internal.execution.steps.AbstractSkipEmptyWorkStep.execute(AbstractSkipEmptyWorkStep.java:36)
-	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
-	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.execute(LoadPreviousExecutionStateStep.java:36)
-	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.execute(LoadPreviousExecutionStateStep.java:23)
-	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.execute(HandleStaleOutputsStep.java:75)
-	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.execute(HandleStaleOutputsStep.java:41)
-	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$execute$0(AssignMutableWorkspaceStep.java:35)
-	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:289)
-	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.execute(AssignMutableWorkspaceStep.java:31)
-	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.execute(AssignMutableWorkspaceStep.java:22)
-	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
-	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
-	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
-	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
-	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
-	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
-	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
-	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:48)
-	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:35)
-	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:61)
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:127)
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:116)
-	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
-	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
-	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
-	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
-	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
-	at org.gradle.execution.plan.LocalTaskNodeExecutor.execute(LocalTaskNodeExecutor.java:42)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:331)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:318)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:314)
-	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:314)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
-	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
-	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
-
-
-BUILD FAILED in 15m 19s
-47 actionable tasks: 32 executed, 15 up-to-date
+BUILD SUCCESSFUL in 11m 10s
+44 actionable tasks: 29 executed, 15 up-to-date
