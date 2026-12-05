@@ -1,7 +1,8 @@
-=== ninja -k 0 in app/.cxx/Debug/2x4c5d6x/arm64-v8a
-ninja: Entering directory `app/.cxx/Debug/2x4c5d6x/arm64-v8a'
+=== ninja -k 0 in app/.cxx/RelWithDebInfo/4x2w4069/arm64-v8a
+ninja: Entering directory `app/.cxx/RelWithDebInfo/4x2w4069/arm64-v8a'
 ninja: warning: build log version is too old; starting over
-[294/718] Compiling SPIR-V shaders for xenia-ui-vulkan...
+[285/718] Compiling SPIR-V shaders for xenia-ui-vulkan...
+[491/718] Compiling SPIR-V shaders for xenia-gpu-vulkan...
 /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/linkernsbypass/android_linker_ns.cpp:68:5: warning: missing field 'reserved_addr' initializer [-Wmissing-field-initializers]
    68 |     };
       |     ^
@@ -12,7 +13,6 @@ ninja: warning: build log version is too old; starting over
   106 |     snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03u", TargetId++);
       |     ^
 3 warnings generated.
-[511/718] Compiling SPIR-V shaders for xenia-gpu-vulkan...
 /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/src/driver.cpp:109:5: warning: missing field 'id' initializer [-Wmissing-field-initializers]
   109 |     };
       |     ^
@@ -35,44 +35,6 @@ In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aa
    31 |   virtual void Shutdown() = 0;
       |                ^
 2 warnings generated.
-FAILED: CMakeFiles/emu.dir/ax360e_emu.cpp.o 
-/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android28 --sysroot=/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot -Demu_EXPORTS -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/.. -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/fmt/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/zlib-ng -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/mspack -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/capstone/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xbyak_aarch64 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xbyak_aarch64/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xbyak_aarch64/xbyak_aarch64 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/dxbc -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/glslang -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/snappy -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/xxhash -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/aes_128 -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/pugixml/src -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/zstd/lib -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/zarchive/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/discord-rpc/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/third_party/imgui -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/include -I/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/libadrenotools/lib/linkernsbypass/. -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -march=armv8-a -stdlib=libc++ -fPIC -fno-omit-frame-pointer -funwind-tables -std=gnu++20 -MD -MT CMakeFiles/emu.dir/ax360e_emu.cpp.o -MF CMakeFiles/emu.dir/ax360e_emu.cpp.o.d -o CMakeFiles/emu.dir/ax360e_emu.cpp.o -c /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.cpp
-In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.cpp:33:
-In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
-In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
-In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
-In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
-In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
-In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
-/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
-  163 |       switch (get_type(id)) {
-      |               ^~~~~~~~~~~~
-/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.cpp:540:78: error: too few arguments to function call, expected 7, have 6
-  538 |     xe::X_STATUS result = emu->Setup(
-      |                           ~~~~~~~~~~
-  539 |             emu_window->window(), emu_window->imgui_drawer(), true,
-  540 |             create_audio_system, create_graphics_system, create_input_drivers);
-      |                                                                              ^
-/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:210:12: note: 'Setup' declared here
-  210 |   X_STATUS Setup(
-      |            ^
-  211 |       ui::Window* display_window, ui::ImGuiDrawer* imgui_drawer,
-      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  212 |       bool require_cpu_backend, bool with_presentation,
-      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  213 |       std::function<std::unique_ptr<apu::AudioSystem>(cpu::Processor*)>
-      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  214 |           audio_system_factory,
-      |           ~~~~~~~~~~~~~~~~~~~~~
-  215 |       std::function<std::unique_ptr<gpu::GraphicsSystem>()>
-      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  216 |           graphics_system_factory,
-      |           ~~~~~~~~~~~~~~~~~~~~~~~~
-  217 |       std::function<std::vector<std::unique_ptr<hid::InputDriver>>(ui::Window*)>
-      |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  218 |           input_driver_factory);
-      |           ~~~~~~~~~~~~~~~~~~~~
-1 warning and 1 error generated.
 In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.cpp:9:
 /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_aaudio_audio_driver.h:39:8: warning: 'Initialize' overrides a member function but is not marked 'override' [-Winconsistent-missing-override]
    39 |   bool Initialize();
@@ -125,6 +87,17 @@ In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xe_op
 In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/emulator_ax360e.cpp:3:
 In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.h:6:
 In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/app/emulator_window.h:17:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/kernel_state.h:29:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/achievement_manager.h:19:
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/xdbf/gpd_info.h:19:
+/home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/user_data.h:163:15: warning: enumeration values 'WSTRING', 'BINARY', and 'UNSET' not handled in switch [-Wswitch]
+  163 |       switch (get_type(id)) {
+      |               ^~~~~~~~~~~~
+1 warning generated.
+In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/ax360e_emu.cpp:33:
 In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/emulator.h:20:
 In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/apu/audio_media_player.h:15:
 In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia-canary/src/xenia/kernel/xam/apps/xmp_app.h:13:
@@ -191,4 +164,3 @@ In file included from /home/runner/work/Xenia-AE/Xenia-AE/app/src/main/cpp/xenia
   163 |       switch (get_type(id)) {
       |               ^~~~~~~~~~~~
 1 warning generated.
-ninja: build stopped: cannot make progress due to previous errors.
