@@ -85,6 +85,11 @@ public class BoxArtManager {
             // 2. Libretro thumbnails — free, no API key
             if (art == null && !sPaused.get()) {
                 art = fetchFromLibretro(game.title);
+                final String base = GameScanner.cleanTitle(game.title);
+                final String[] regions = {" (USA)", " (World)", " (USA, Europe)", " (Europe)"};
+                for (int r = 0; art == null && r < regions.length && !sPaused.get(); r++) {
+                    art = fetchFromLibretro(base + regions[r]);
+                }
             }
 
             // 3. TheGamesDB — only if user set an API key in settings

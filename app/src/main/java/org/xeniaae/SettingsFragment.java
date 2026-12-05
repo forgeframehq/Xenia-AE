@@ -40,9 +40,8 @@ public class SettingsFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        setupSwitchRow(view, R.id.row_dark_mode, getString(R.string.dark_mode), null,
-                Application.is_dark_mode_enabled(requireContext()),
-                checked -> Application.set_dark_mode_enabled(requireContext(), checked));
+        // Dark-only app: no theme switch.
+        view.findViewById(R.id.row_dark_mode).setVisibility(View.GONE);
 
         setupClickRow(view, R.id.row_refresh_list, getString(R.string.settings_refresh_game_list), null,
                 v -> ((MainActivity) requireActivity()).refreshGameList());

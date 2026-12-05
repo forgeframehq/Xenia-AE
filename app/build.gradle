@@ -10,8 +10,8 @@ android {
         applicationId "org.xeniaclaude.edge"
         minSdk 28
         targetSdk 35
-        versionCode 12
-        versionName "0.5.1-claude-edge"
+        versionCode 13
+        versionName "0.6.0-claude-edge"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 

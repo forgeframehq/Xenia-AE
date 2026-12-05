@@ -194,10 +194,92 @@ class GameScanner {
         }
     }
 
+    /** Strips dump tags such as "(USA)", "(En,Fr,De)" or "[!]" from a file-based title. */
+    static String cleanTitle(String title) {
+        if (title == null) return "";
+        String t = title.replaceAll("\\s*[\\(\\[][^\\)\\]]*[\\)\\]]", " ");
+        t = t.replace('_', ' ').replaceAll("\\s+", " ").trim();
+        return t.isEmpty() ? title.trim() : t;
+    }
+
+    /**
+     * Asks the emulator core itself to read a game's name, Title ID and icon.
+     * Returns null when the file is not an Xbox 360 game the core can open
+     * (for example an ISO for another console).
+     */
+    @Nullable
+    static synchronized Emulator.GameInfo nativeMeta(Context context, String uriStr) {
+        try {
+            String name = null;
+            try {
+                name = Utils.getFileNameFromUri(Uri.parse(uriStr));
+            } catch (Throwable ignored) {
+            }
+            final String lower = name != null ? name.toLowerCase() : uriStr.toLowerCase();
+            final Context app = context.getApplicationContext();
+            if (lower.endsWith(".iso")) return Emulator.get.meta_info_from_iso_game(app, uriStr);
+            if (lower.endsWith(".zar")) return Emulator.get.meta_info_from_zar_game(app, uriStr);
+            if (lower.endsWith(".xex")) return Emulator.get.meta_info_from_xex_game(app, uriStr);
+            return Emulator.get.meta_info_from_god_game(app, uriStr);
+        } catch (Throwable t) {
+            Log.d(TAG, "Native metadata failed for " + uriStr + ": " + t);
+            return null;
+        }
+    }
+
+    /** True when either the quick header read or the emulator core recognises the file. */
+    static boolean isXbox360Game(Context context, String uriStr) {
+        if (peekTitleId(context, Uri.parse(uriStr)) != null) return true;
+        return nativeMeta(context, uriStr) != null;
+    }
+
     private static void doScan(Context context, MainActivity.GameEntry entry)
             throws Exception {
 
+        // ---- Phase 0: the core's own metadata (real game name, Title ID, icon) ----
+        final Emulator.GameInfo meta = nativeMeta(context, entry.uri);
+        boolean haveRealName = false;
+        if (meta != null) {
+            if (entry.titleId == null && meta.title_id != null && !meta.title_id.trim().isEmpty()) {
+                entry.titleId = meta.title_id.trim().toUpperCase();
+            }
+            if (meta.name != null && !meta.name.trim().isEmpty()) {
+                entry.title = meta.name.trim();
+                haveRealName = true;
+            }
+        }
+        if (!haveRealName) {
+            entry.title = cleanTitle(entry.title);
+        }
+
         // ---- Phase 1: read XEX data from file ------------------------------------
+        boolean embeddedArtFound = false;
+        try {
+            embeddedArtFound = readXexPhase(context, entry);
+        } catch (Exception e) {
+            Log.d(TAG, "XEX read failed for " + entry.uri + ": " + e.getMessage());
+        }
+
+        // ---- Phase 2: box art from Wikipedia -------------------------------------
+        final File cacheFile = BoxArtManager.cachedFile(context, entry);
+        if (!embeddedArtFound && !cacheFile.exists()) {
+            fetchFromWikipedia(context, entry);
+        }
+
+        // ---- Phase 3: fall back to the game's own icon ---------------------------
+        if (!cacheFile.exists() && meta != null && meta.icon != null && meta.icon.length > 0) {
+            try {
+                Bitmap icon = BitmapFactory.decodeByteArray(meta.icon, 0, meta.icon.length);
+                if (icon != null) saveBitmap(cacheFile, icon);
+            } catch (Throwable t) {
+                Log.d(TAG, "Icon decode failed: " + t);
+            }
+        }
+    }
+
+    /** Reads the Title ID and any embedded thumbnail. Returns true if art is cached. */
+    private static boolean readXexPhase(Context context, MainActivity.GameEntry entry)
+            throws Exception {
         Uri uri = Uri.parse(entry.uri);
         boolean embeddedArtFound = false;
 
@@ -208,7 +290,7 @@ class GameScanner {
 
             channel.position(0);
             ByteBuffer magicBuf = ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN);
-            if (channel.read(magicBuf) < 4) return;
+            if (channel.read(magicBuf) < 4) return false;
             magicBuf.flip();
             int magic = magicBuf.getInt();
 
@@ -219,36 +301,62 @@ class GameScanner {
                 xexOffset = XgdfParser.findDefaultXex(channel);
                 if (xexOffset < 0) {
                     Log.d(TAG, "No GDFX filesystem found in " + entry.uri);
-                    return;
+                    return false;
                 }
             }
 
-            // Extract the Title ID.
             int titleId = XexMetaReader.readTitleId(channel, xexOffset);
-            if (titleId != 0) {
+            if (titleId != 0 && entry.titleId == null) {
                 entry.titleId = String.format("%08X", titleId);
-                Log.d(TAG, "Title ID: " + entry.titleId + " for " + entry.title);
             }
 
-            // Try embedded thumbnail.
             File cacheFile = BoxArtManager.cachedFile(context, entry);
             if (!cacheFile.exists()) {
                 Bitmap thumb = extractThumbnail(channel, xexOffset);
                 if (thumb != null) {
                     saveBitmap(cacheFile, thumb);
                     embeddedArtFound = true;
-                    Log.d(TAG, "Embedded art cached for " + entry.title);
                 }
             } else {
-                embeddedArtFound = true; // already cached from a previous add
+                embeddedArtFound = true;
             }
         }
+        return embeddedArtFound;
+    }
 
-        // ---- Phase 2: Wikipedia lookup (runs outside the file descriptor) --------
-        // Skip if we already have art from the XEX itself.
-        if (!embeddedArtFound) {
-            fetchFromWikipedia(context, entry);
+    /** Wikipedia search for the game's article image. Returns true if art was cached. */
+    private static boolean fetchFromWikipediaSearch(Context context, MainActivity.GameEntry entry) {
+        try {
+            final String query = cleanTitle(entry.title) + " Xbox 360 video game";
+            final String urlStr = "https://en.wikipedia.org/w/api.php?action=query&format=json"
+                    + "&generator=search&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=600"
+                    + "&gsrsearch=" + java.net.URLEncoder.encode(query, "UTF-8");
+            HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("User-Agent", "XeniaClaude/1.0");
+            if (conn.getResponseCode() != 200) return false;
+            JSONObject json = new JSONObject(
+                    new String(readStream(conn.getInputStream()), StandardCharsets.UTF_8));
+            JSONObject query_obj = json.optJSONObject("query");
+            JSONObject pages = query_obj != null ? query_obj.optJSONObject("pages") : null;
+            if (pages == null) return false;
+            java.util.Iterator<String> keys = pages.keys();
+            while (keys.hasNext()) {
+                JSONObject page = pages.optJSONObject(keys.next());
+                JSONObject thumb = page != null ? page.optJSONObject("thumbnail") : null;
+                String src = thumb != null ? thumb.optString("source", "") : "";
+                if (src.isEmpty()) continue;
+                Bitmap art = downloadBitmap(src);
+                if (art != null) {
+                    saveBitmap(BoxArtManager.cachedFile(context, entry), art);
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "Wikipedia search failed: " + e.getMessage());
         }
+        return false;
     }
 
     /**
@@ -263,7 +371,8 @@ class GameScanner {
         try {
             // Build the Wikipedia page slug from the game title:
             // spaces → underscores (Wikipedia URL convention).
-            String slug = entry.title.replace(' ', '_');
+            if (fetchFromWikipediaSearch(context, entry)) return;
+            String slug = cleanTitle(entry.title).replace(' ', '_');
             String urlStr = WIKI_SUMMARY + java.net.URLEncoder.encode(slug, "UTF-8")
                     .replace("+", "%20");
 
@@ -290,12 +399,6 @@ class GameScanner {
             String imageUrl = imgObj.optString("source", "");
             if (imageUrl.isEmpty()) return;
 
-            // Use the canonical Wikipedia title as the game's display name.
-            String canonicalTitle = json.optString("title", "");
-            if (!canonicalTitle.isEmpty()) {
-                entry.title = canonicalTitle;
-                Log.d(TAG, "Canonical title: " + canonicalTitle);
-            }
 
             // Download and cache the box-art image.
             Bitmap art = downloadBitmap(imageUrl);

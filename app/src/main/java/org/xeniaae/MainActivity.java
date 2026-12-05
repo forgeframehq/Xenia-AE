@@ -198,6 +198,8 @@ public class MainActivity extends AppCompatActivity implements GamePropertiesDia
         }
         if (sGames.isEmpty()) {
             migrateLegacyGameList();
+        } else {
+            new Thread(this::repairLibrary).start();
         }
 
         final MaterialToolbar toolbar = findViewById(R.id.toolbar);
@@ -299,16 +301,9 @@ public class MainActivity extends AppCompatActivity implements GamePropertiesDia
      * existing users don't lose games they already had detected.
      */
     private void migrateLegacyGameList() {
-        final ArrayList<Emulator.GameInfo> metas = LegacyGameScan.scan(this, load_pref_game_dir(this));
-        for (Emulator.GameInfo meta : metas) {
-            final GameEntry entry = new GameEntry(meta.name, meta.uri, "Xbox 360");
-            sGames.add(entry);
-            GameScanner.scan(this, entry, () -> {
-                saveLibrary(this);
-                refreshAllGridFragments();
-            });
-        }
-        if (!metas.isEmpty()) saveLibrary(this);
+        // Same path as a manual refresh: it checks each file is a real Xbox 360
+        // game before adding it.
+        refreshGameList();
     }
 
     /**
@@ -337,9 +332,52 @@ public class MainActivity extends AppCompatActivity implements GamePropertiesDia
                     LegacyGameScan.scan(this, load_pref_game_dir(this));
             for (Emulator.GameInfo meta : candidates) {
                 final String titleId = GameScanner.peekTitleId(this, Uri.parse(meta.uri));
+                // Skip images for other consoles that happen to share the .iso extension.
+                if (titleId == null && GameScanner.nativeMeta(this, meta.uri) == null) continue;
                 runOnUiThread(() -> addLegacyCandidateIfNew(meta, titleId));
             }
+            repairLibrary();
         }).start();
+    }
+
+    /**
+     * Background pass over the saved library: drops entries the emulator core
+     * can open but does not recognise as Xbox 360 games, and re-scans entries
+     * that still have no Title ID or no cover.
+     */
+    private void repairLibrary() {
+        final ArrayList<GameEntry> snapshot = new ArrayList<>();
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        runOnUiThread(() -> { snapshot.addAll(sGames); latch.countDown(); });
+        try { latch.await(); } catch (InterruptedException e) { return; }
+
+        for (final GameEntry entry : snapshot) {
+            final boolean hasArt = entry.customArtUri != null
+                    || BoxArtManager.cachedFile(this, entry).exists();
+            if (entry.titleId != null && hasArt) continue;
+
+            boolean readable;
+            try (android.os.ParcelFileDescriptor pfd =
+                         getContentResolver().openFileDescriptor(Uri.parse(entry.uri), "r")) {
+                readable = pfd != null;
+            } catch (Exception e) {
+                readable = false;   // permission lost or file moved: leave it alone
+            }
+            if (!readable) continue;
+
+            if (entry.titleId == null && !GameScanner.isXbox360Game(this, entry.uri)) {
+                runOnUiThread(() -> {
+                    sGames.remove(entry);
+                    saveLibrary(this);
+                    refreshAllGridFragments();
+                });
+                continue;
+            }
+            GameScanner.scan(this, entry, () -> {
+                saveLibrary(this);
+                refreshAllGridFragments();
+            });
+        }
     }
 
     private void addLegacyCandidateIfNew(Emulator.GameInfo meta, String titleId) {

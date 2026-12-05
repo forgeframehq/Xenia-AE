@@ -1,16 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Xbox 360 dashboard green accent — same value in light and dark mode.
-         Shifted hue from ~80deg (yellow-green/lime) to ~98deg (true green). -->
+    <!-- Accent green. -->
     <color name="xenia_green">#FF71CA3E</color>
     <color name="xenia_green_dark">#FF4D9C1F</color>
 
-    <!-- Light mode (default): white background, near-black text. -->
-    <color name="xenia_background">#FFFFFFFF</color>
-    <color name="xenia_surface">#FFF5F5F5</color>
-    <color name="xenia_on_background">#FF1A1A1A</color>
-    <color name="xenia_on_background_secondary">#FF6B6B6B</color>
+    <!-- Dark-only, pure black: backgrounds and surfaces are true black. -->
+    <color name="xenia_background">#FF000000</color>
+    <color name="xenia_surface">#FF000000</color>
+    <color name="xenia_card">#FF101010</color>
+    <color name="xenia_on_background">#FFF2F2F2</color>
+    <color name="xenia_on_background_secondary">#FFA8A8A8</color>
 
-    <!-- Destructive-action red (e.g. "Exit Game") — same value in light and dark mode. -->
     <color name="xenia_danger">#FFE53935</color>
 </resources>

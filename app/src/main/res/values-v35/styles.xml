@@ -4,9 +4,13 @@
     <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.Bridge">
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
         <item name="colorPrimary">@color/xenia_green</item>
-        <item name="colorPrimaryDark">@color/xenia_green_dark</item>
+        <item name="colorPrimaryDark">@color/xenia_background</item>
+        <item name="android:statusBarColor">@color/xenia_background</item>
+        <item name="android:navigationBarColor">@color/xenia_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorBackground">@color/xenia_background</item>
+        <item name="colorOnPrimary">#FF000000</item>
         <item name="colorAccent">@color/xenia_green</item>
-        <item name="colorOnPrimary">@color/xenia_on_background</item>
         <item name="colorSurface">@color/xenia_surface</item>
         <item name="colorOnSurface">@color/xenia_on_background</item>
         <item name="colorOnBackground">@color/xenia_on_background</item>

@@ -100,8 +100,9 @@ public class Application extends android.app.Application{
 
     static final String PREF_DARK_MODE="dark_mode_enabled";
 
+    // Xenia Claude is dark-only (pure black).
     public static boolean is_dark_mode_enabled(Context ctx){
-        return PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean(PREF_DARK_MODE,false);
+        return true;
     }
 
     public static void set_dark_mode_enabled(Context ctx,boolean enabled){
