@@ -198,7 +198,9 @@ public class EmulatorActivity extends Activity implements SurfaceHolder.Callback
         if(config_path==null) config_path=Application.get_global_config_file().getAbsolutePath();
 
         Emulator.get.setup_context(this);
-        Emulator.get.setup_document_file_tree(DocumentFile.fromTreeUri(this,MainActivity.load_pref_game_dir( this)));
+        // The library can hold games picked one by one, with no game folder set.
+        android.net.Uri gameDirUri = MainActivity.load_pref_game_dir(this);
+        Emulator.get.setup_document_file_tree(gameDirUri != null ? DocumentFile.fromTreeUri(this, gameDirUri) : null);
         Emulator.get.setup_game_path(path);
         Emulator.get.setup_launch_args(new String[]{
                 "--storage_root="+Application.get_xe_storage_root().getAbsolutePath(),
